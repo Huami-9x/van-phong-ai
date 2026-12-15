@@ -29,9 +29,9 @@ class PhanThem:
         dl = Path(self.du_an["duong_dan"]) / THU_MUC_DU_LIEU
         tk = self.db.lay_cd("tai_khoan_claude", "") if ai == "claude" else ""
         kn = tao_ket_noi(f"tam-{ma_rieng[:6]}", ai, lenh_cho_ai(ai, self.cd["lenh_ai"]), cwd, loi_dan_chu, self,
-                         thu_muc_nk=dl / "luot", la_truong_nhom=(cong_cu == "chi_doc" and ai == "antigravity"),
+                         thu_muc_nk=dl / "luot", la_truong_nhom=(cong_cu == "chi_doc" and ai != "claude"),
                          mcp=mcp if ai == "claude" else None,
-                         env_them=tai_khoan.env_tai_khoan(DL_APP, tk) if ai == "claude" else {}, thu_muc_tam=dl / "tam")
+                         env_them=tai_khoan.env_ai(DL_APP, ai, tk), thu_muc_tam=dl / "tam")
         kn.loai, kn.ma_tv, kn.ma_viec, kn.ma_rieng, kn.chinh_sach = "mot_luot", "", 0, ma_rieng, chinh_sach
         kn.cong_cu_rieng = "Read,Grep,Glob" if cong_cu == "chi_doc" else "Read,Grep,Glob,Edit,Write"
         kn.ket_qua, kn.xong_su_kien = None, threading.Event()
@@ -165,7 +165,8 @@ class PhanThem:
         for x in self.cd["tai_khoan_claude"]:
             ds.append({"ten": x["ten"], "nhan": x["ten"],
                        **tai_khoan.trang_thai("claude", lenh, tai_khoan.env_tai_khoan(DL_APP, x["ten"]))})
-        return {"claude": ds, "agy": tai_khoan.trang_thai("antigravity", lenh), "phien_ban": self.phien_ban_cli,
+        return {"claude": ds, "agy": tai_khoan.trang_thai("antigravity", lenh),
+                "codex": tai_khoan.trang_thai("codex", lenh, tai_khoan.env_ai(DL_APP, "codex")), "phien_ban": self.phien_ban_cli,
                 "dang_chon": self.db.lay_cd("tai_khoan_claude", "") if self.db else ""}
 
     def lenh_them_tai_khoan(self, d):
@@ -184,12 +185,12 @@ class PhanThem:
     def _dang_nhap(self, ai: str, ten: str, doi: bool) -> str:
         try:
             return tai_khoan.mo_cua_so_dang_nhap(ai, self.cd["lenh_ai"],
-                                                 tai_khoan.env_tai_khoan(DL_APP, ten) if ai == "claude" else None, doi)
+                                                 tai_khoan.env_ai(DL_APP, ai, ten), doi)
         except FileNotFoundError:
             raise LoiDuAn(f"Máy chưa cài {self.ten_ai(ai)}. Bấm “Tải” để cài.")
 
     def lenh_tai_ai(self, d):
-        tai_khoan.mo_trang_tai(d.get("ai", "claude") if d.get("ai") in ("claude", "antigravity") else "claude")
+        tai_khoan.mo_trang_tai(d.get("ai", "claude") if d.get("ai") in tai_khoan.TRANG_TAI else "claude")
 
     def chon_tai_khoan_du_an(self, ten: str):
         if ten and not any(x["ten"] == ten for x in self.cd["tai_khoan_claude"]):

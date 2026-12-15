@@ -12,8 +12,8 @@ from pathlib import Path
 from . import git_viec, loi_dan
 from .du_an import THU_MUC_DU_LIEU, LoiDuAn
 from .ket_noi import phan_loai_loi, tao_ket_noi
-from .luot_dung import tu_agy_usage, tu_su_kien_claude
-from .tai_khoan import env_tai_khoan
+from .luot_dung import tu_agy_usage, tu_codex, tu_su_kien_claude
+from .tai_khoan import env_ai
 from .cai_dat import THU_MUC_DU_LIEU as DL_APP
 from .tien_ich import chay_lenh
 from .tim_lenh import lenh_cho_ai
@@ -59,6 +59,7 @@ class PhanKetNoi:
         self.xac_nhan_tien: dict = {}
         self.luon: dict = {}          # mã thành viên -> tập khóa "luôn cho phép"
         self._khoa_nhac = threading.Lock()
+        self._luong_gop: list = []
         self.khong_tien_trien: dict = {}
         self.dem_tu_danh_thuc: dict = {}
         self._cho_quyen: dict = {}
@@ -75,12 +76,10 @@ class PhanKetNoi:
         with self._khoa_nhac:
             self.db.dat_cd(f"nhac:{cho}", self.xem_nhac(cho) + [chu])
 
-    def lay_nhac(self, cho) -> list:
+    def bo_nhac(self, cho, so: int):
+        """Bỏ các lời nhắc đã gửi xong; lời nhắc tới giữa lượt thì giữ cho lượt sau."""
         with self._khoa_nhac:
-            ds = self.xem_nhac(cho)
-            if ds:
-                self.db.chay("DELETE FROM cai_dat_du_an WHERE khoa=?", (f"nhac:{cho}",))
-            return ds
+            self.db.dat_cd(f"nhac:{cho}", self.xem_nhac(cho)[so:])
 
     # ---------- tra cứu ----------
     def kn_dang_chay(self, ma_tv: str):
@@ -210,11 +209,11 @@ class PhanKetNoi:
             phan.append(self.brief_truong_nhom() if t["la_truong_nhom"] else self.brief_viec(self.viec(ma_viec), moi=True))
             kn.phien_moi = False
         if t["la_truong_nhom"]:
-            ghi_chu = self.lay_nhac("tn")
-            if ghi_chu:
-                phan.append("Cập nhật từ app:\n" + "\n".join(f"- {x}" for x in ghi_chu))
+            nhac = self.xem_nhac("tn")
+            if nhac:
+                phan.append("Cập nhật từ app:\n" + "\n".join(f"- {x}" for x in nhac))
         else:
-            nhac = self.lay_nhac(ma_viec)
+            nhac = self.xem_nhac(ma_viec)
             if nhac:
                 phan.append("Nhắc từ app:\n" + "\n".join(f"- {x}" for x in nhac))
         phan += [r["noi_dung"] for r in dong]
@@ -225,6 +224,7 @@ class PhanKetNoi:
         if ma_viec:
             db.chay("UPDATE viec SET khoa_luot=? WHERE ma=?", (ma_luot, ma_viec))
         kn.luot_db, kn.co_nguoi_dung, kn.goi_cong_cu = ma_luot, co_nd, set()
+        kn.so_nhac = len(nhac)  # lượt xong mới bỏ, lượt lỗi thì gửi lại
         kn.truoc = self.anh_truoc_luot(kn)
         kn.gui("\n\n---\n\n".join(phan))
         self.phat_phan("doi")
@@ -292,7 +292,7 @@ class PhanKetNoi:
         dl = Path(du_an) / THU_MUC_DU_LIEU
         kn = tao_ket_noi(khoa, t["ai"], lenh, cwd, ld, self, thu_muc_nk=dl / "luot", tiep_phien=tiep,
                          la_truong_nhom=bool(t["la_truong_nhom"]), mcp=mcp,
-                         env_them=env_tai_khoan(DL_APP, tk) if t["ai"] == "claude" else {},
+                         env_them=env_ai(DL_APP, t["ai"], tk),
                          mo_hinh=t["mo_hinh"] or "", thu_muc_tam=dl / "tam")
         kn.ma_tv, kn.ma_viec, kn.ma_rieng, kn.loai = t["ma"], ma_viec, ma_rieng, "thuong"
         kn.bam, kn.tai_khoan, kn.phien_moi, kn.luot_db = bam, tk, tiep is None, ""
@@ -319,11 +319,17 @@ class PhanKetNoi:
             if k.ma_tv == ma_tv:
                 self._dong_kn(k, cung=True)
 
-    def dong_ket_noi_viec(self, ma_viec: int, cho: bool = False):
-        """cho=True: đợi tiến trình tắt hẳn (cần trước khi xóa thư mục của việc trên Windows)."""
+    def dong_ket_noi_viec(self, ma_viec: int, cho: int = 0):
+        """cho > 0: đợi lượt đang chạy kết thúc (tối đa chừng đó giây) để khỏi mất câu trả lời,
+        rồi đợi tiến trình tắt hẳn (cần trước khi xóa thư mục của việc trên Windows)."""
         for k in list(self.kn.values()):
             if k.ma_viec == ma_viec and k.loai == "thuong":
                 if cho:
+                    het = time.time() + cho
+                    while k.ban and time.time() < het:
+                        time.sleep(0.1)
+                    if k.ban and k.luot_db:  # AI không chịu dừng: tắt hẳn, đừng để lượt treo ở "đang chạy"
+                        self.db.sua("luot", "ma", k.luot_db, {"ket_thuc": time.time(), "trang_thai": "dung"})
                     self.kn.pop(k.khoa, None)
                     self.ma_kn.pop(getattr(k, "ma_rieng", ""), None)
                     k.dong()
@@ -353,7 +359,7 @@ class PhanKetNoi:
 
     @staticmethod
     def ten_ai(ai: str) -> str:
-        return {"claude": "Claude", "antigravity": "Antigravity"}.get(ai, ai)
+        return {"claude": "Claude", "antigravity": "Antigravity", "codex": "Codex"}.get(ai, ai)
 
     # ---------- sự kiện từ kết nối ----------
     def kn_phien(self, kn, ma: str):
@@ -403,7 +409,7 @@ class PhanKetNoi:
                         self.db.sua("viec", "ma", kn.ma_viec, {cot: (ds + [rel])[-200:]})
 
     def kn_gioi_han(self, kn, info: dict):
-        d = tu_su_kien_claude(info)
+        d = tu_codex(info) if kn.ai == "codex" else tu_su_kien_claude(info)
         if d["muc"] == "xam":
             return
         kl = self.khoa_luot(kn.ai)
@@ -460,6 +466,8 @@ class PhanKetNoi:
             db.chay("UPDATE hang_doi SET ma_luot=NULL WHERE ma_luot=?", (kn.luot_db,))
         else:
             db.chay("DELETE FROM hang_doi WHERE ma_luot=?", (kn.luot_db,))
+            if kn.so_nhac:
+                self.bo_nhac("tn" if t and t["la_truong_nhom"] else kn.ma_viec, kn.so_nhac)
         # token, ngữ cảnh, bộ nhớ đệm nguội
         ph = db.mot("SELECT * FROM phien WHERE thanh_vien=? AND ma_viec=?", (kn.ma_tv, kn.ma_viec))
         ngu = u.get("ngu_canh")
@@ -633,7 +641,8 @@ class PhanKetNoi:
                 if "lenh:" + lenh in luon:
                     return "cho_phep", ""
                 return self._hoi_the(kn, t, {"loai": "quyen", "ngan": f"{t['ten']} ({self.ten_ai(t['ai'])}) xin chạy lệnh",
-                                             "chi_tiet": lenh[:4000], "co_luon": True, "khoa_luon": "lenh:" + lenh,
+                                             "chi_tiet": lenh[:4000] + (f"\n\nLý do AI nêu: {yc['ly_do'][:500]}" if yc.get("ly_do") else ""),
+                                             "co_luon": True, "khoa_luon": "lenh:" + lenh,
                                              "nhan_luon": "Luôn cho phép lệnh này"})
             return self._hoi_the(kn, t, {"loai": "quyen", "ngan": f"{t['ten']} xin dùng {ten}",
                                          "chi_tiet": str(dv)[:2000], "co_luon": False})
@@ -838,6 +847,8 @@ class PhanKetNoi:
         kn = self.kn.get(tn["ma"]) if tn else None
         if kn and not kn.da_dung:
             kn.dat_che_do("plan")
+        if tn["ai"] == "codex":  # Codex không có chế độ kế hoạch riêng: dặn kèm lượt sau
+            self.them_nhac("tn", "Người dùng muốn bạn lập kế hoạch trước: trình kế hoạch rồi dừng chờ người dùng đồng ý, chưa giao việc.")
         self.ghi_hoat_dong(tn["ma"], "Đang lập kế hoạch", "xong")
         self.phat_phan("doi")
         return {"chu": "Trưởng nhóm ở chế độ lập kế hoạch: trình kế hoạch cho bạn duyệt trước khi làm."}

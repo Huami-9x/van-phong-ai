@@ -93,6 +93,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px
   font-weight: 800; font-size: 14px; flex: none; position: relative; background: var(--av-khac-nen); color: var(--av-khac-chu); }
 .av.claude { background: var(--av-claude-nen); color: var(--av-claude-chu); }
 .av.antigravity { background: var(--av-agy-nen); color: var(--av-agy-chu); }
+.av.codex { background: var(--av-codex-nen); color: var(--av-codex-chu); }
 .av.nho-av { width: 32px; height: 32px; font-size: 12px; }
 .cham { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--mat); }
 .cham.xanh { background: #16A34A; } .cham.vang { background: #CA8A04; } .cham.do { background: #DC2626; } .cham.xam { background: #9CA3AF; }

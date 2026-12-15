@@ -134,6 +134,21 @@ def tu_agy_usage(ra: str) -> dict:
             "mo_lai": tim.get("mo_lai", 0), "dung": dung, "tinh_tien": False}
 
 
+def tu_codex(info: dict) -> dict:
+    """RateLimitSnapshot của codex app-server: primary, secondary; lấy cửa sổ dùng nhiều nhất."""
+    cs = [x for x in (info.get("primary"), info.get("secondary")) if x and x.get("usedPercent") is not None]
+    if info.get("limitId") not in (None, "codex") or not cs:
+        return dict(CHUA_BIET)
+    x = max(cs, key=lambda c: c["usedPercent"])
+    dung, phut, mo_lai = int(x["usedPercent"]), x.get("windowDurationMins") or 0, _so_giay(x.get("resetsAt"))
+    loai = "tuần" if phut == 10080 else f"{phut // 1440} ngày" if phut >= 1440 else f"{phut // 60} giờ" if phut else ""
+    muc = "do" if dung >= 100 or info.get("rateLimitReachedType") else "vang" if dung >= 80 else "xanh"
+    gio = _gio(mo_lai)
+    return {"muc": muc, "chu": f"Đã dùng {dung}%" + (f" lượt {loai}" if loai else "") + (f", mở lại lúc {gio}" if gio else ""),
+            "trang_thai": {"do": "rejected", "vang": "allowed_warning"}.get(muc, "allowed"),
+            "mo_lai": mo_lai, "dung": dung, "tinh_tien": False}
+
+
 class SoLuot:
     def __init__(self, tep):
         self.tep = tep

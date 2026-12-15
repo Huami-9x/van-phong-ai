@@ -1,6 +1,6 @@
 # Văn phòng AI 2.0 — hướng dẫn
 
-Bản này được viết lại từ đầu theo `docs/VAN-PHONG-AI-TONG-HOP.md` và đã làm xong các bước 1–10 của lộ trình. Bước 11 (gắn thêm Codex, Copilot, DeepSeek) để làm sau.
+Bản này được viết lại từ đầu theo `docs/VAN-PHONG-AI-TONG-HOP.md` và đã làm xong các bước 1–10 của lộ trình. Bước 11 đã gắn thêm Codex; Copilot và DeepSeek để làm sau.
 
 App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
 

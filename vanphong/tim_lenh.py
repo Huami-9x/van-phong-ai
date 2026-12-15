@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .tien_ich import TREN_WINDOWS, chay_lenh
 
-TEN_LENH = {"claude": "claude", "antigravity": "agy"}
+TEN_LENH = {"claude": "claude", "antigravity": "agy", "codex": "codex"}
 
 
 def _path_moi_nhat() -> str:
@@ -40,7 +40,30 @@ def _cho_hay_gap(ten: str) -> list[Path]:
     return []
 
 
+def _codex_kem_app() -> str | None:
+    """CLI nằm trong app Codex (Microsoft Store). Thư mục đổi theo phiên bản nên tra registry, lấy bản mới nhất."""
+    if not TREN_WINDOWS:
+        return None
+    import winreg
+    goc = r"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages"
+    ds = []
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, goc) as k:
+            for i in range(winreg.QueryInfoKey(k)[0]):
+                ten = winreg.EnumKey(k, i)
+                if ten.startswith("OpenAI.Codex_"):
+                    with winreg.OpenKey(k, ten) as g:
+                        f = Path(winreg.QueryValueEx(g, "PackageRootFolder")[0]) / "app" / "resources" / "codex.exe"
+                    if f.exists():
+                        ds.append(([int(x) for x in ten.split("_")[1].split(".")], str(f)))
+    except (OSError, ValueError):
+        pass
+    return max(ds)[1] if ds else None
+
+
 def tim(ten: str) -> str | None:
+    if ten == "codex" and (kem := _codex_kem_app()):
+        return kem
     duong = shutil.which(ten, path=_path_moi_nhat())
     if duong:
         return duong

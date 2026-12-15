@@ -387,7 +387,10 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 |---|---|---|---|
 | Claude | `claude -p` stream-json | Mỗi tài khoản một thư mục `CLAUDE_CONFIG_DIR`, thêm bằng `claude auth login`. Mỗi dự án chọn một tài khoản và giữ nguyên (tách việc công ty và cá nhân) | Nút tải Claude Code từ trang chính thức |
 | Antigravity | `agy acp --disable-telemetry` | Cả máy dùng chung một đăng nhập; đổi bằng `agy logout` rồi `agy login` | Nút tải từ antigravity.google |
-| Codex, Copilot, DeepSeek (qua OpenCode) | Gắn sau, theo thứ tự này (tài liệu gốc) | Như tài liệu gốc | Như tài liệu gốc |
+| Codex (đã gắn 15/12/2026) | `codex app-server` của CLI kèm app Codex, hộp cát `unelevated`: tự sửa trong thư mục việc, vượt ra thì hỏi | Một thư mục `CODEX_HOME` riêng của app, đăng nhập bằng `codex login` | Nút mở trang hướng dẫn của OpenAI |
+| Copilot, DeepSeek (qua OpenCode) | Gắn sau, theo thứ tự này (tài liệu gốc) | Như tài liệu gốc | Như tài liệu gốc |
+
+- **Codex chỉ dùng cá nhân** (người dùng chốt 15/12/2026): OpenAI không cho dùng đăng nhập ChatGPT qua app-server trong dịch vụ thương mại hay chạy trên máy chủ. Trước khi phát app cho người khác phải đọc lại điều khoản.
 
 - Nút đổi tài khoản chỉ nằm trong phần Cài đặt, không nằm trong thông báo hết lượt.
 - Không xoay vòng tài khoản để né hạn mức, không dùng chung tài khoản.
@@ -464,7 +467,7 @@ Nội dung từng mục:
    8. Tài khoản và nút tải.
    9. Giao thẳng, rà soát độc lập.
    10. **Tự nâng cấp tầng 2** (mục 17).
-   11. Codex, Copilot, DeepSeek.
+   11. Codex (xong 15/12/2026), Copilot, DeepSeek.
 
    Mỗi bước: hỏi trước, thử những chỗ "cần thử" trước, xong thì dừng chờ duyệt.
 9. **Việc giao thẳng cho nhân viên vào dự án chính thế nào:**

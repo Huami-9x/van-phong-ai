@@ -2,6 +2,7 @@
 
 - Claude: mỗi tài khoản một thư mục CLAUDE_CONFIG_DIR do app tạo; người dùng đăng nhập bằng
   `claude auth login` trong cửa sổ dòng lệnh. App chỉ đọc kết quả của `claude auth status`.
+- Codex: thư mục CODEX_HOME riêng của app, tách khỏi app Codex; đăng nhập bằng `codex login`.
 - Antigravity: cả máy dùng chung một đăng nhập; đổi bằng `agy logout` rồi `agy login`.
 """
 
@@ -17,7 +18,8 @@ from .kien_thuc import slug
 from .tien_ich import TREN_WINDOWS, chay_lenh
 from .tim_lenh import lenh_cho_ai
 
-TRANG_TAI = {"claude": "https://docs.claude.com/en/docs/claude-code/setup", "antigravity": "https://antigravity.google"}
+TRANG_TAI = {"claude": "https://docs.claude.com/en/docs/claude-code/setup", "antigravity": "https://antigravity.google",
+            "codex": "https://learn.chatgpt.com/docs/auth"}
 
 
 def thu_muc_tai_khoan(goc_du_lieu: Path, ten: str) -> Path:
@@ -26,6 +28,13 @@ def thu_muc_tai_khoan(goc_du_lieu: Path, ten: str) -> Path:
 
 def env_tai_khoan(goc_du_lieu: Path, ten: str) -> dict:
     return {"CLAUDE_CONFIG_DIR": str(thu_muc_tai_khoan(goc_du_lieu, ten))} if ten else {}
+
+
+def env_ai(goc_du_lieu: Path, ai: str, tk_claude: str = "") -> dict:
+    """Biến môi trường chỉ thư mục đăng nhập của từng AI."""
+    if ai == "codex":
+        return {"CODEX_HOME": str(Path(goc_du_lieu) / "tai-khoan-codex")}
+    return env_tai_khoan(goc_du_lieu, tk_claude) if ai == "claude" else {}
 
 
 def _tim_email(ra: str) -> str:
@@ -64,12 +73,24 @@ def trang_thai(ai: str, cau_hinh_lenh: dict, env: dict | None = None) -> dict:
         dang_nhap = ma == 0 and "not logged" not in ra.lower()
         return {"da_cai": True, "da_dang_nhap": dang_nhap,
                 "mo_ta": ("Đã đăng nhập" + (f": {email}" if email else "")) if dang_nhap else "Chưa đăng nhập"}
+    if ai == "codex":
+        try:  # chỉ đọc mã thoát của `codex login status`
+            ma = subprocess.run(lenh + ["login", "status"], capture_output=True, timeout=20, stdin=subprocess.DEVNULL,
+                                env=dict(os.environ, **(env or {})), creationflags=0x08000000 if TREN_WINDOWS else 0).returncode
+        except (OSError, subprocess.TimeoutExpired):
+            ma = -1
+        return {"da_cai": True, "da_dang_nhap": ma == 0, "mo_ta": "Đã đăng nhập" if ma == 0 else "Chưa đăng nhập"}
     ma, ra = chay_lenh(lenh + ["login", "--status"], thoi_gian=20)
     return {"da_cai": True, "da_dang_nhap": ma == 0, "mo_ta": "Đã đăng nhập" if ma == 0 else "Chưa đăng nhập hoặc chưa rõ"}
 
 
 def mo_cua_so_dang_nhap(ai: str, cau_hinh_lenh: dict, env: dict | None = None, doi: bool = False) -> str:
     """Mở cửa sổ dòng lệnh chạy lệnh đăng nhập chính hãng. Người dùng tự đăng nhập trên trình duyệt."""
+    if ai == "codex":  # đường dẫn có dấu cách nên mở thẳng, không qua cmd; cửa sổ tự đóng khi xong
+        Path(env["CODEX_HOME"]).mkdir(parents=True, exist_ok=True)
+        subprocess.Popen(lenh_cho_ai(ai, cau_hinh_lenh) + ["login"], env=dict(os.environ, **env),
+                         creationflags=subprocess.CREATE_NEW_CONSOLE if TREN_WINDOWS else 0)
+        return "Đã mở cửa sổ đăng nhập. Đăng nhập ChatGPT trên trình duyệt, cửa sổ tự đóng, rồi bấm “Kiểm tra lại”."
     lenh = subprocess.list2cmdline(lenh_cho_ai(ai, cau_hinh_lenh))
     if ai == "claude":
         chuoi = (f"{lenh} auth logout & " if doi else "") + f"{lenh} auth login"

@@ -159,7 +159,7 @@ export function HopThanhVien({ tt, ma, lenh, dong, bao, xac_nhan }) {
       <label class="nhan">Nhiệm vụ <textarea class="o-chu" rows="2" value=${d.nhiem_vu} onInput=${(e) => o("nhiem_vu", e.target.value)}></textarea></label>
       <label class="nhan">AI ngồi ghế này
         <select class="o-chu" value=${d.ai} onChange=${(e) => o("ai", e.target.value)}>
-          <option value="claude">Claude</option><option value="antigravity">Antigravity</option></select></label>
+          <option value="claude">Claude</option><option value="antigravity">Antigravity</option><option value="codex">Codex</option></select></label>
       ${t && t.ai !== d.ai && html`<p class="ghi-chu">Đổi AI: phiên mới sẽ đọc bản bàn giao rồi làm tiếp, việc đang dở được giữ lại.</p>`}
       <label class="nhan">Model (để trống = mặc định) <input class="o-chu" value=${d.mo_hinh} onInput=${(e) => o("mo_hinh", e.target.value)} /></label>
       ${t && html`<label class="nhan">Ngưỡng token riêng (để trống = dùng ngưỡng chung ${tt.cai_dat.nguong_token.toLocaleString("vi-VN")})

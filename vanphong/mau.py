@@ -17,7 +17,7 @@ DOI_MAU = [
      "thu_muc": "vp/kiemthu1", "luot": {"muc": "xam", "chu": "Chưa có số liệu"}, "chua_doc": 2},
 ]
 
-TEN_AI = {"claude": "Claude", "antigravity": "Antigravity"}
+TEN_AI = {"claude": "Claude", "antigravity": "Antigravity", "codex": "Codex"}
 
 TRANG_THAI = {
     "chua_ket_noi": ("Chưa kết nối", "xam"), "san_sang": ("Sẵn sàng", "xanh"), "dang_lam": ("Đang làm", "xanh-duong"),

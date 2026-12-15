@@ -10,7 +10,7 @@ Cách làm với người dùng:
 
 ## Trạng thái (15/12/2026, đầu phiên)
 - **Bước 1–10 đã xong** trong đợt làm liền một mạch theo yêu cầu của người dùng. **Bước 11** (Codex, Copilot, DeepSeek) để sau.
-- Bộ kiểm tra tự động: `tests/test_buoc_1.py` và `tests/test_luong.py`, 45 bài, đều đạt.
+- Bộ kiểm tra tự động: `tests/test_buoc_1.py` và `tests/test_luong.py`, 53 bài, đều đạt.
   - Chạy với CLI giả lập trong `tests/gia/` (`claude_gia.py` nói stream-json, `agy_gia.py` nói ACP).
   - Chạy trên máy: `chay-thu-tu-dong.bat`.
 - **Chưa thử với CLI thật.** Người dùng cần chạy `thu-cli-that.bat` rồi gửi `thu-cli-that-ket-qua.txt`. Tệp này kiểm:
@@ -45,19 +45,34 @@ Cách làm với người dùng:
   - Đóng rồi mở lại app: chạy `--resume` đúng phiên `de948338`, đọc 21.263 token từ bộ nhớ đệm, chỉ gửi tin mới.
   - Nhân viên luôn có phiên mới cho mỗi việc, vì phiên lưu theo việc. agy giờ có hiện số ngữ cảnh (xem dưới).
   - Chưa thấy cảnh báo "bộ nhớ đệm nguội" trên app thật (bộ nhớ đệm chưa lần nào nguội), mới có bài kiểm tra giả lập.
-- **Đã sửa ba lỗi thấy khi thử thật** (chưa commit):
+- **Đã sửa ba lỗi thấy khi thử thật**:
   1. Ghi chú cho trưởng nhóm và lời nhắc cho nhân viên trước đây chỉ nằm trong bộ nhớ, tắt app là mất. Giờ lưu trong `cai_dat_du_an` (khóa `nhac:tn`, `nhac:<mã việc>`), dùng `them_nhac` / `xem_nhac` / `lay_nhac` trong p_ket_noi.
   2. Thẻ xin quyền của agy hiện đủ tham số. "Luôn cho phép" giờ gắn với đúng tên công cụ và tham số; trước đây thẻ thiếu chi tiết mà bấm "Luôn" thì mọi công cụ thiếu chi tiết khác cũng được qua.
   3. Chữ đậm bọc mã hiện đúng.
-- **Còn lại, chưa sửa:**
-  - Lượt bị lỗi hoặc app tắt đúng lúc đang gửi thì ghi chú kèm trong lượt đó không gửi lại (tin chính vẫn gửi lại).
-  - Đóng dự án đúng lúc vừa gộp xong thì `_bao_anh_huong` báo lỗi nền `NoneType` (có từ trước; gộp vẫn xong, chỉ lỡ phần báo việc bị ảnh hưởng). Hay thấy khi chạy `test_xung_dot...`, bài vẫn đạt.
-  - Ghi chú về việc #2 trong dự án thử đã mất trước khi sửa.
+- Ghi chú về việc #2 trong dự án thử đã mất trước khi sửa.
 
-### Giới hạn ngữ cảnh cho mọi AI (người dùng duyệt, giữ ngưỡng 80 nghìn; chưa commit)
+### Giới hạn ngữ cảnh cho mọi AI (người dùng duyệt, giữ ngưỡng 80 nghìn)
 - Trước đây ngưỡng token và mốc nghỉ 1 giờ chỉ được kiểm khi mở lại kết nối. Giờ `_lay_kn` kiểm trước mỗi lượt (`_ly_do_lam_moi` trong p_ket_noi), vượt thì mở phiên mới kèm bản bàn giao.
 - agy có báo độ dài ngữ cảnh qua `usage_update.used`; app đã đọc, hiện số và áp dụng cùng ngưỡng.
-- Một lượt dài vẫn có thể vượt ngưỡng giữa chừng; lượt sau mới làm mới. Chưa thử trên app thật.
+- Một lượt dài vẫn có thể vượt ngưỡng giữa chừng; lượt sau mới làm mới.
+- **Đã thử trên app thật:** hạ tạm ngưỡng trưởng nhóm xuống 10.000 thì lượt sau tự mở phiên mới mà không cần tắt app (đã trả ngưỡng về như cũ); agy hiện 25.048/80.000.
+
+### Sửa tiếp sau mốc git `19dcd23`
+- Lời nhắc chỉ bỏ khi lượt xong (`bo_nhac`, `kn.so_nhac`); lượt lỗi hoặc app tắt giữa lượt thì gửi lại ở lượt sau.
+- Đóng dự án hoặc tắt app giữa lúc gộp: `cho_gop_xong` đợi gộp và kiểm tra xong, tối đa 2 phút. Trước đây việc có thể kẹt ở "chờ duyệt" dù code đã vào dự án chính.
+- `dong_ket_noi_viec(cho=<giây>)` đợi lượt đang chạy kết thúc rồi mới tắt AI. Trước đây việc không đổi tệp (chỉ hỏi) bị tắt giữa câu, mất câu trả lời và số token, lượt treo ở "đang chạy". Đã thử lại với agy thật (việc #4 của dự án thử).
+- Còn nhỏ: đường dẫn dạng `[tệp](file:///…)` trong tin của agy hiện nguyên chữ, khó đọc.
+- Bước tiếp gợi ý: đưa một dự án thật vào.
+
+### Bước 11, Codex: đã gắn
+- **Người dùng chốt (15/12/2026):** chỉ dùng cá nhân; CLI kèm app Codex, không cài npm; đăng nhập riêng ở `du-lieu/tai-khoan-codex` (`CODEX_HOME`); Codex tự sửa trong thư mục việc, vượt ra thì hiện thẻ.
+- Code: `KetNoiCodex` trong `ket_noi.py` (phần JSON-RPC dùng chung với agy tách ra `KetNoiRPC`), `_codex_kem_app` trong `tim_lenh.py` (tra registry vì đường dẫn đổi theo phiên bản), `env_ai` trong `tai_khoan.py`, `tu_codex` trong `luot_dung.py`. Codex giả: `tests/gia/codex_gia.py`.
+- Trưởng nhóm và lượt chỉ đọc chạy `read-only`, nhân viên `workspace-write`. Yêu cầu quyền của Codex đi qua cùng luật với Claude (`_quyet_quyen`, kiểu "claude").
+- Tắt `apps`, `plugins`, `hooks`, duyệt web, điều khiển máy: `apps` tự nối ứng dụng gắn với tài khoản ChatGPT.
+- Hộp cát `mxc` lỗi 0x80070005 trên máy này nên dùng `unelevated`: chặn ghi ra ngoài nhưng vẫn **đọc** được tệp bên ngoài, chặn mạng yếu hơn.
+- Đã thử với Codex thật (0.178.0-alpha.5, gói miễn phí): sửa tệp, gọi công cụ, xin quyền bị từ chối, trưởng nhóm không ghi được, dừng giữa lượt, mở lại phiên, hạn mức, số ngữ cảnh; trên app thật làm trọn việc #5 của dự án thử tới thẻ gộp rồi hủy.
+- **Chưa thử thật:** Codex làm trưởng nhóm giao việc, bấm nút Đăng nhập trong app, thẻ hết lượt, kết nối mạng. Không tắt hẳn được "trợ lý con" của Codex (mặc định chỉ chạy khi được yêu cầu rõ).
+- Dự án thử có thêm nhân viên "Codex thử". Tiếp theo của bước 11: Copilot, rồi DeepSeek.
 
 ## Cấu trúc
 - **`vanphong/loi.py`**: lớp `VanPhong`, ghép từ các phần dưới đây. Lệnh của giao diện là các hàm `lenh_<tên>`, xử lý thẻ là các hàm `the_<loại>`, công cụ MCP là các hàm `cc_<tên>`.

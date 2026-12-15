@@ -31,7 +31,7 @@ from .p_viec import PhanViec
 from .tim_lenh import phien_ban
 from .tien_ich import doc_json, ghi_json
 
-TEN_AI = {"claude": "Claude", "antigravity": "Antigravity"}
+TEN_AI = {"claude": "Claude", "antigravity": "Antigravity", "codex": "Codex"}
 TRANG_THAI = {
     "chua_ket_noi": ("Chưa kết nối", "xam"), "ranh": ("Rảnh", "xanh"), "dang_lam": ("Đang làm", "xanh-duong"),
     "dang_sua_lai": ("Đang sửa lại", "vang"), "bi_chan": ("Bị chặn", "vang"), "cho_duyet": ("Chờ duyệt", "xanh-duong"),
@@ -246,6 +246,7 @@ class VanPhong(PhanDoi, PhanKetNoi, PhanViec, PhanMCP, PhanThem):
         self.don_nhat_ky()
 
     def dong_du_an(self, phat: bool = True):
+        self.cho_gop_xong()
         self.tat_moi_ket_noi()
         with self._khoa:
             if self.db:
@@ -268,6 +269,7 @@ class VanPhong(PhanDoi, PhanKetNoi, PhanViec, PhanMCP, PhanThem):
             raise LoiDuAn("Dự án chưa có git. Bấm “Tạo git cho dự án” trước.")
 
     def tat_app(self):
+        self.cho_gop_xong()
         self.tat_moi_ket_noi()
 
     # ---------- lệnh JSON từ giao diện ----------

@@ -6,7 +6,7 @@ import time
 from .du_an import LoiDuAn
 from .kien_thuc import slug
 
-AI_HOP_LE = ("claude", "antigravity")
+AI_HOP_LE = ("claude", "antigravity", "codex")
 VAI_CO_SAN = ["Lập trình", "Kiểm thử", "Thiết kế"]
 
 
@@ -134,7 +134,7 @@ class PhanDoi:
 
     def _kiem_ai(self, ai: str) -> str:
         if ai not in AI_HOP_LE:
-            raise LoiDuAn("AI không hợp lệ (chỉ có Claude và Antigravity ở bản này).")
+            raise LoiDuAn("AI không hợp lệ (chỉ có Claude, Antigravity và Codex ở bản này).")
         return ai
 
     def lenh_them_thanh_vien(self, d):

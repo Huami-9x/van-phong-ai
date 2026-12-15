@@ -373,8 +373,15 @@ class PhanViec:
                           "). Commit hoặc bỏ các thay đổi đó rồi bấm lại. App không gộp đè lên.")
         self.xoa_the(the["id"])
         self.ghi_hoat_dong(the.get("nguoi", ""), f"Đang gộp việc #{ma}…", "dang_chay")
-        threading.Thread(target=self._gop, args=(ma,), daemon=True).start()
+        luong = threading.Thread(target=self._gop, args=(ma,), daemon=True)
+        luong.start()
+        self._luong_gop = [x for x in self._luong_gop if x.is_alive()] + [luong]
         return False
+
+    def cho_gop_xong(self):
+        """Đóng dự án hay tắt app giữa lúc gộp: đợi gộp và kiểm tra xong, để trạng thái việc khớp với git."""
+        for luong in self._luong_gop:
+            luong.join(120)  # shortcut: lệnh test trên nhánh chính chạy quá 2 phút thì thôi đợi, nâng lên khi dự án có test dài
 
     def _gop(self, ma: int):
         v = self.viec(ma)
@@ -419,7 +426,7 @@ class PhanViec:
     def _xong_viec(self, ma: int, commit: str | None, chu: str):
         v = self.viec(ma)
         # tắt AI của việc và dọn thư mục trước, rồi mới báo xong (Windows không xóa được thư mục đang dùng)
-        self.dong_ket_noi_viec(ma, cho=True)
+        self.dong_ket_noi_viec(ma, cho=60)
         self.db.chay("DELETE FROM hang_doi WHERE ma_viec=?", (ma,))
         self._don_thu_muc(v)
         self.them_nhac("tn", f"Việc #{ma} «{v['tieu_de']}» đã xong" + (" và đã vào dự án chính." if commit else "."))
@@ -452,8 +459,8 @@ class PhanViec:
             if not trung:
                 continue
             chu = f"Việc #{ma_gop} vừa vào dự án chính và đổi {', '.join(trung[:8])}, các tệp này việc #{v['ma']} cũng đụng tới."
-            self._ghi_nhat_ky_viec(v["ma"], chu)
             self.them_nhac("tn", chu)
+            self._ghi_nhat_ky_viec(v["ma"], chu)
             if self.kn_dang_chay(v["nguoi"]) and self.kn_dang_chay(v["nguoi"]).ma_viec == v["ma"]:
                 self.db.sua("viec", "ma", v["ma"], {"can_cap_nhat": 1})
             else:
@@ -521,7 +528,7 @@ class PhanViec:
         if kn and kn.ma_viec == ma:
             kn.dung_luot()
         self._doi_trang_thai(ma, "huy", khoa_luot=None)
-        self.dong_ket_noi_viec(ma, cho=True)
+        self.dong_ket_noi_viec(ma, cho=5)
         self.db.chay("DELETE FROM hang_doi WHERE ma_viec=?", (ma,))
         self._don_thu_muc(v)
         self.xoa_the_loai("gop", viec=ma)

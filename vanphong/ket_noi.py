@@ -3,6 +3,7 @@
 - Claude: `claude -p` stream-json. Xin quyền đi qua công cụ MCP `xin_quyen` của máy chủ `vanphong`.
 - Antigravity: `agy acp --disable-telemetry` (JSON-RPC 2.0 qua stdio). Xin quyền là yêu cầu
   `session/request_permission` của ACP.
+- Codex: `codex app-server` (JSON-RPC qua stdio), hộp cát của Codex cộng với yêu cầu `*/requestApproval`.
 
 Hàng đợi tin nằm ở lõi (mỗi người tối đa một lượt). Lớp ở đây chỉ chạy một lượt mỗi lần.
 Mỗi kết nối nằm trong một job object (tắt hẳn là tắt cả lệnh con). Mỗi lượt ghi một tệp JSONL.
@@ -390,58 +391,18 @@ class LoiRPC(Exception):
     pass
 
 
-class KetNoiAgy(KetNoi):
-    THAM_SO = ["acp", "--disable-telemetry"]  # đã thử với agy 1.5.30
+class KetNoiRPC(KetNoi):
+    """JSON-RPC 2.0 qua stdio, mỗi dòng một tin (agy ACP, codex app-server)."""
+    TEN = ""
 
-    def start(self):
+    def _mo_rpc(self, ts: list[str]):
         self._ids = itertools.count(1)
         self._cho: dict[int, dict] = {}
         self._ghi_khoa = threading.Lock()
         self._chu: list[str] = []
-        self._ngu_canh: int | None = None  # độ dài ngữ cảnh agy báo gần nhất
-        self._loai_cc: dict[str, str] = {}
-        self._tieu_de_cc: dict[str, str] = {}
-        self.ds_che_do: list = []
-        self.co_mcp = False
-        self._da_dan = False
-        self._popen(self.THAM_SO)
+        self._popen(ts)
         threading.Thread(target=self._doc_stdout, daemon=True).start()
-        self._goi("initialize", {"protocolVersion": 1,
-                                 "clientCapabilities": {"fs": {"readTextFile": False, "writeTextFile": False},
-                                                        "terminal": False},
-                                 "clientInfo": {"name": "van-phong-ai", "version": "2.0"}}, thoi_gian=60)
-        mcp = []
-        if self.mcp:  # cần thử: agy có nhận máy chủ MCP gửi kèm session/new không (mục 8)
-            mcp = [{"name": "vanphong", "command": self.mcp["command"], "args": self.mcp["args"],
-                    "env": [{"name": k, "value": v} for k, v in self.mcp.get("env", {}).items()]}]
-        kq = None
-        if self.tiep_phien:
-            try:
-                kq = self._goi("session/load", {"sessionId": self.tiep_phien, "cwd": self.cwd, "mcpServers": mcp},
-                               thoi_gian=120) or {}
-                self.ma_phien = self.tiep_phien
-                self._da_dan = True
-            except LoiRPC as e:
-                self.ghi_nk("app", {"khong_load_duoc": str(e)})
-                self.nghe.kn_mat_phien(self, im_lang=True)
-                kq = None
-        if kq is None:
-            try:
-                kq = self._goi("session/new", {"cwd": self.cwd, "mcpServers": mcp}, thoi_gian=120) or {}
-                self.co_mcp = bool(mcp)
-            except LoiRPC as e:
-                if not mcp:
-                    raise
-                self.ghi_nk("app", {"khong_nhan_mcp": str(e)})
-                kq = self._goi("session/new", {"cwd": self.cwd, "mcpServers": []}, thoi_gian=120) or {}
-            self.ma_phien = kq.get("sessionId")
-        self.nghe.kn_phien(self, self.ma_phien)
-        modes = kq.get("modes") or {}
-        self.ds_che_do = [m.get("id") for m in modes.get("availableModes") or []]
-        self.che_do = modes.get("currentModeId") or ""
-        self.dat_che_do("plan" if self.la_truong_nhom else "default")
 
-    # ---------- JSON-RPC ----------
     def _ghi(self, tin: dict):
         tin["jsonrpc"] = "2.0"
         self.ghi_nk("ra", tin)
@@ -450,7 +411,7 @@ class KetNoiAgy(KetNoi):
                 self._proc.stdin.write(json.dumps(tin, ensure_ascii=False) + "\n")
                 self._proc.stdin.flush()
             except (OSError, ValueError, AttributeError) as e:
-                raise LoiRPC(f"Mất kết nối với agy: {e}") from e
+                raise LoiRPC(f"Mất kết nối với {self.TEN}: {e}") from e
 
     def _goi(self, pt: str, ts: dict, thoi_gian=None):
         id_ = next(self._ids)
@@ -489,9 +450,57 @@ class KetNoiAgy(KetNoi):
             except Exception as e:
                 self.ghi_nk("app", {"loi_xu_ly": repr(e)})
         for o in list(self._cho.values()):
-            o["loi"] = {"message": "agy đã dừng"}
+            o["loi"] = {"message": f"{self.TEN} đã dừng"}
             o["xong"].set()
         self._khi_thoat()
+
+
+class KetNoiAgy(KetNoiRPC):
+    TEN = "agy"
+    THAM_SO = ["acp", "--disable-telemetry"]  # đã thử với agy 1.5.30
+
+    def start(self):
+        self._ngu_canh: int | None = None  # độ dài ngữ cảnh agy báo gần nhất
+        self._loai_cc: dict[str, str] = {}
+        self._tieu_de_cc: dict[str, str] = {}
+        self.ds_che_do: list = []
+        self.co_mcp = False
+        self._da_dan = False
+        self._mo_rpc(self.THAM_SO)
+        self._goi("initialize", {"protocolVersion": 1,
+                                 "clientCapabilities": {"fs": {"readTextFile": False, "writeTextFile": False},
+                                                        "terminal": False},
+                                 "clientInfo": {"name": "van-phong-ai", "version": "2.0"}}, thoi_gian=60)
+        mcp = []
+        if self.mcp:  # cần thử: agy có nhận máy chủ MCP gửi kèm session/new không (mục 8)
+            mcp = [{"name": "vanphong", "command": self.mcp["command"], "args": self.mcp["args"],
+                    "env": [{"name": k, "value": v} for k, v in self.mcp.get("env", {}).items()]}]
+        kq = None
+        if self.tiep_phien:
+            try:
+                kq = self._goi("session/load", {"sessionId": self.tiep_phien, "cwd": self.cwd, "mcpServers": mcp},
+                               thoi_gian=120) or {}
+                self.ma_phien = self.tiep_phien
+                self._da_dan = True
+            except LoiRPC as e:
+                self.ghi_nk("app", {"khong_load_duoc": str(e)})
+                self.nghe.kn_mat_phien(self, im_lang=True)
+                kq = None
+        if kq is None:
+            try:
+                kq = self._goi("session/new", {"cwd": self.cwd, "mcpServers": mcp}, thoi_gian=120) or {}
+                self.co_mcp = bool(mcp)
+            except LoiRPC as e:
+                if not mcp:
+                    raise
+                self.ghi_nk("app", {"khong_nhan_mcp": str(e)})
+                kq = self._goi("session/new", {"cwd": self.cwd, "mcpServers": []}, thoi_gian=120) or {}
+            self.ma_phien = kq.get("sessionId")
+        self.nghe.kn_phien(self, self.ma_phien)
+        modes = kq.get("modes") or {}
+        self.ds_che_do = [m.get("id") for m in modes.get("availableModes") or []]
+        self.che_do = modes.get("currentModeId") or ""
+        self.dat_che_do("plan" if self.la_truong_nhom else "default")
 
     def _yeu_cau(self, tin: dict):
         pt, p, id_ = tin["method"], tin.get("params") or {}, tin["id"]
@@ -608,5 +617,144 @@ class KetNoiAgy(KetNoi):
                 pass
 
 
+class KetNoiCodex(KetNoiRPC):
+    """codex app-server (đã thử với 0.178.0-alpha.5). Hộp cát của Codex chặn ghi ra ngoài thư mục việc;
+    trưởng nhóm và lượt chỉ đọc thì chỉ được đọc. Muốn vượt ra thì Codex hỏi, app quyết."""
+    TEN = "codex"
+    TAT = ("apps", "plugins", "remote_plugin", "hooks", "browser_use", "browser_use_external", "in_app_browser",
+           "computer_use", "image_generation")
+
+    def start(self):
+        self._luot = ""
+        self._dung_token: dict = {}
+        self._tong_cu = None
+        self._tep_sua: dict[str, list[str]] = {}
+        self._mo_rpc(["app-server", "-c", "analytics.enabled=false", "-c", "feedback.enabled=false"])
+        self._goi("initialize", {"clientInfo": {"name": "van_phong_ai", "title": "Văn phòng AI", "version": "2.0"}}, thoi_gian=60)
+        self._ghi({"method": "initialized"})
+        cau_hinh = {"windows.sandbox": "unelevated",  # mxc lỗi 0x80070005 trên máy đã thử; elevated cần quyền quản trị
+                    "project_doc_max_bytes": 0,  # quy tắc của dự án đã nằm trong lời dặn
+                    "web_search": "disabled", **{f"features.{x}": False for x in self.TAT}}
+        if self.mcp:
+            cau_hinh["mcp_servers.vanphong"] = self.mcp
+        ts = {"cwd": self.cwd, "sandbox": "read-only" if self.la_truong_nhom else "workspace-write",
+              "approvalPolicy": "on-request", "approvalsReviewer": "user",
+              "developerInstructions": self.loi_dan, "config": cau_hinh}
+        if self.mo_hinh:
+            ts["model"] = self.mo_hinh
+        kq = None
+        if self.tiep_phien:
+            try:
+                kq = self._goi("thread/resume", {"threadId": self.tiep_phien, "excludeTurns": True, **ts}, thoi_gian=120)
+            except LoiRPC as e:
+                self.ghi_nk("app", {"khong_load_duoc": str(e)})
+                self.nghe.kn_mat_phien(self, im_lang=True)
+        if kq is None:
+            kq = self._goi("thread/start", ts, thoi_gian=120)
+        self.ma_phien = kq["thread"]["id"]
+        self.nghe.kn_phien(self, self.ma_phien)
+
+    def _yeu_cau(self, tin: dict):
+        pt, p = tin["method"], tin.get("params") or {}
+        if pt == "mcpServer/elicitation/request":
+            meta = p.get("_meta") or {}
+            dong_y = p.get("serverName") == "vanphong" and meta.get("codex_approval_kind") == "mcp_tool_call" and \
+                self._hoi(f"mcp__vanphong__{meta.get('tool_name')}", meta.get("tool_params") or {})
+            kq = {"action": "accept", "content": {}} if dong_y else {"action": "decline", "content": None}
+        elif pt == "item/commandExecution/requestApproval":
+            mang = p.get("networkApprovalContext") or {}
+            lenh = (f"Kết nối mạng: {mang.get('protocol')}://{mang.get('host')}\n" if mang else "") + (p.get("command") or "")
+            kq = {"decision": "accept" if lenh and self._hoi("PowerShell", {"command": lenh}, p.get("reason")) else "decline"}
+        elif pt == "item/fileChange/requestApproval":
+            tep = self._tep_sua.get(p.get("itemId")) or []
+            kq = {"decision": "accept" if tep and all(self._hoi("Write", {"file_path": x}) for x in tep) else "decline"}
+        else:
+            self._ghi({"id": tin["id"], "error": {"code": -32601, "message": f"Client không hỗ trợ {pt}"}})
+            return
+        try:
+            self._ghi({"id": tin["id"], "result": kq})
+        except LoiRPC:
+            pass
+
+    def _hoi(self, ten: str, dau_vao: dict, ly_do: str | None = None) -> bool:
+        # dùng chung luật xét quyền với Claude: cùng kiểu "tên công cụ + đầu vào"
+        dap, _ = self.nghe.kn_xin_quyen(self, {"loai": "claude", "ten": ten, "dau_vao": dau_vao, "ly_do": ly_do or ""})
+        return dap in ("cho_phep", "luon")
+
+    def _thong_bao(self, tin: dict):
+        pt, p = tin["method"], tin.get("params") or {}
+        if pt == "account/rateLimits/updated":
+            self.nghe.kn_gioi_han(self, p.get("rateLimits") or {})
+            return
+        if p.get("threadId") != self.ma_phien:
+            return
+        if pt == "item/started":
+            self._muc_bat_dau(p.get("item") or {})
+        elif pt == "item/completed":
+            m = p.get("item") or {}
+            if m.get("type") == "agentMessage" and m.get("text"):
+                self._chu.append((m.get("phase") == "final_answer", m["text"]))
+            elif m.get("status") == "failed":
+                self.nghe.kn_hoat_dong(self, "Không thành công: " + _rut(m.get("command") or m.get("tool") or "sửa tệp", 80), "loi")
+        elif pt == "thread/tokenUsage/updated":
+            self._dem_token(p.get("tokenUsage") or {})
+        elif pt == "turn/completed":
+            self._het_luot(p.get("turn") or {})
+
+    def _muc_bat_dau(self, m: dict):
+        loai = m.get("type")
+        if loai == "commandExecution":
+            gon = "; ".join(str(x.get("command")) for x in m.get("commandActions") or [] if x.get("command"))
+            self.nghe.kn_hoat_dong(self, f"Chạy lệnh: {_rut(gon or m.get('command'), 80)}", "dang_chay")
+        elif loai == "mcpToolCall":
+            self.nghe.kn_hoat_dong(self, mo_ta_claude(f"mcp__{m.get('server')}__{m.get('tool')}", {}), "dang_chay")
+        elif loai == "fileChange":
+            tep = self._tep_sua[m.get("id")] = [x["path"] for x in m.get("changes") or [] if x.get("path")]
+            for x in tep:
+                self.nghe.kn_hoat_dong(self, f"Sửa {Path(x).name}", "dang_chay", sua=x)
+
+    def _dem_token(self, t: dict):
+        cuoi, tong = t.get("last") or {}, (t.get("total") or {}).get("totalTokens")
+        if tong == self._tong_cu:
+            return
+        self._tong_cu = tong
+        d, dem = self._dung_token, cuoi.get("cachedInputTokens") or 0  # inputTokens của Codex đã gồm phần đệm
+        for k, v in (("moi", (cuoi.get("inputTokens") or 0) - dem), ("dem_doc", dem), ("ra", cuoi.get("outputTokens") or 0)):
+            d[k] = d.get(k, 0) + v
+        d["ngu_canh"] = cuoi.get("totalTokens")
+
+    def _het_luot(self, turn: dict):
+        ket = [x for cuoi, x in self._chu if cuoi] or [x for _, x in self._chu]
+        loi = None
+        if turn.get("status") == "failed":
+            e = turn.get("error") or {}
+            them = {"usageLimitExceeded": " (usage limit)", "unauthorized": " (401)"}.get(str(e.get("codexErrorInfo")), "")
+            loi = (e.get("message") or "Codex báo lỗi.") + them
+        self._xong("\n\n".join(ket).strip(), loi=loi, usage={"co_dem": False, **self._dung_token})
+
+    def _gui_that(self, text: str):
+        threading.Thread(target=self._chay_luot, args=(text,), daemon=True).start()
+
+    def _chay_luot(self, text: str):
+        self._chu, self._dung_token, self._luot = [], {}, ""
+        self._tep_sua.clear()
+        try:
+            kq = self._goi("turn/start", {"threadId": self.ma_phien, "input": [{"type": "text", "text": text}]}, thoi_gian=120)
+        except LoiRPC as e:
+            self._xong("", loi=str(e))
+            return
+        self._luot = kq["turn"]["id"]
+        if self.bi_dung:  # người dùng bấm Dừng trước khi Codex kịp báo mã lượt
+            self._huy_luot()
+
+    def _huy_luot(self):
+        if self._luot and self._proc.poll() is None:
+            try:  # không chờ trả lời: turn/completed sẽ báo lượt đã dừng
+                self._ghi({"id": next(self._ids), "method": "turn/interrupt",
+                           "params": {"threadId": self.ma_phien, "turnId": self._luot}})
+            except LoiRPC:
+                pass
+
+
 def tao_ket_noi(khoa: str, ai: str, *a, **kw) -> KetNoi:
-    return (KetNoiClaude if ai == "claude" else KetNoiAgy)(khoa, ai, *a, **kw)
+    return {"claude": KetNoiClaude, "codex": KetNoiCodex}.get(ai, KetNoiAgy)(khoa, ai, *a, **kw)
