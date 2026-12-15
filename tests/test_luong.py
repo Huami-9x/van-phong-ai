@@ -228,7 +228,7 @@ class LuongChinh(NenLuong):
         self.cho(lambda: self.vp.db.mot("SELECT id FROM tin WHERE noi_dung LIKE '%hoàn tác%'"), mo_ta="hoàn tác")
         self.assertNotIn("agy giả", (self.da / "tinh_toan.py").read_text("utf-8"))
         self.assertIn("Revert", git(self.da, "log", "-1", "--format=%s").stdout)
-        self.assertEqual(self.viec(1)["so_tra_lai"], 1)
+        self.cho(lambda: self.viec(1)["so_tra_lai"] == 1, mo_ta="trả lại việc")  # app báo tin trước, trả lại sau
 
     def test_giai_doan_sau_chi_mo_khi_giai_doan_truoc_xong(self):
         os.environ["GIA_TN"] = "cho"
@@ -255,7 +255,7 @@ class LuongChinh(NenLuong):
         self.lenh("tra_loi_the", id=gop["id"], chon="dua_vao")
         self.cho(lambda: self.viec(1)["trang_thai"] == "xong", mo_ta="việc 1 xong")
         self.cho(lambda: self.vp.db.mot("SELECT id FROM tin WHERE ma_viec=2 AND noi_dung LIKE '%cũng đụng%'"), mo_ta="báo ảnh hưởng")
-        self.assertTrue(any("việc #2" in x for x in self.vp.ghi_chu_tn))
+        self.assertTrue(any("việc #2" in x for x in self.vp.xem_nhac("tn")))
         tep = Path(self.viec(2)["thu_muc"]) / "tinh_toan.py"
         self.cho(lambda: "agy giả, việc 1" in tep.read_text("utf-8"), mo_ta="đã cập nhật nhánh")
 
@@ -263,7 +263,7 @@ class LuongChinh(NenLuong):
         self.lenh("gui_tin", den="laptrinh1", noi_dung="Sửa giúp tệp ghi chú")
         gop = self.cho(lambda: self.the("gop", viec=1), mo_ta="việc giao thẳng chờ gộp")
         self.assertTrue(gop["giao_thang"])
-        self.assertTrue(any("giao thẳng" in x for x in self.vp.ghi_chu_tn))
+        self.assertTrue(any("giao thẳng" in x for x in self.vp.xem_nhac("tn")))
         self.assertIsNone(self.vp.db.mot("SELECT ma FROM luot WHERE thanh_vien='truong_nhom'"), "trưởng nhóm không bị gọi")
 
     def test_mo_lai_app_con_tin_cho_hien_the(self):
@@ -360,6 +360,92 @@ class BuocBayToiMuoi(NenLuong):
 
 
 class PhienVaBanGiao(NenLuong):
+    def test_ghi_chu_con_nguyen_sau_khi_mo_lai_app(self):
+        self.giao()
+        gop = self.cho(lambda: self.the("gop", viec=1), mo_ta="thẻ gộp")
+        self.cho(lambda: not self.vp.kn_dang_chay("truong_nhom"), mo_ta="trưởng nhóm xong lượt")
+        self.lenh("tra_loi_the", id=gop["id"], chon="dua_vao")
+        self.cho(lambda: self.viec(1)["trang_thai"] == "xong", mo_ta="việc xong")
+        self.cho(lambda: any("đã vào dự án chính" in x for x in self.vp.xem_nhac("tn")), mo_ta="ghi chú")
+        self.cho(lambda: not any("_gop" in t.name for t in threading.enumerate()), mo_ta="gộp xong hẳn")
+        self.vp.them_nhac(7, "Nhánh vừa được cập nhật")
+        self.lenh("mo_du_an", duong_dan=str(self.da))  # đóng rồi mở lại cơ sở dữ liệu như khi mở lại app
+        self.assertEqual(self.vp.xem_nhac(7), ["Nhánh vừa được cập nhật"])
+        self.lenh("gui_tin", den="truong_nhom", noi_dung="xong chưa")
+        self.cho(lambda: not self.vp.xem_nhac("tn"), mo_ta="ghi chú đã gửi")
+        nk = self.da / ".van-phong-ai" / "luot"
+        self.cho(lambda: any("Cập nhật từ app" in f.read_text("utf-8") and "đã vào dự án chính" in f.read_text("utf-8")
+                             for f in nk.rglob("truong_nhom-*.jsonl")), mo_ta="trưởng nhóm nhận ghi chú")
+
+    def test_the_quyen_agy_hien_tham_so_va_luon_chi_cho_dung_lenh_do(self):
+        from types import SimpleNamespace
+        from vanphong.ket_noi import KetNoiAgy
+        self.assertEqual(KetNoiAgy._chi_tiet({"rawInput": {"command": "dir", "cwd": "x"}}), "dir")
+        kn = SimpleNamespace(ma_tv="laptrinh1", ma_viec=0, cwd=str(self.da), khoa="laptrinh1", loai="thuong", chinh_sach=None,
+                             bat_dau_duyet=lambda: None, het_duyet=lambda: None)
+        da_hoi = []
+
+        def hoi_the(kn, t, du_lieu, *a):
+            da_hoi.append(du_lieu)
+            self.vp.luon.setdefault(t["ma"], set()).add(du_lieu["khoa_luon"])  # người dùng bấm "Luôn cho phép"
+            return "cho_phep", ""
+        self.vp._hoi_the = hoi_the
+
+        def xin(ten, ri):
+            tc = {"name": ten, "kind": "other", "title": "Run " + ten, "rawInput": ri}
+            return self.vp._quyet_quyen(kn, {"loai": "acp", "kind": "other", "tc": tc, "ngan": "Run " + ten,
+                                             "chi_tiet": KetNoiAgy._chi_tiet(tc)})
+        xin("tim", {"path": "a", "queries": [{"pattern": "status --short"}]})
+        self.assertIn("status --short", da_hoi[0]["chi_tiet"])
+        xin("tim", {"path": "a", "queries": [{"pattern": "status --short"}]})
+        self.assertEqual(len(da_hoi), 1, "đúng lệnh đã luôn cho phép thì không hỏi lại")
+        xin("tim", {"path": "a", "queries": [{"pattern": "khác"}]})
+        xin("cong_cu_a", {})
+        xin("cong_cu_b", {})
+        self.assertEqual(len(da_hoi), 4)
+
+    def test_dem_nguoi_bao_dung_ly_do_nghi_lau(self):
+        self.lenh("gui_tin", den="truong_nhom", noi_dung="chào")
+        self.cho(lambda: self.vp.db.mot("SELECT ma FROM luot WHERE trang_thai='xong'"), mo_ta="lượt 1")
+        # nghỉ 10 phút, lượt trước có ngữ cảnh lớn hơn hẳn phần đọc được từ bộ nhớ đệm
+        self.vp.db.chay("UPDATE phien SET luc_cuoi=?, dem_truoc=50000", (time.time() - 600,))
+        self.vp.tat_moi_ket_noi()
+        self.lenh("gui_tin", den="truong_nhom", noi_dung="làm tiếp")
+        self.cho(lambda: self.vp.db.mot("SELECT COUNT(*) n FROM luot WHERE trang_thai='xong'")["n"] == 2, mo_ta="lượt 2")
+        self.cho(lambda: self.vp.dem_nguoi.get("truong_nhom"), mo_ta="cảnh báo nguội", giay=5)
+        self.assertEqual(self.vp.dem_nguoi["truong_nhom"], "nghỉ quá lâu")
+
+    def _hai_luot_khong_tat_app(self, giua=lambda: None):
+        for i, noi in enumerate(("một", "hai"), 1):
+            self.lenh("gui_tin", den="truong_nhom", noi_dung=noi)
+            self.cho(lambda: self.vp.db.mot("SELECT COUNT(*) n FROM luot WHERE trang_thai='xong'")["n"] == i
+                     and not self.vp.kn_dang_chay("truong_nhom"), mo_ta=f"lượt {i}")
+            if i == 1:
+                self.cho(lambda: self.vp.db.mot("SELECT tong_token n FROM phien")["n"], mo_ta="ghi số ngữ cảnh")
+                cu = self.vp.db.mot("SELECT ma_phien FROM phien")["ma_phien"]
+                giua()
+        return cu, self.vp.db.mot("SELECT ma_phien FROM phien")["ma_phien"]
+
+    def test_vuot_nguong_thi_lam_moi_ngay_khi_app_dang_mo(self):
+        for ai, so in (("claude", 10650), ("antigravity", 12000)):
+            with self.subTest(ai=ai):
+                self.vp.db.chay("DELETE FROM luot")
+                self.vp.db.chay("DELETE FROM tin")
+                self.lenh("sua_thanh_vien", ma="truong_nhom", ai=ai, nguong_token=10000)
+                cu, moi = self._hai_luot_khong_tat_app()
+                self.assertEqual(self.vp.db.mot("SELECT tong_token n FROM phien")["n"], so)
+                self.assertNotEqual(cu, moi)
+                self.assertTrue(self.vp.db.mot("SELECT id FROM tin WHERE noi_dung LIKE 'Mở phiên mới%vượt ngưỡng%'"))
+
+    def test_chua_vuot_nguong_thi_giu_phien(self):
+        cu, moi = self._hai_luot_khong_tat_app()
+        self.assertEqual(cu, moi)
+
+    def test_nghi_qua_mot_gio_thi_lam_moi_khi_app_dang_mo(self):
+        cu, moi = self._hai_luot_khong_tat_app(
+            lambda: self.vp.db.chay("UPDATE phien SET luc_cuoi=?", (time.time() - 3700,)))
+        self.assertNotEqual(cu, moi)
+
     def test_nguong_token_mo_phien_moi(self):
         self.lenh("sua_thanh_vien", ma="truong_nhom", nguong_token=10000)
         self.lenh("gui_tin", den="truong_nhom", noi_dung="một")

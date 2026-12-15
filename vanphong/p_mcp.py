@@ -136,7 +136,7 @@ class PhanMCP:
         else:
             chu = "Người dùng giữ đội hiện tại."
         self.he_thong(chu)
-        self.ghi_chu_tn.append(chu)
+        self.them_nhac("tn", chu)
         return True
 
     def cc_de_xuat_ky_nang(self, kn, t, ts):

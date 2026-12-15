@@ -46,6 +46,6 @@ export const TEN_TT_VIEC = {
 // Chữ của AI: hiện **đậm** và `mã` cho dễ đọc (không chạy HTML trong tin).
 export function chu_dep(chu) {
   return String(chu || "").split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g).map((p) =>
-    p.startsWith("**") && p.endsWith("**") && p.length > 4 ? html`<b>${p.slice(2, -2)}</b>`
+    p.startsWith("**") && p.endsWith("**") && p.length > 4 ? html`<b>${chu_dep(p.slice(2, -2))}</b>`
       : p.startsWith("`") && p.endsWith("`") && p.length > 2 ? html`<code>${p.slice(1, -1)}</code>` : p);
 }

@@ -265,7 +265,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 
 - Lưu phiên theo cặp **(AI, việc)**, không theo AI. Phiên hỏng hoặc không còn thì tự mở phiên mới.
 - Phiên mới nhận bản giao việc đầy đủ. Phiên làm tiếp chỉ nhận phần mới.
-- App đọc `usage` sau mỗi lượt và hiện số token. Mở phiên mới kèm `ban-giao.md` khi:
+- App đọc `usage` sau mỗi lượt và hiện số token, cho cả Claude và agy (agy báo độ dài ngữ cảnh qua `usage_update`). Trước mỗi lượt, kể cả khi app vẫn đang mở, app mở phiên mới kèm `ban-giao.md` khi:
   - vượt ngưỡng token (mặc định 80 nghìn; có thể đặt riêng cho từng người, xem cuối mục này);
   - phiên nghỉ quá 1 giờ (5 phút nếu đang dùng lượt mua thêm);
   - đổi model;
@@ -417,6 +417,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 | agy có resume và load | Cả hai đều được báo hỗ trợ |
 | Trước đó (bản 0.4) | Kết nối, dừng giữa lượt, mở lại nhớ phiên, đếm token: đều đúng |
 | **agy 1.5.31** (thử 15:52) | **Xin quyền khi sửa tệp** (kind edit, kèm đường dẫn) ✅. Nhận máy chủ MCP qua `session/new` và gọi công cụ bằng `call_mcp_tool` (ServerName vanphong), lần gọi này cũng xin quyền ✅ |
+| agy báo độ dài ngữ cảnh (nhật ký việc #1) | Có: `session/update` loại `usage_update`, `used` là độ dài hiện tại, `size` là cửa sổ (1.048.576) ✅ |
 | `agy usage` | In bảng chữ: nhóm model, Weekly/Five Hour Limit Remaining, % còn lại, giờ mở lại. `--json` bọc bảng đó trong trường `response` |
 | `CLAUDE_CONFIG_DIR` trống | `claude auth status` báo `loggedIn: false` → nhiều tài khoản dùng được ✅ |
 | `rate_limit_event` của Claude (thử 16:00) | Có. Phần trăm nằm trong `unifiedWindows.five_hour` và `seven_day` (utilization, resetsAt, status); có `overageStatus`, `isUsingOverage` ✅ |

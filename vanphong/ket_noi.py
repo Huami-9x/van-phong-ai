@@ -398,6 +398,7 @@ class KetNoiAgy(KetNoi):
         self._cho: dict[int, dict] = {}
         self._ghi_khoa = threading.Lock()
         self._chu: list[str] = []
+        self._ngu_canh: int | None = None  # độ dài ngữ cảnh agy báo gần nhất
         self._loai_cc: dict[str, str] = {}
         self._tieu_de_cc: dict[str, str] = {}
         self.ds_che_do: list = []
@@ -522,7 +523,8 @@ class KetNoiAgy(KetNoi):
         phan = [vt["path"] for vt in tc.get("locations") or [] if vt.get("path")]
         ri = tc.get("rawInput")
         if isinstance(ri, dict):
-            phan += [str(ri[k]) for k in ("command", "cmd", "commandLine", "path", "file_path", "url") if ri.get(k)]
+            lenh = [str(ri[k]) for k in ("command", "cmd", "commandLine") if ri.get(k)]
+            phan += lenh or ([json.dumps(ri, ensure_ascii=False, indent=1)] if ri else [])  # công cụ khác: hiện đủ tham số
         elif isinstance(ri, str):
             phan.append(ri)
         return "\n".join(dict.fromkeys(phan))
@@ -553,6 +555,8 @@ class KetNoiAgy(KetNoi):
                     self.nghe.kn_hoat_dong(self, None, None, doc=d)
                 elif kind in ("edit", "delete", "move"):
                     self.nghe.kn_hoat_dong(self, None, None, sua=d)
+        elif loai == "usage_update":
+            self._ngu_canh = u.get("used") or self._ngu_canh
         elif loai == "current_mode_update":
             self.che_do = u.get("currentModeId") or self.che_do
             self.nghe.kn_che_do(self, self.che_do)
@@ -589,7 +593,7 @@ class KetNoiAgy(KetNoi):
         u = kq.get("usage") or {}
         usage = {"moi": u.get("inputTokens") or 0, "dem_doc": u.get("cachedReadTokens") or 0,
                  "dem_tao": 0, "ra": u.get("outputTokens") or 0, "co_dem": False,
-                 "ngu_canh": None}  # agy báo tổng của cả lượt, không biết độ dài ngữ cảnh
+                 "ngu_canh": self._ngu_canh}  # usage ở đây là tổng cả lượt; độ dài ngữ cảnh lấy từ usage_update
         van_ban = "".join(self._chu).strip()
         ly_do = kq.get("stopReason", "end_turn")
         if ly_do == "refusal" and not van_ban:

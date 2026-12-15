@@ -138,7 +138,7 @@ class PhanViec:
         tieu_de = " ".join(noi.split())[:70] + ("…" if len(noi) > 70 else "")
         ma = self.tao_viec(t["ma"], tieu_de, noi, [], [], giai_doan=1, giao_thang=True)
         self.them_tin("tin", "nguoi_dung", noi, den=t["ma"], ma_viec=ma)
-        self.ghi_chu_tn.append(f"Người dùng đã giao thẳng việc #{ma} cho {t['ten']}: {tieu_de}")
+        self.them_nhac("tn", f"Người dùng đã giao thẳng việc #{ma} cho {t['ten']}: {tieu_de}")
         self._nhan(ma, t["ma"], ep=True)
         self.xep_hang(t["ma"], ma, f"Người dùng giao thẳng cho bạn:\n{noi}", tu_nguoi_dung=True)
 
@@ -290,7 +290,7 @@ class PhanViec:
                               ma_viec=ma, pham_vi=v["pham_vi"], nguon=tu)
         self.xoa_the_loai("gop", viec=ma)
         if tu == "nguoi_dung":
-            self.ghi_chu_tn.append(f"Người dùng đã trả lại việc #{ma} «{v['tieu_de']}»: {'; '.join(loi)[:300]}")
+            self.them_nhac("tn", f"Người dùng đã trả lại việc #{ma} «{v['tieu_de']}»: {'; '.join(loi)[:300]}")
         if so > 3:
             self._doi_trang_thai(ma, "bi_chan", so_tra_lai=so, ket=1)
             self.them_the("ket", {"viec": ma, "tieu_de": v["tieu_de"], "nguoi": v["nguoi"],
@@ -411,7 +411,7 @@ class PhanViec:
         kq, ds = git_viec.cap_nhat_theo_chinh(v["thu_muc"], self.nhanh_chinh(), giu_xung_dot=True)
         self.he_thong(f"Gộp việc #{ma} bị xung đột ở: {', '.join(tep[:10])}. Dự án chính giữ nguyên. Việc được trả cho nhân viên sửa xung đột.",
                       ma_viec=ma)
-        self.ghi_chu_tn.append(f"Việc #{ma} bị xung đột khi gộp ({', '.join(tep[:5])}); đã trả cho {v['nguoi']} sửa, xong sẽ đưa bạn rà lại.")
+        self.them_nhac("tn", f"Việc #{ma} bị xung đột khi gộp ({', '.join(tep[:5])}); đã trả cho {v['nguoi']} sửa, xong sẽ đưa bạn rà lại.")
         self._doi_trang_thai(ma, "dang_sua_lai")
         self.xep_hang(v["nguoi"], ma, f"Việc #{ma} bị xung đột khi gộp vào dự án chính. App đã gộp nhánh chính mới vào thư mục của bạn; "
                                       f"các tệp còn dấu xung đột: {', '.join(ds or tep)}. Sửa cho đúng cả hai phía, chạy test, rồi báo cáo lại.")
@@ -422,10 +422,10 @@ class PhanViec:
         self.dong_ket_noi_viec(ma, cho=True)
         self.db.chay("DELETE FROM hang_doi WHERE ma_viec=?", (ma,))
         self._don_thu_muc(v)
+        self.them_nhac("tn", f"Việc #{ma} «{v['tieu_de']}» đã xong" + (" và đã vào dự án chính." if commit else "."))
         self._doi_trang_thai(ma, "xong", khoa_luot=None)
         self.them_tin("duyet", "he_thong", chu + (f" (commit {commit[:8]})" if commit else ""), den=v["nguoi"], ma_viec=ma,
                       du_lieu={"commit": commit})
-        self.ghi_chu_tn.append(f"Việc #{ma} «{v['tieu_de']}» đã xong" + (" và đã vào dự án chính." if commit else "."))
         self.khong_tien_trien.pop(ma, None)
         cung = self.db.nhieu("SELECT trang_thai FROM viec WHERE giai_doan=?", (v["giai_doan"],))
         if all(x["trang_thai"] in ("xong", "huy") for x in cung):
@@ -453,7 +453,7 @@ class PhanViec:
                 continue
             chu = f"Việc #{ma_gop} vừa vào dự án chính và đổi {', '.join(trung[:8])}, các tệp này việc #{v['ma']} cũng đụng tới."
             self._ghi_nhat_ky_viec(v["ma"], chu)
-            self.ghi_chu_tn.append(chu)
+            self.them_nhac("tn", chu)
             if self.kn_dang_chay(v["nguoi"]) and self.kn_dang_chay(v["nguoi"]).ma_viec == v["ma"]:
                 self.db.sua("viec", "ma", v["ma"], {"can_cap_nhat": 1})
             else:
@@ -464,10 +464,11 @@ class PhanViec:
         self.db.sua("viec", "ma", v["ma"], {"can_cap_nhat": 0})
         if kq == "ok":
             self._ghi_nhat_ky_viec(v["ma"], f"Đã cập nhật nhánh của việc #{v['ma']} theo nhánh chính mới.")
-            self.nhac.setdefault(v["ma"], []).append("Nhánh của bạn vừa được cập nhật theo dự án chính mới (có tệp liên quan tới việc của bạn). Xem lại trước khi làm tiếp.")
+            self.them_nhac(v["ma"], "Nhánh của bạn vừa được cập nhật theo dự án chính mới (có tệp liên quan tới việc của bạn). Xem lại trước khi làm tiếp.")
         else:
             self._ghi_nhat_ky_viec(v["ma"], f"Chưa cập nhật được nhánh của việc #{v['ma']} ({'xung đột' if kq == 'xung_dot' else 'thư mục đang có thay đổi'}).")
-            self.nhac.setdefault(v["ma"], []).append(
+            self.them_nhac(
+                v["ma"],
                 "Dự án chính vừa đổi các tệp liên quan tới việc của bạn nhưng app chưa cập nhật được nhánh"
                 + (f" (xung đột ở {', '.join(ds[:5])})" if kq == "xung_dot" else "") + ". Lưu ý khi sửa; khi gộp có thể phải sửa xung đột.")
 
@@ -526,7 +527,7 @@ class PhanViec:
         self.xoa_the_loai("gop", viec=ma)
         self.xoa_the_loai("ket", viec=ma)
         self._ghi_nhat_ky_viec(ma, f"Đã hủy việc #{ma}. Nhánh {v['nhanh'] or ''} vẫn giữ lại.")
-        self.ghi_chu_tn.append(f"Người dùng đã hủy việc #{ma} «{v['tieu_de']}».")
+        self.them_nhac("tn", f"Người dùng đã hủy việc #{ma} «{v['tieu_de']}».")
         self.phat_phan("viec", "doi")
         self.phan_viec()
 

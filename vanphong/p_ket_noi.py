@@ -58,8 +58,7 @@ class PhanKetNoi:
         self.tv_dung: set = set()     # người dùng bấm dừng: không tự đánh thức người này
         self.xac_nhan_tien: dict = {}
         self.luon: dict = {}          # mã thành viên -> tập khóa "luôn cho phép"
-        self.ghi_chu_tn: list = []    # chèn vào đầu lượt sau của trưởng nhóm
-        self.nhac: dict = {}          # mã việc -> lời nhắc chèn vào lượt sau của nhân viên
+        self._khoa_nhac = threading.Lock()
         self.khong_tien_trien: dict = {}
         self.dem_tu_danh_thuc: dict = {}
         self._cho_quyen: dict = {}
@@ -67,6 +66,21 @@ class PhanKetNoi:
         self._da_bao: set = set()
         self._luc_hoi_agy = 0.0
         threading.Thread(target=self._canh_treo, daemon=True).start()
+
+    # ---------- lời nhắc chèn vào lượt sau ("tn": trưởng nhóm, số: nhân viên làm việc đó); lưu theo dự án để tắt app không mất ----------
+    def xem_nhac(self, cho) -> list:
+        return self.db.lay_cd(f"nhac:{cho}", [])
+
+    def them_nhac(self, cho, chu: str):
+        with self._khoa_nhac:
+            self.db.dat_cd(f"nhac:{cho}", self.xem_nhac(cho) + [chu])
+
+    def lay_nhac(self, cho) -> list:
+        with self._khoa_nhac:
+            ds = self.xem_nhac(cho)
+            if ds:
+                self.db.chay("DELETE FROM cai_dat_du_an WHERE khoa=?", (f"nhac:{cho}",))
+            return ds
 
     # ---------- tra cứu ----------
     def kn_dang_chay(self, ma_tv: str):
@@ -196,11 +210,11 @@ class PhanKetNoi:
             phan.append(self.brief_truong_nhom() if t["la_truong_nhom"] else self.brief_viec(self.viec(ma_viec), moi=True))
             kn.phien_moi = False
         if t["la_truong_nhom"]:
-            ghi_chu, self.ghi_chu_tn = self.ghi_chu_tn, []
+            ghi_chu = self.lay_nhac("tn")
             if ghi_chu:
                 phan.append("Cập nhật từ app:\n" + "\n".join(f"- {x}" for x in ghi_chu))
         else:
-            nhac = self.nhac.pop(ma_viec, [])
+            nhac = self.lay_nhac(ma_viec)
             if nhac:
                 phan.append("Nhắc từ app:\n" + "\n".join(f"- {x}" for x in nhac))
         phan += [r["noi_dung"] for r in dong]
@@ -216,10 +230,21 @@ class PhanKetNoi:
         self.phat_phan("doi")
 
     # ---------- mở kết nối và phiên ----------
+    def _ly_do_lam_moi(self, t: dict, ph: dict) -> str:
+        """Ngữ cảnh quá dài hoặc nghỉ quá lâu thì mở phiên mới kèm bản bàn giao, kể cả khi kết nối còn mở."""
+        nguong = min(t["nguong_token"] or self.cd["nguong_token"], 1_000_000)
+        nghi = 300 if self.so_luot.lay(self.khoa_luot(t["ai"])).get("tinh_tien") else GIO_NGHI_PHIEN
+        if ph["tong_token"] > nguong:
+            return f"ngữ cảnh đã {ph['tong_token']:,} token, vượt ngưỡng {nguong:,}".replace(",", ".")
+        if time.time() - ph["luc_cuoi"] > nghi:
+            return f"phiên nghỉ quá {nghi // 60} phút"
+        return ""
+
     def _lay_kn(self, t: dict, ma_viec: int):
         khoa = t["ma"] if not ma_viec else f"{t['ma']}:{ma_viec}"
         kn = self.kn.get(khoa)
-        if kn and not kn.da_dung:
+        ph = self.db.mot("SELECT * FROM phien WHERE thanh_vien=? AND ma_viec=?", (t["ma"], ma_viec))
+        if kn and not kn.da_dung and not (ph and self._ly_do_lam_moi(t, ph)):
             return kn
         for k in list(self.kn.values()):  # mỗi người tối đa một tiến trình
             if k.ma_tv == t["ma"] and not k.ban:
@@ -244,11 +269,8 @@ class PhanKetNoi:
             ld = loi_dan.loi_dan_nhan_vien(du_an, t, doi, khong_mcp)
             bam = loi_dan.bam(ld)
         tk = self.db.lay_cd("tai_khoan_claude", "") if t["ai"] == "claude" else ""
-        ph = self.db.mot("SELECT * FROM phien WHERE thanh_vien=? AND ma_viec=?", (t["ma"], ma_viec))
         tiep, ly_do = None, ""
         if ph:
-            nguong = min(t["nguong_token"] or self.cd["nguong_token"], 1_000_000)
-            nghi = 300 if self.so_luot.lay(self.khoa_luot(t["ai"])).get("tinh_tien") else GIO_NGHI_PHIEN
             if ph["ai"] != t["ai"]:
                 ly_do = "đổi AI"
             elif ph["tai_khoan"] != tk:
@@ -257,12 +279,9 @@ class PhanKetNoi:
                 ly_do = "đổi model"
             elif ph["bam_loi_dan"] != bam:
                 ly_do = "đổi lời dặn"
-            elif t["ai"] == "claude" and ph["tong_token"] > nguong:  # agy không báo độ dài ngữ cảnh
-                ly_do = f"ngữ cảnh đã {ph['tong_token']:,} token, vượt ngưỡng {nguong:,}".replace(",", ".")
-            elif time.time() - ph["luc_cuoi"] > nghi:
-                ly_do = f"phiên nghỉ quá {nghi // 60} phút"
             else:
-                tiep = ph["ma_phien"]
+                ly_do = self._ly_do_lam_moi(t, ph)
+                tiep = None if ly_do else ph["ma_phien"]
             if ly_do:
                 self.db.chay("DELETE FROM phien WHERE thanh_vien=? AND ma_viec=?", (t["ma"], ma_viec))
                 self.he_thong(f"Mở phiên mới cho {t['ten']} kèm bản bàn giao ({ly_do}).", ma_viec=ma_viec or None)
@@ -340,10 +359,11 @@ class PhanKetNoi:
     def kn_phien(self, kn, ma: str):
         if getattr(kn, "loai", "") != "thuong" or not ma or not self.db:
             return
-        cu = self.db.mot("SELECT tong_token, dem_truoc FROM phien WHERE thanh_vien=? AND ma_viec=?", (kn.ma_tv, kn.ma_viec))
+        cu = self.db.mot("SELECT tong_token, dem_truoc, luc_cuoi FROM phien WHERE thanh_vien=? AND ma_viec=?", (kn.ma_tv, kn.ma_viec))
         self.db.chay("INSERT OR REPLACE INTO phien VALUES (?,?,?,?,?,?,?,?,?,?)",
                      (kn.ma_tv, kn.ma_viec, kn.ai, ma, kn.tai_khoan, kn.mo_hinh, kn.bam,
-                      cu["tong_token"] if cu else 0, cu["dem_truoc"] if cu else 0, time.time()))
+                      cu["tong_token"] if cu else 0, cu["dem_truoc"] if cu else 0,
+                      cu["luc_cuoi"] if cu else time.time()))  # Claude báo phiên ở đầu mỗi lượt: giữ mốc cuối lượt trước
 
     def kn_mat_phien(self, kn, im_lang: bool = False):
         if self.db and getattr(kn, "loai", "") == "thuong":
@@ -639,10 +659,11 @@ class PhanKetNoi:
         chi_tiet = yc.get("chi_tiet", "")
         if GIT_DOI_KHO.search(chi_tiet):
             return "tu_choi", "Không chạy lệnh git làm đổi kho."
-        if "acp:" + chi_tiet in luon:
+        khoa_luon = f"acp:{yc.get('ngan', '')}\n{chi_tiet}"  # có tên công cụ: chi tiết trống không được mở cho mọi công cụ
+        if khoa_luon in luon:
             return "cho_phep", ""
         return self._hoi_the(kn, t, {"loai": "quyen", "ngan": f"{t['ten']} (Antigravity): {yc.get('ngan', '')}",
-                                     "chi_tiet": chi_tiet[:4000], "co_luon": True, "khoa_luon": "acp:" + chi_tiet,
+                                     "chi_tiet": chi_tiet[:4000], "co_luon": True, "khoa_luon": khoa_luon,
                                      "nhan_luon": "Luôn cho phép lệnh này"})
 
     def _hoi_the(self, kn, t: dict, du_lieu: dict, tu_choi: str = "Người dùng đã từ chối. Đừng thử lại cách tương tự; hãy báo lại.") -> tuple[str, str]:
@@ -748,7 +769,7 @@ class PhanKetNoi:
             self.db.chay("DELETE FROM hang_doi WHERE thanh_vien=? AND ma_luot IS NULL", (t["ma"],))
             self.tv_dung.add(t["ma"])
             if not t["la_truong_nhom"]:
-                self.ghi_chu_tn.append(f"Người dùng đã dừng {t['ten']}. Đừng tự giao lại việc đó khi chưa hỏi người dùng.")
+                self.them_nhac("tn", f"Người dùng đã dừng {t['ten']}. Đừng tự giao lại việc đó khi chưa hỏi người dùng.")
         if ma == "tat_ca":
             self.tam_dung = "nguoi_dung"
         self.he_thong("Đã dừng " + ("cả nhóm." if ma == "tat_ca" else (ds[0]["ten"] + ".") if ds else "."))
@@ -773,8 +794,7 @@ class PhanKetNoi:
                 if k.ma_viec:
                     self.db.chay("UPDATE viec SET khoa_luot=NULL WHERE ma=?", (k.ma_viec,))
                     if dang is k:
-                        self.nhac.setdefault(k.ma_viec, []).append(
-                            "Kết nối vừa được mở lại giữa chừng. Hãy xem phần đã làm dở trong thư mục rồi làm tiếp.")
+                        self.them_nhac(k.ma_viec, "Kết nối vừa được mở lại giữa chừng. Hãy xem phần đã làm dở trong thư mục rồi làm tiếp.")
         self.loi_tv.pop(t["ma"], None)
         self.tv_dung.discard(t["ma"])
         mo = [v for v in self._viec_dang_mo_cua(t["ma"]) if v["trang_thai"] in ("dang_lam", "dang_sua_lai")]
@@ -831,8 +851,8 @@ class PhanKetNoi:
         kn = self.kn.get(tn["ma"]) if tn else None
         if kn and tn["ai"] == "antigravity" and not kn.da_dung:
             kn.dat_che_do("default" if co else "plan")
-        self.ghi_chu_tn.append("Người dùng vừa " + ("BẬT quyền sửa code của bạn trong dự án chính." if co
-                                                    else "TẮT quyền sửa code của bạn. Việc sửa code giao cho nhân viên."))
+        self.them_nhac("tn", "Người dùng vừa " + ("BẬT quyền sửa code của bạn trong dự án chính." if co
+                                               else "TẮT quyền sửa code của bạn. Việc sửa code giao cho nhân viên."))
         self.he_thong("Trưởng nhóm " + ("được sửa code." if co else "không sửa code nữa."))
         self.phat_phan("doi")
 

@@ -49,6 +49,7 @@ def cong_cu(ten, ts):
 
 def prompt(id_, p):
     sid = p["sessionId"]
+    ra({"method": "session/update", "params": {"sessionId": sid, "update": {"sessionUpdate": "usage_update", "used": 12000, "size": 1048576}}})
     tin = p["prompt"][0]["text"]
     ca = tin
     if tin.startswith("Bạn là"):  # bỏ phần lời dặn app gửi kèm lượt đầu
