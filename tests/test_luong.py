@@ -1,0 +1,379 @@
+"""Thử cả luồng với Claude và agy giả lập: giao việc, thư mục riêng, cổng kiểm tra, gộp, xung đột, hoàn tác."""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+
+GOC = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(GOC))
+
+from vanphong import cai_dat as cd_mod  # noqa: E402
+
+GIA = GOC / "tests" / "gia"
+
+
+def git(cwd, *ts):
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *ts], cwd=cwd, capture_output=True, text=True)
+
+
+class NenLuong(unittest.TestCase):
+    def setUp(self):
+        self._tam = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.goc = Path(self._tam.name)
+        # dữ liệu app (lượt dùng, tài khoản…) vào thư mục tạm
+        self._cu = cd_mod.THU_MUC_DU_LIEU
+        from vanphong import loi, p_ket_noi, p_them
+        for m in (cd_mod, loi, p_ket_noi, p_them):
+            for ten in ("THU_MUC_DU_LIEU", "DL_APP"):
+                if hasattr(m, ten) and ten == "DL_APP" or (m is cd_mod and ten == "THU_MUC_DU_LIEU"):
+                    pass
+        cd_mod.THU_MUC_DU_LIEU = self.goc / "du-lieu-app"
+        loi.THU_MUC_DU_LIEU = cd_mod.THU_MUC_DU_LIEU
+        p_ket_noi.DL_APP = cd_mod.THU_MUC_DU_LIEU
+        p_them.DL_APP = cd_mod.THU_MUC_DU_LIEU
+        for k in ("GIA_TN", "GIA_HOI", "GIA_NGOAI", "GIA_AGY_MCP", "GIA_CHAM"):
+            os.environ.pop(k, None)
+        self.da = self.goc / "du-an"
+        self.da.mkdir()
+        (self.da / "tinh_toan.py").write_text("def cong(a, b):\n    return a + b\n", "utf-8")
+        (self.da / "giao_dien.py").write_text("# giao diện\n", "utf-8")
+        git(self.da, "init", "-q", "-b", "main")
+        git(self.da, "add", "-A")
+        git(self.da, "commit", "-qm", "dau")
+        from vanphong.cai_dat import CaiDat
+        from vanphong.loi import VanPhong
+        from vanphong.may_chu import tao_may_chu
+        c = CaiDat(self.goc / "cai-dat.json")
+        c.du_lieu["lenh_ai"] = {"claude": [sys.executable, str(GIA / "claude_gia.py")],
+                                "antigravity": [sys.executable, str(GIA / "agy_gia.py")]}
+        c.du_lieu["gioi_han_moi_gio"] = {}
+        self.vp = VanPhong(c)
+        self.may = tao_may_chu(self.vp, "ma", 0)
+        self.vp.url_app = f"http://127.0.0.1:{self.may.server_address[1]}"
+        threading.Thread(target=self.may.serve_forever, daemon=True).start()
+        self.lenh("mo_du_an", duong_dan=str(self.da))
+        # duyệt lệnh kiểm: chỉ cần import được
+        self.lenh("du_an_cai_dat", lenh_kiem={"test": f'"{sys.executable}" -B -c "import tinh_toan"', "kiem_loi": ""})
+        self.tu_tra_loi_quyen = True
+        threading.Thread(target=self._tra_quyen, daemon=True).start()
+
+    def tearDown(self):
+        self.tu_tra_loi_quyen = False
+        self.vp.dong_du_an(phat=False)  # tắt kết nối, đóng cơ sở dữ liệu (Windows khóa tệp đang mở)
+        self.may.shutdown()
+        self.may.server_close()
+        time.sleep(1)
+        from vanphong import loi, p_ket_noi, p_them
+        cd_mod.THU_MUC_DU_LIEU = loi.THU_MUC_DU_LIEU = p_ket_noi.DL_APP = p_them.DL_APP = self._cu
+        self._tam.cleanup()
+
+    def _tra_quyen(self):
+        while self.tu_tra_loi_quyen:
+            time.sleep(0.1)
+            if not self.vp.db:
+                continue
+            for t in list(self.vp.the_tam):
+                if t["loai"] in ("quyen", "duyet_ke_hoach") and self.tu_tra_loi_quyen != "tay":
+                    self.vp.xu_ly("tra_loi_the", {"id": t["id"], "chon": "cho_phep"})
+
+    def lenh(self, _lenh, **d):
+        kq = self.vp.xu_ly(_lenh, d)
+        self.assertTrue(kq.get("ok"), kq)
+        return kq
+
+    def cho(self, dk, giay=40, mo_ta=""):
+        het = time.time() + giay
+        while time.time() < het:
+            kq = dk()
+            if kq:
+                return kq
+            time.sleep(0.15)
+        self.fail(f"Hết giờ chờ: {mo_ta}\nTin: " + "\n".join(f"{t['nguoi']}→{t['den']}: {t['noi_dung'][:200]}"
+                                                              for t in self.vp.db.nhieu("SELECT * FROM tin ORDER BY id")))
+
+    def the(self, loai, **dk):
+        return next((t for t in self.vp.ds_the() if t["loai"] == loai and all(t.get(k) == v for k, v in dk.items())), None)
+
+    def giao(self, nguoi="laptrinh1", pham_vi=("tinh_toan.py",), tieu_de="Thêm hàm chia", **them):
+        ts = {"nguoi": nguoi, "tieu_de": tieu_de, "muc_tieu": "Thêm chia(a, b)", "tieu_chi_xong": ["có hàm chia"],
+              "pham_vi": list(pham_vi), **them}
+        self.lenh("gui_tin", den="truong_nhom", noi_dung="#GỌI giao_viec " + json.dumps(ts, ensure_ascii=False))
+
+    def viec(self, ma):
+        return self.vp.viec(ma)
+
+
+class LuongChinh(NenLuong):
+    def test_tu_giao_viec_toi_dua_vao_du_an_chinh(self):
+        self.assertEqual([t["ma"] for t in self.vp.ds_tv()], ["truong_nhom", "laptrinh1"])
+        self.giao()
+        gop = self.cho(lambda: self.the("gop", viec=1), mo_ta="thẻ gộp")
+        v = self.viec(1)
+        self.assertEqual(v["trang_thai"], "cho_duyet")
+        self.assertTrue(v["cong"]["dat"])
+        self.assertIn(".van-phong-ai", v["thu_muc"])
+        self.assertEqual(v["nhanh"], "vp/viec-1")
+        # dự án chính chưa đổi trước khi bấm
+        self.assertNotIn("agy giả", (self.da / "tinh_toan.py").read_text("utf-8"))
+        self.assertEqual([x["ten"] for x in gop["tep"]], ["tinh_toan.py"])
+        self.lenh("tra_loi_the", id=gop["id"], chon="dua_vao")
+        self.cho(lambda: self.viec(1)["trang_thai"] == "xong", mo_ta="việc xong")
+        self.assertIn("agy giả", (self.da / "tinh_toan.py").read_text("utf-8"))
+        self.assertFalse(Path(v["thu_muc"]).exists(), "worktree đã dọn")
+        self.assertEqual(git(self.da, "status", "--porcelain").stdout.strip(), "")
+        loai = [t["loai"] for t in self.vp.db.nhieu("SELECT loai FROM tin WHERE ma_viec=1")]
+        for x in ("giao_viec", "bao_cao", "duyet"):
+            self.assertIn(x, loai)
+
+    def test_pham_vi_chong_nhau_bi_tu_choi(self):
+        os.environ["GIA_TN"] = "cho"  # trưởng nhóm không tự duyệt
+        self.giao()
+        self.cho(lambda: self.viec(1), mo_ta="việc 1")
+        self.lenh("gui_tin", den="truong_nhom", noi_dung="#GỌI giao_viec " + json.dumps(
+            {"nguoi": "laptrinh1", "tieu_de": "x", "muc_tieu": "x", "tieu_chi_xong": [], "pham_vi": ["*.py"]}))
+        self.cho(lambda: any("chồng" in t["noi_dung"] for t in self.vp.db.nhieu("SELECT noi_dung FROM tin")), mo_ta="báo chồng")
+        self.assertIsNone(self.viec(2))
+
+    def test_cong_tra_lai_khi_sua_ngoai_pham_vi(self):
+        os.environ["GIA_NGOAI"] = "1"
+        self.giao()
+        self.cho(lambda: self.viec(1) and self.viec(1)["so_tra_lai"] >= 1, mo_ta="bị trả lại")
+        tl = self.vp.db.mot("SELECT noi_dung FROM tin WHERE loai='tra_lai'")
+        self.assertIn("ngoai_pham_vi.txt", tl["noi_dung"])
+        from vanphong import kien_thuc
+        self.assertTrue(any("phạm vi" in b["quy_tac"] for b in kien_thuc.ds_bai_hoc(str(self.da))), "bài học tầng 1")
+        gop = self.cho(lambda: self.the("gop", viec=1), mo_ta="sửa lại rồi qua cổng")
+        self.assertEqual([x["ten"] for x in gop["tep"]], ["tinh_toan.py"])
+
+    def test_nhan_vien_hoi_truong_nhom(self):
+        os.environ["GIA_HOI"] = "1"
+        self.giao()
+        self.cho(lambda: self.vp.db.mot("SELECT id FROM tin WHERE loai='hoi'"), mo_ta="câu hỏi")
+        self.cho(lambda: self.vp.db.mot("SELECT id FROM tin WHERE loai='tra_loi'"), mo_ta="trả lời")
+        self.cho(lambda: self.the("gop", viec=1), mo_ta="làm xong sau khi được trả lời")
+
+    def test_nhan_vien_claude_xin_quyen_sua_tep(self):
+        self.lenh("them_thanh_vien", ten="Kiểm thử 1", vai="Kiểm thử", ai="claude")
+        self.tu_tra_loi_quyen = "tay"
+        self.giao(nguoi="kiemthu1", pham_vi=["test_tinh_toan.py"], tieu_de="Viết test")
+        q = self.cho(lambda: self.the("quyen", nguoi="kiemthu1"), mo_ta="thẻ xin quyền")
+        self.assertIn("test_tinh_toan.py", q["chi_tiet"])
+        self.assertEqual(q["nhan_luon"], "Luôn cho phép sửa tệp trong thư mục của mình")
+        self.lenh("tra_loi_the", id=q["id"], chon="luon")
+        self.cho(lambda: self.the("gop", viec=1), mo_ta="gộp")
+        self.assertIn("sua_tep", self.vp.luon["kiemthu1"])
+
+    def test_claude_sua_ngoai_thu_muc_va_git_doi_kho_bi_tu_choi_tu_dong(self):
+        kn = type("K", (), {})()
+        kn.ma_tv, kn.ma_viec, kn.cwd, kn.khoa = "laptrinh1", 0, str(self.da), "x"
+        self.vp.db.them("viec", {"tieu_de": "t", "trang_thai": "dang_lam", "pham_vi": ["a.py"], "nguoi": "laptrinh1",
+                                 "luc_tao": 1, "luc_cap_nhat": 1, "thu_muc": str(self.da / ".van-phong-ai/viec/1")})
+        kn.ma_viec = 1
+        kn.cwd = str(self.da / ".van-phong-ai" / "viec" / "1")
+        q = self.vp._quyet_quyen
+        self.assertEqual(q(kn, {"loai": "claude", "ten": "Write", "dau_vao": {"file_path": str(self.da / "a.py")}})[0], "tu_choi")
+        self.assertEqual(q(kn, {"loai": "claude", "ten": "Write", "dau_vao": {"file_path": "b.py"}})[0], "tu_choi")
+        for lenh in ("git commit -m x", "git checkout main", "git -C . merge vp/x", "git branch -D a", "git push"):
+            self.assertEqual(q(kn, {"loai": "claude", "ten": "Bash", "dau_vao": {"command": lenh}})[0], "tu_choi", lenh)
+        tn = type("K", (), {})()
+        tn.ma_tv, tn.ma_viec, tn.cwd, tn.khoa = "truong_nhom", 0, str(self.da), "y"
+        dap, ly = q(tn, {"loai": "claude", "ten": "Edit", "dau_vao": {"file_path": str(self.da / "a.py")}})
+        self.assertEqual(dap, "tu_choi")
+        self.assertIn("chưa được sửa code", ly)
+        self.assertEqual(q(tn, {"loai": "claude", "ten": "mcp__vanphong__giao_viec", "dau_vao": {}})[0], "cho_phep")
+        # agy 1.5.31: xin quyền khi sửa tệp và khi gọi công cụ MCP
+        mcp = {"loai": "acp", "kind": "execute", "tc": {"name": "call_mcp_tool", "rawInput": {"ServerName": "vanphong", "ToolName": "bao_cao_xong"}}}
+        self.assertEqual(q(kn, mcp)[0], "cho_phep")
+        mcp["tc"]["rawInput"]["ServerName"] = "la"
+        self.assertEqual(q(kn, mcp)[0], "tu_choi")
+        ngoai = {"loai": "acp", "kind": "edit", "tc": {"locations": [{"path": str(self.da / "a.py")}]}}
+        self.assertEqual(q(kn, ngoai)[0], "tu_choi", "sửa ở dự án chính")
+        sai_pv = {"loai": "acp", "kind": "edit", "tc": {"locations": [{"path": kn.cwd + "/b.py"}]}}
+        self.assertEqual(q(kn, sai_pv)[0], "tu_choi", "ngoài phạm vi")
+        self.vp.luon["laptrinh1"] = {"sua_tep"}
+        dung = {"loai": "acp", "kind": "edit", "tc": {"locations": [{"path": kn.cwd + "/a.py"}]}}
+        self.assertEqual(q(kn, dung)[0], "cho_phep")
+
+    def test_xung_dot_khi_gop_tra_cho_nhan_vien(self):
+        self.giao()
+        gop = self.cho(lambda: self.the("gop", viec=1), mo_ta="thẻ gộp")
+        # ai đó sửa dự án chính đúng tệp đó
+        (self.da / "tinh_toan.py").write_text("def cong(a, b):\n    return b + a\n# sửa tay\n", "utf-8")
+        git(self.da, "commit", "-qam", "sửa tay")
+        self.lenh("tra_loi_the", id=gop["id"], chon="dua_vao")
+        self.cho(lambda: self.vp.db.mot("SELECT id FROM tin WHERE noi_dung LIKE '%xung đột%'"), mo_ta="báo xung đột")
+        self.assertEqual(git(self.da, "status", "--porcelain").stdout.strip(), "", "dự án chính không bị để dở")
+        gop2 = self.cho(lambda: self.the("gop", viec=1), mo_ta="đề xuất gộp lại sau khi sửa xung đột")
+        self.lenh("tra_loi_the", id=gop2["id"], chon="dua_vao")
+        self.cho(lambda: self.viec(1)["trang_thai"] == "xong", mo_ta="xong")
+        nd = (self.da / "tinh_toan.py").read_text("utf-8")
+        self.assertNotIn("<<<<<<<", nd)
+        self.assertIn("sửa tay", nd)
+
+    def test_kiem_tren_nhanh_chinh_hong_thi_hoan_tac(self):
+        self.lenh("du_an_cai_dat", lenh_kiem={"test": f'"{sys.executable}" -c "import os,sys; sys.exit(1 if os.path.exists(\'khoa.txt\') else 0)"',
+                                              "kiem_loi": ""})
+        self.giao()
+        gop = self.cho(lambda: self.the("gop", viec=1), mo_ta="thẻ gộp")
+        (self.da / "khoa.txt").write_text("x", "utf-8")
+        git(self.da, "add", "khoa.txt")
+        git(self.da, "commit", "-qm", "khóa")
+        self.lenh("tra_loi_the", id=gop["id"], chon="dua_vao")
+        self.cho(lambda: self.vp.db.mot("SELECT id FROM tin WHERE noi_dung LIKE '%hoàn tác%'"), mo_ta="hoàn tác")
+        self.assertNotIn("agy giả", (self.da / "tinh_toan.py").read_text("utf-8"))
+        self.assertIn("Revert", git(self.da, "log", "-1", "--format=%s").stdout)
+        self.assertEqual(self.viec(1)["so_tra_lai"], 1)
+
+    def test_giai_doan_sau_chi_mo_khi_giai_doan_truoc_xong(self):
+        os.environ["GIA_TN"] = "cho"
+        self.lenh("them_thanh_vien", ten="Lập trình 2", vai="Lập trình", ai="antigravity")
+        self.giao(giai_doan=1)
+        self.cho(lambda: self.viec(1), mo_ta="việc 1")
+        self.giao(nguoi="laptrinh2", pham_vi=["giao_dien.py"], tieu_de="Giao diện", giai_doan=2)
+        self.cho(lambda: self.viec(2), mo_ta="việc 2")
+        time.sleep(1.5)
+        self.assertEqual(self.viec(2)["trang_thai"], "cho_lam")
+        v2 = next(x for x in self.vp.xem_viec() if x["ma"] == 2)
+        self.assertIn("giai đoạn 1", v2["chua_mo"])
+
+    def test_bao_viec_bi_anh_huong(self):
+        os.environ["GIA_TN"] = "cho"
+        self.lenh("them_thanh_vien", ten="Lập trình 2", vai="Lập trình", ai="antigravity")
+        self.giao()
+        self.giao(nguoi="laptrinh2", pham_vi=["giao_dien.py"], tieu_de="Giao diện")
+        self.cho(lambda: self.viec(2) and self.viec(2)["trang_thai"] == "cho_duyet" and self.viec(1)["trang_thai"] == "cho_duyet",
+                 mo_ta="cả hai chờ duyệt")
+        self.vp.db.sua("viec", "ma", 2, {"tep_doc": ["tinh_toan.py"]})
+        self.vp.de_xuat_gop(1, "ok", [])
+        gop = self.the("gop", viec=1)
+        self.lenh("tra_loi_the", id=gop["id"], chon="dua_vao")
+        self.cho(lambda: self.viec(1)["trang_thai"] == "xong", mo_ta="việc 1 xong")
+        self.cho(lambda: self.vp.db.mot("SELECT id FROM tin WHERE ma_viec=2 AND noi_dung LIKE '%cũng đụng%'"), mo_ta="báo ảnh hưởng")
+        self.assertTrue(any("việc #2" in x for x in self.vp.ghi_chu_tn))
+        tep = Path(self.viec(2)["thu_muc"]) / "tinh_toan.py"
+        self.cho(lambda: "agy giả, việc 1" in tep.read_text("utf-8"), mo_ta="đã cập nhật nhánh")
+
+    def test_giao_thang_cho_nhan_vien(self):
+        self.lenh("gui_tin", den="laptrinh1", noi_dung="Sửa giúp tệp ghi chú")
+        gop = self.cho(lambda: self.the("gop", viec=1), mo_ta="việc giao thẳng chờ gộp")
+        self.assertTrue(gop["giao_thang"])
+        self.assertTrue(any("giao thẳng" in x for x in self.vp.ghi_chu_tn))
+        self.assertIsNone(self.vp.db.mot("SELECT ma FROM luot WHERE thanh_vien='truong_nhom'"), "trưởng nhóm không bị gọi")
+
+    def test_mo_lai_app_con_tin_cho_hien_the(self):
+        self.vp.db.them("hang_doi", {"thanh_vien": "truong_nhom", "ma_viec": 0, "noi_dung": "chào", "tu_nguoi_dung": 1,
+                                     "luc": time.time()})
+        self.lenh("mo_du_an", duong_dan=str(self.da))
+        t = self.the("tam_dung", ly_do="khoi_dong")
+        self.assertIn("1 tin chưa gửi", t["chu"])
+        time.sleep(0.6)
+        self.assertIsNone(self.vp.db.mot("SELECT ma FROM luot"), "không tự gửi")
+        self.lenh("tra_loi_the", id=t["id"], chon="tiep")
+        self.cho(lambda: self.vp.db.mot("SELECT id FROM tin WHERE nguoi='truong_nhom'"), mo_ta="gửi tiếp")
+
+    def test_ke_hoach_va_het_luot(self):
+        self.tu_tra_loi_quyen = "tay"
+        self.lenh("gui_tin", den="truong_nhom", noi_dung="#KẾ_HOẠCH 1. Làm A\n#GIỚI_HẠN allowed_warning")
+        q = self.cho(lambda: self.the("duyet_ke_hoach"), mo_ta="thẻ duyệt kế hoạch")
+        self.assertIn("Làm A", q["chi_tiet"])
+        self.lenh("tra_loi_the", id=q["id"], chon="cho_phep")
+        self.cho(lambda: self.the("het_luot", ai="claude"), mo_ta="thẻ hết lượt")
+        d = next(x for x in self.vp.xem_doi() if x["ma"] == "truong_nhom")
+        self.assertEqual(d["luot"]["muc"], "vang")
+        self.assertIn("85%", d["luot"]["chu"])
+
+    def test_dung_va_ket_noi_lai(self):
+        os.environ["GIA_CHAM"] = "20"
+        self.lenh("gui_tin", den="truong_nhom", noi_dung="làm chậm")
+        self.cho(lambda: self.vp.kn_dang_chay("truong_nhom"), mo_ta="đang chạy")
+        self.lenh("dung", ma="truong_nhom")
+        self.cho(lambda: not self.vp.kn_dang_chay("truong_nhom"), mo_ta="đã dừng")
+        os.environ.pop("GIA_CHAM")
+        kq = self.lenh("ket_noi_lai", ma="truong_nhom")
+        self.assertFalse(kq.get("can_xac_nhan"))
+
+
+class BuocBayToiMuoi(NenLuong):
+    def test_ra_soat_doc_lap_khac_hang(self):
+        os.environ["GIA_TN"] = "cho"
+        self.giao()
+        self.cho(lambda: self.viec(1) and self.viec(1)["trang_thai"] == "cho_duyet" and self.viec(1)["cong"], mo_ta="chờ duyệt")
+        self.vp.de_xuat_gop(1, "ok", [])
+        gop = self.the("gop", viec=1)
+        self.lenh("tra_loi_the", id=gop["id"], chon="ra_soat")
+        self.cho(lambda: self.vp.db.mot("SELECT id FROM tin WHERE noi_dung LIKE 'Người rà độc lập (Claude) nhận xét%'"),
+                 mo_ta="nhận xét của người rà")
+        self.assertEqual(self.the("gop", viec=1)["ra_soat"], "xong")
+        self.cho(lambda: self.vp.db.mot("SELECT ma FROM luot WHERE thanh_vien='truong_nhom' AND tom_tat LIKE '%Người rà%' "
+                                        "OR thanh_vien='truong_nhom'"), mo_ta="trưởng nhóm nhận nhận xét")
+
+    def test_tu_nang_cap_chi_ap_dung_khi_tot_hon(self):
+        from vanphong import kien_thuc
+        kien_thuc.ghi_bai_hoc(str(self.da), "chung", "Sửa ngoài phạm vi", "", "Chỉ sửa trong phạm vi")
+        for i in range(2):
+            kien_thuc.ghi_bai_thu(str(self.da), {"ten": f"Bài {i}", "muc_tieu": "Tạo tệp ket_qua.txt", "pham_vi": ["ket_qua.txt"],
+                                                 "lenh_kiem": f'"{sys.executable}" -c "import os,sys; sys.exit(0 if os.path.exists(\'ket_qua.txt\') else 1)"'})
+        kq = self.lenh("nang_cap")
+        self.assertTrue(kq["can_xac_nhan"])
+        self.assertIn("5 lượt", kq["chu"])
+        self.lenh("nang_cap", xac_nhan=True)
+        the = self.cho(lambda: self.the("nang_cap"), giay=90, mo_ta="thẻ đề xuất nâng cấp")
+        self.assertEqual((the["diem_cu"], the["diem_moi"]), (0, 2))
+        self.assertFalse(list((self.da / ".van-phong-ai" / "thu").glob("*/*")), "thư mục thử đã dọn")
+        self.lenh("tra_loi_the", id=the["id"], chon="ap_dung")
+        self.assertIn("QUY TẮC MỚI", kien_thuc.loi_dan_them(str(self.da))["nhan_vien"])
+        self.assertEqual(len(kien_thuc.lich_su_nang_cap(str(self.da))), 2)
+
+    def test_bo_nho_va_bai_hoc_kem_vao_giao_viec(self):
+        from vanphong import kien_thuc
+        kien_thuc.ghi_bai_hoc(str(self.da), "tinh-toan", "Quên chia cho 0", "", "Luôn kiểm tra chia cho 0", pham_vi=["tinh_toan.py"])
+        self.lenh("gui_tin", den="truong_nhom", noi_dung='#GỌI ghi_bo_nho {"pham_vi": "chung", "tep": "Quy ước", "mo_ta": "quy ước đặt tên", "noi_dung": "snake_case"}')
+        self.cho(lambda: (self.da / ".van-phong-ai/bo-nho/chung/quy-uoc.md").exists(), mo_ta="ghi bộ nhớ")
+        self.giao(linh_vuc="tinh-toan")
+        self.cho(lambda: self.viec(1) and self.viec(1)["trang_thai"] != "cho_lam", mo_ta="nhận việc")
+        v = self.viec(1)
+        brief = self.vp.brief_viec(v)
+        self.assertIn("Luôn kiểm tra chia cho 0", brief)
+        from vanphong import loi_dan
+        ld = loi_dan.loi_dan_nhan_vien(str(self.da), self.vp.tv("laptrinh1"), self.vp.ds_tv(), True)
+        self.assertIn("quy-uoc.md: quy ước đặt tên", ld)
+        self.assertIn("<<<VANPHONG", ld)
+        kt = self.lenh("kien_thuc")
+        self.assertEqual(kt["bo_nho"][0]["noi_dung"].strip(), "snake_case")
+
+    def test_tai_khoan_va_ky_nang(self):
+        kq = self.lenh("tai_khoan")
+        self.assertTrue(kq["claude"][0]["da_dang_nhap"])
+        self.assertIn("ban@vi-du.vn", kq["claude"][0]["mo_ta"])
+        kn = self.lenh("ky_nang")
+        self.assertEqual({k["ten"] for k in kn["kho"]}, {"hoi-truoc-lam-sau", "ra-soat-git-diff"})
+        self.lenh("sua_thanh_vien", ma="laptrinh1", ky_nang=["ra-soat-git-diff"])
+        from vanphong import loi_dan
+        ld = loi_dan.loi_dan_nhan_vien(str(self.da), self.vp.tv("laptrinh1"), self.vp.ds_tv(), False)
+        self.assertIn("## Kỹ năng: ra-soat-git-diff", ld)
+
+
+class PhienVaBanGiao(NenLuong):
+    def test_nguong_token_mo_phien_moi(self):
+        self.lenh("sua_thanh_vien", ma="truong_nhom", nguong_token=10000)
+        self.lenh("gui_tin", den="truong_nhom", noi_dung="một")
+        self.cho(lambda: self.vp.db.mot("SELECT id FROM tin WHERE nguoi='truong_nhom'"), mo_ta="trả lời 1")
+        self.cho(lambda: not self.vp.kn_dang_chay("truong_nhom"), mo_ta="xong lượt")
+        ph = self.vp.db.mot("SELECT * FROM phien WHERE thanh_vien='truong_nhom'")
+        self.assertEqual(ph["tong_token"], 10650)
+        self.vp.dong_ket_noi_tv("truong_nhom")
+        time.sleep(0.5)
+        self.lenh("gui_tin", den="truong_nhom", noi_dung="hai")
+        self.cho(lambda: self.vp.db.mot("SELECT id FROM tin WHERE noi_dung LIKE 'Mở phiên mới%vượt ngưỡng%'"), mo_ta="phiên mới")
+        from vanphong import loi_dan
+        self.assertTrue(Path(loi_dan.tep_ban_giao(str(self.da), "chat-truong_nhom")).exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,154 @@
+"""Máy chủ MCP `vanphong` (chạy qua stdio, chỉ dùng thư viện chuẩn).
+
+CLI của AI tự mở tệp này. Mọi công cụ chỉ chuyển yêu cầu về lõi app qua HTTP cục bộ, kèm mã riêng của
+kết nối (biến VP_MA). AI không ghi thẳng vào cơ sở dữ liệu; lõi kiểm quyền và ghi.
+"""
+
+import json
+import os
+import sys
+import urllib.request
+
+URL = os.environ.get("VP_URL", "")
+MA = os.environ.get("VP_MA", "")
+VAI = os.environ.get("VP_VAI", "nhan_vien")  # truong_nhom | nhan_vien | ra_soat
+
+S = {"type": "string"}
+DS = {"type": "array", "items": {"type": "string"}}
+
+
+def _o(mo_ta, thuoc_tinh, bat_buoc=()):
+    return {"description": mo_ta, "inputSchema": {"type": "object", "properties": thuoc_tinh, "required": list(bat_buoc)}}
+
+
+CAU_HOI = {"type": "array", "items": {"type": "object", "properties": {
+    "hoi": S, "nhieu": {"type": "boolean", "description": "cho chọn nhiều"},
+    "lua_chon": {"type": "array", "items": {"type": "object", "properties": {
+        "nhan": S, "mo_ta": S, "khuyen_dung": {"type": "boolean"}}, "required": ["nhan"]}}},
+    "required": ["hoi", "lua_chon"]}}
+
+CONG_CU = {
+    "xin_quyen": _o("Chỉ dùng nội bộ để hỏi quyền. Đừng tự gọi.",
+                    {"tool_name": S, "input": {"type": "object"}, "tool_use_id": S}, ("tool_name", "input")),
+    # ----- trưởng nhóm -----
+    "giao_viec": _o(
+        "Giao một việc cho một nhân viên. App tạo thư mục riêng (git worktree) và nhánh riêng cho việc. "
+        "pham_vi là danh sách tệp hoặc mẫu tệp nhân viên được sửa (ví dụ src/auth/**); các việc đang mở không được "
+        "có phạm vi chồng nhau. giai_doan: số thứ tự giai đoạn (việc cùng giai đoạn chạy song song, giai đoạn sau chỉ mở "
+        "khi giai đoạn trước xong). bi_chan_boi: mã các việc phải xong trước.",
+        {"nguoi": {**S, "description": "mã nhân viên, ví dụ laptrinh1"}, "tieu_de": S, "muc_tieu": S,
+         "tieu_chi_xong": DS, "pham_vi": DS, "giai_doan": {"type": "integer"},
+         "bi_chan_boi": {"type": "array", "items": {"type": "integer"}}, "linh_vuc": S},
+        ("nguoi", "tieu_de", "muc_tieu", "tieu_chi_xong", "pham_vi")),
+    "tra_loi_nhan_vien": _o("Trả lời câu hỏi của nhân viên về một việc. Việc được mở lại cho nhân viên làm tiếp.",
+                            {"ma_viec": {"type": "integer"}, "quyet_dinh": S, "ly_do": S}, ("ma_viec", "quyet_dinh")),
+    "tra_lai_viec": _o("Rà soát xong mà còn lỗi: trả việc cho nhân viên sửa trên cùng nhánh, kèm danh sách lỗi cụ thể.",
+                       {"ma_viec": {"type": "integer"}, "loi": DS, "can_kiem_lai": DS, "goi_y": S}, ("ma_viec", "loi")),
+    "de_xuat_gop": _o("Rà soát xong, hết lỗi: đề xuất đưa việc vào dự án chính. Người dùng bấm duyệt mới gộp.",
+                      {"ma_viec": {"type": "integer"}, "tom_tat": S, "canh_bao": DS}, ("ma_viec", "tom_tat")),
+    "hoi_nguoi_dung": _o(
+        "Hỏi người dùng bằng thẻ chọn. Mỗi câu có 2-4 lựa chọn, lựa chọn nên dùng đánh dấu khuyen_dung. "
+        "Câu trả lời đến ở lượt sau; gọi xong thì kết thúc lượt.",
+        {"tieu_de": S, "cau_hoi": CAU_HOI}, ("cau_hoi",)),
+    "xem_bang_viec": _o("Xem danh sách việc và trạng thái.", {}),
+    "ghi_bai_hoc": _o("Ghi một bài học rút ra từ lỗi (việc bị trả lại, cổng kiểm tra trượt...).",
+                      {"linh_vuc": S, "trieu_chung": S, "nguyen_nhan": S, "quy_tac": S, "ma_viec": {"type": "integer"}},
+                      ("trieu_chung", "quy_tac")),
+    "phan_vai": _o("Đề xuất cách sắp đội. Mỗi người: ma (bỏ trống nếu là người mới), ten, vai, nhiem_vu, ai "
+                   "(claude hoặc antigravity).",
+                   {"doi": {"type": "array", "items": {"type": "object", "properties": {
+                       "ma": S, "ten": S, "vai": S, "nhiem_vu": S, "ai": S}, "required": ["ten", "vai"]}}, "ly_do": S},
+                   ("doi",)),
+    "de_xuat_ky_nang": _o("Đề xuất một kỹ năng mới (nội dung SKILL.md). Người dùng xem rồi mới lưu vào kho.",
+                          {"ten": S, "mo_ta": S, "noi_dung": S}, ("ten", "mo_ta", "noi_dung")),
+    "ghi_bai_thu": _o("Ghi một bài thử cho bộ kiểm định tự nâng cấp: một việc mẫu nhỏ dựng từ lỗi từng gặp.",
+                      {"ten": S, "muc_tieu": S, "pham_vi": DS, "lenh_kiem": {**S, "description": "lệnh đạt thì thoát 0"},
+                       "tep_mau": {"type": "object", "description": "tệp tạo sẵn trước khi làm: {đường dẫn: nội dung}"}},
+                      ("ten", "muc_tieu", "lenh_kiem")),
+    # ----- nhân viên -----
+    "nhan_viec": _o("Xem việc đang được giao cho bạn (mục tiêu, phạm vi tệp, tiêu chí xong, bài học kèm theo).", {}),
+    "bao_cao_xong": _o(
+        "Làm xong việc thì gọi công cụ này. App sẽ commit thay đổi trong thư mục của việc và chạy cổng kiểm tra.",
+        {"tom_tat": S, "lenh_da_chay": DS, "ket_qua_test": S, "viec_da_lam": S, "vuong_mac": S, "buoc_tiep": S},
+        ("tom_tat",)),
+    "hoi_truong_nhom": _o("Chưa rõ việc thì hỏi trưởng nhóm trước khi làm. Gọi xong thì kết thúc lượt và chờ trả lời.",
+                          {"tom_tat": S, "chi_tiet": S, "lua_chon": DS, "chan": {"type": "boolean"}}, ("tom_tat",)),
+    # ----- chung -----
+    "tim_lich_su": _o("Tìm trong lịch sử trò chuyện và nhật ký việc theo từ khóa, mã việc hoặc ngày (YYYY-MM-DD).",
+                      {"tu_khoa": S, "ma_viec": {"type": "integer"}, "ngay": S}),
+    "ghi_bo_nho": _o("Ghi một dữ kiện cần nhớ lâu. pham_vi: chung (cả đội) hoặc rieng (sổ tay của bạn). "
+                     "thay_cho: tên tệp cũ bị thay (tệp cũ chuyển sang lưu trữ, không xóa).",
+                     {"pham_vi": S, "tep": S, "mo_ta": S, "noi_dung": S, "thay_cho": S}, ("tep", "mo_ta", "noi_dung")),
+}
+
+THEO_VAI = {
+    "truong_nhom": ["giao_viec", "tra_loi_nhan_vien", "tra_lai_viec", "de_xuat_gop", "hoi_nguoi_dung", "xem_bang_viec",
+                    "ghi_bai_hoc", "phan_vai", "de_xuat_ky_nang", "ghi_bai_thu", "tim_lich_su", "ghi_bo_nho"],
+    "nhan_vien": ["nhan_viec", "bao_cao_xong", "hoi_truong_nhom", "tim_lich_su", "ghi_bo_nho"],
+    "ra_soat": [],
+}
+
+
+def _goi_app(duong: str, du_lieu: dict, thoi_gian=3600) -> dict:
+    req = urllib.request.Request(URL + duong, data=json.dumps(du_lieu, ensure_ascii=False).encode("utf-8"),
+                                 method="POST", headers={"Content-Type": "application/json", "X-Ma-Ket-Noi": MA})
+    with urllib.request.urlopen(req, timeout=thoi_gian) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def xin_quyen(ts: dict) -> dict:
+    try:
+        kq = _goi_app("/api/noi-bo/xin-quyen", {"tool_name": ts.get("tool_name", ""), "input": ts.get("input") or {}})
+    except Exception as e:
+        return {"behavior": "deny", "message": f"Không hỏi được người dùng ({e}). Hãy dừng và báo lại."}
+    if kq.get("cho_phep"):
+        return {"behavior": "allow", "updatedInput": ts.get("input") or {}}
+    return {"behavior": "deny", "message": kq.get("ly_do") or "Người dùng đã từ chối. Đừng thử lại cách tương tự."}
+
+
+def tra(id_, ket_qua=None, loi=None):
+    tin = {"jsonrpc": "2.0", "id": id_}
+    tin["error" if loi is not None else "result"] = loi if loi is not None else ket_qua
+    sys.stdout.write(json.dumps(tin, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+
+
+def main():
+    ds = ["xin_quyen"] + THEO_VAI.get(VAI, [])
+    for dong in sys.stdin:
+        try:
+            tin = json.loads(dong)
+        except ValueError:
+            continue
+        pt, id_ = tin.get("method"), tin.get("id")
+        if id_ is None:
+            continue
+        if pt == "initialize":
+            tra(id_, {"protocolVersion": (tin.get("params") or {}).get("protocolVersion", "2025-06-18"),
+                      "capabilities": {"tools": {}}, "serverInfo": {"name": "vanphong", "version": "2.0"}})
+        elif pt == "tools/list":
+            tra(id_, {"tools": [{"name": t, **CONG_CU[t]} for t in ds]})
+        elif pt == "tools/call":
+            p = tin.get("params") or {}
+            ten, ts = p.get("name"), p.get("arguments") or {}
+            if ten not in ds:
+                tra(id_, loi={"code": -32602, "message": "Không có công cụ này"})
+                continue
+            if ten == "xin_quyen":
+                kq = json.dumps(xin_quyen(ts), ensure_ascii=False)
+                loi = False
+            else:
+                try:
+                    r = _goi_app("/api/noi-bo/mcp", {"cong_cu": ten, "tham_so": ts}, thoi_gian=120)
+                    kq, loi = r.get("text", ""), bool(r.get("loi"))
+                except Exception as e:
+                    kq, loi = f"Không gọi được app Văn phòng AI: {e}", True
+            tra(id_, {"content": [{"type": "text", "text": kq}], "isError": loi})
+        elif pt == "ping":
+            tra(id_, {})
+        else:
+            tra(id_, loi={"code": -32601, "message": "Không hỗ trợ"})
+
+
+if __name__ == "__main__":
+    main()

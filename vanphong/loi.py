@@ -1,0 +1,349 @@
+"""Lõi của app: giữ trạng thái, nhận lệnh JSON từ giao diện, phát sự kiện cho giao diện.
+
+Chia thành các phần (mixin):
+- p_doi.py      đội, trạng thái từng người, phân vai
+- p_ket_noi.py  kết nối AI, hàng đợi đánh thức, xin quyền, canh treo, hết lượt
+- p_viec.py     phiếu việc, worktree, cổng kiểm tra, gộp, báo việc bị ảnh hưởng, giai đoạn
+- p_mcp.py      công cụ MCP `vanphong` mà AI gọi
+- p_them.py     bộ nhớ, kỹ năng, bài học, tài khoản, rà soát độc lập, tự nâng cấp tầng 2
+"""
+
+import itertools
+import json
+import os
+import queue
+import threading
+import time
+from collections import deque
+from pathlib import Path
+
+from . import PHIEN_BAN, du_an
+from .cai_dat import CHU_DE, THU_MUC_DU_LIEU, CaiDat
+from .csdl import CSDL
+from .du_an import LoiDuAn
+from .gioi_han import GioiHanLuotGoi
+from .luot_dung import SoLuot
+from .p_doi import PhanDoi
+from .p_ket_noi import PhanKetNoi
+from .p_mcp import PhanMCP
+from .p_them import PhanThem
+from .p_viec import PhanViec
+from .tim_lenh import phien_ban
+from .tien_ich import doc_json, ghi_json
+
+TEN_AI = {"claude": "Claude", "antigravity": "Antigravity"}
+TRANG_THAI = {
+    "chua_ket_noi": ("Chưa kết nối", "xam"), "ranh": ("Rảnh", "xanh"), "dang_lam": ("Đang làm", "xanh-duong"),
+    "dang_sua_lai": ("Đang sửa lại", "vang"), "bi_chan": ("Bị chặn", "vang"), "cho_duyet": ("Chờ duyệt", "xanh-duong"),
+    "xin_quyen": ("Xin quyền", "vang"), "loi": ("Lỗi", "do"), "mat_ket_noi": ("Mất kết nối", "do"),
+    "dang_ra_soat": ("Đang rà soát", "xanh"), "tam_dung": ("Tạm dừng", "xam"),
+}
+
+
+class VanPhong(PhanDoi, PhanKetNoi, PhanViec, PhanMCP, PhanThem):
+    def __init__(self, cai_dat: CaiDat, url_app: str = ""):
+        self.cd = cai_dat
+        self.url_app = url_app
+        self._khoa = threading.RLock()
+        self._ma_tam = itertools.count(1_000_000)
+        self._nghe: list[queue.Queue] = []
+        self.du_an: dict | None = None
+        self.db: CSDL | None = None
+        self.the_tam: list[dict] = []          # thẻ không lưu (xin quyền, treo...)
+        self.hoat_dong: dict[str, deque] = {}
+        self.so_luot = SoLuot(THU_MUC_DU_LIEU / "luot-dung.json")
+        self.gioi_han = GioiHanLuotGoi(self.cd["gioi_han_moi_gio"], str(THU_MUC_DU_LIEU / "gioi-han.json"))
+        self.phien_ban_cli: dict = {}
+        self._khoi_tao_ket_noi()
+        threading.Thread(target=self._kiem_phien_ban, daemon=True).start()
+        if self.cd["du_an_dang_mo"]:
+            try:
+                self.mo_du_an(self.cd["du_an_dang_mo"], phat=False)
+            except LoiDuAn:
+                self.cd.dat("du_an_dang_mo", "")
+
+    # ---------- sự kiện cho giao diện ----------
+    def dang_ky_nghe(self) -> queue.Queue:
+        q = queue.Queue()
+        with self._khoa:
+            self._nghe.append(q)
+        return q
+
+    def huy_nghe(self, q):
+        with self._khoa:
+            if q in self._nghe:
+                self._nghe.remove(q)
+
+    @property
+    def so_nguoi_nghe(self) -> int:
+        return len(self._nghe)
+
+    def _phat(self, su_kien: dict):
+        for q in list(self._nghe):
+            q.put(su_kien)
+
+    def phat_phan(self, *phan: str):
+        if not self.du_an:
+            return
+        d = {}
+        if "doi" in phan:
+            d["doi"] = self.xem_doi()
+        if "viec" in phan:
+            d["viec"] = self.xem_viec()
+        if "the" in phan:
+            d["the"] = self.ds_the()
+        if "du_an" in phan:
+            d["du_an"] = self.thong_tin_du_an()
+        self._phat({"loai": "phan", "du_lieu": d})
+
+    # ---------- tin, thẻ, hoạt động ----------
+    def them_tin(self, loai: str, nguoi: str, noi_dung: str, den: str = "", ma_viec: int | None = None,
+                 du_lieu: dict | None = None) -> dict | None:
+        if not self.db:
+            return None
+        t = {"loai": loai, "nguoi": nguoi, "den": den, "ma_viec": ma_viec, "noi_dung": noi_dung,
+             "du_lieu": du_lieu, "luc": time.time()}
+        t["id"] = self.db.them("tin", t)
+        self.dem_chua_doc(t)
+        self._phat({"loai": "tin", "tin": t})
+        return t
+
+    def he_thong(self, noi_dung: str, ma_viec: int | None = None, den: str = ""):
+        return self.them_tin("he_thong", "he_thong", noi_dung, den=den, ma_viec=ma_viec)
+
+    def them_the(self, loai: str, du_lieu: dict, luu: bool = True) -> dict:
+        if luu and self.db:
+            id_ = self.db.them("the", {"loai": loai, "du_lieu": du_lieu, "luc": time.time()})
+        else:
+            id_ = next(self._ma_tam)
+            with self._khoa:
+                self.the_tam.append({"id": id_, "loai": loai, **du_lieu, "luc": time.time()})
+        self.phat_phan("the", "doi")
+        return {"id": id_, "loai": loai, **du_lieu}
+
+    def lay_the(self, id_: int) -> dict | None:
+        with self._khoa:
+            t = next((x for x in self.the_tam if x["id"] == id_), None)
+        if t:
+            return t
+        if self.db:
+            r = self.db.mot("SELECT * FROM the WHERE id=?", (id_,))
+            if r:
+                return {"id": r["id"], "loai": r["loai"], **(r["du_lieu"] or {})}
+        return None
+
+    def xoa_the(self, id_: int):
+        with self._khoa:
+            self.the_tam = [x for x in self.the_tam if x["id"] != id_]
+        if self.db:
+            self.db.chay("DELETE FROM the WHERE id=?", (id_,))
+        self.phat_phan("the", "doi")
+
+    def xoa_the_loai(self, loai: str, **dk):
+        for t in self.ds_the():
+            if t["loai"] == loai and all(t.get(k) == v for k, v in dk.items()):
+                self.xoa_the(t["id"])
+
+    def ds_the(self) -> list[dict]:
+        kq = []
+        if self.db:
+            kq = [{"id": r["id"], "loai": r["loai"], **(r["du_lieu"] or {})}
+                  for r in self.db.nhieu("SELECT * FROM the ORDER BY id")]
+        with self._khoa:
+            return kq + list(self.the_tam)
+
+    def ghi_hoat_dong(self, ma_tv: str, chu: str, loai: str = "dang_chay"):
+        with self._khoa:
+            dq = self.hoat_dong.setdefault(ma_tv, deque(maxlen=40))
+            dq.append({"luc": time.time(), "chu": chu, "loai": loai})
+        self._phat({"loai": "hoat_dong", "ma_tv": ma_tv, "dong": {"luc": time.time(), "chu": chu, "loai": loai}})
+
+    # ---------- trạng thái ----------
+    def thong_tin_du_an(self) -> dict | None:
+        if not self.du_an:
+            return None
+        d = dict(self.du_an)
+        if self.db:
+            d.update({"lenh_kiem": self.db.lay_cd("lenh_kiem", {}), "lenh_build": self.db.lay_cd("lenh_build", ""),
+                      "truong_nhom_sua_code": bool(self.db.lay_cd("truong_nhom_sua_code", False)),
+                      "tu_phan_vai": bool(self.db.lay_cd("tu_phan_vai", False)),
+                      "tai_khoan_claude": self.db.lay_cd("tai_khoan_claude", ""),
+                      "tam_dung": self.ly_do_tam_dung()})
+        return d
+
+    def trang_thai(self) -> dict:
+        with self._khoa:
+            tin = self.db.nhieu("SELECT * FROM (SELECT * FROM tin ORDER BY id DESC LIMIT 400) ORDER BY id") if self.db else []
+            return {
+                "phien_ban": PHIEN_BAN,
+                "du_an": self.thong_tin_du_an(),
+                "gan_day": self._gan_day(),
+                "giao_dien": self.cd["giao_dien"],
+                "chu_de": [{"id": k, "ten": v[0], "loai": v[1]} for k, v in CHU_DE.items()],
+                "cai_dat": {k: self.cd[k] for k in ("gioi_han_moi_gio", "toi_da_luot_noi_bo", "canh_treo",
+                                                    "giu_nhat_ky_ngay", "nguong_token", "tu_danh_thuc_moi_ngay")},
+                "doi": self.xem_doi() if self.du_an else [],
+                "tin": tin,
+                "the": self.ds_the() if self.du_an else [],
+                "viec": self.xem_viec() if self.du_an else [],
+                "hoat_dong": {k: list(v) for k, v in self.hoat_dong.items()},
+                "ten_ai": TEN_AI,
+                "trang_thai_ten": {k: {"ten": v[0], "mau": v[1]} for k, v in TRANG_THAI.items()},
+                "phien_ban_cli": self.phien_ban_cli,
+            }
+
+    def _gan_day(self) -> list[dict]:
+        kq = []
+        for d in self.cd["du_an_gan_day"]:
+            kq.append({"duong_dan": d, "ten": Path(d).name or d, "con": Path(d).is_dir(),
+                       "dang_mo": bool(self.du_an) and os.path.normcase(d) == os.path.normcase(self.du_an["duong_dan"])})
+        return kq
+
+    def _kiem_phien_ban(self):
+        """Ghi phiên bản từng CLI khi mở app; đổi so với lần trước thì báo một dòng và vẫn chạy (mục 5.1)."""
+        tep = THU_MUC_DU_LIEU / "phien-ban-cli.json"
+        cu = doc_json(tep, {}) or {}
+        moi = {ai: phien_ban(ai, self.cd["lenh_ai"]) for ai in TEN_AI}
+        self.phien_ban_cli = moi
+        doi = [f"{TEN_AI[ai]} {cu.get(ai) or '?'} → {v}" for ai, v in moi.items() if v and cu.get(ai) and cu[ai] != v]
+        try:
+            ghi_json(tep, moi)
+        except OSError:
+            pass
+        if doi and self.db:
+            self.he_thong("Phiên bản CLI đã đổi: " + "; ".join(doi) + ". App vẫn chạy bình thường.")
+
+    # ---------- dự án ----------
+    def mo_du_an(self, duong: str, phat: bool = True):
+        duong = str(Path((duong or "").strip().strip('"')))
+        tt = du_an.thong_tin(duong)
+        if not tt["con"]:
+            raise LoiDuAn("Thư mục không tồn tại.")
+        if self.du_an:
+            self.dong_du_an(phat=False)
+        with self._khoa:
+            self.du_an = tt
+            self.the_tam, self.hoat_dong = [], {}
+            if tt["co_git"]:
+                thu_muc = du_an.chuan_bi_du_lieu(duong)
+                self.db = CSDL(thu_muc / "van-phong.db")
+                self._mo_csdl()
+            else:
+                self.db = None
+                self.the_tam.append({"id": next(self._ma_tam), "loai": "git", "nguoi": "he_thong", "luc": time.time()})
+            gan_day = [d for d in self.cd["du_an_gan_day"] if os.path.normcase(d) != os.path.normcase(duong)]
+            self.cd.du_lieu["du_an_gan_day"] = ([duong] + gan_day)[:15]
+            self.cd.du_lieu["du_an_dang_mo"] = duong
+            self.cd.ghi()
+        if phat:
+            self._phat({"loai": "tai_lai"})
+
+    def _mo_csdl(self):
+        """Mở dự án: đội mặc định nếu mới, dọn lượt cũ, thẻ tin chờ, đoán lệnh kiểm tra."""
+        self.doi_mac_dinh()
+        self.don_khi_mo()
+        self.kiem_lenh_kiem()
+        self.don_nhat_ky()
+
+    def dong_du_an(self, phat: bool = True):
+        self.tat_moi_ket_noi()
+        with self._khoa:
+            if self.db:
+                self.db.dong()
+            self.du_an, self.db, self.the_tam = None, None, []
+            self.cd.dat("du_an_dang_mo", "")
+        if phat:
+            self._phat({"loai": "tai_lai"})
+
+    def khoi_tao_git(self):
+        if not self.du_an:
+            raise LoiDuAn("Chưa mở dự án.")
+        du_an.khoi_tao_git(self.du_an["duong_dan"])
+        self.mo_du_an(self.du_an["duong_dan"])
+
+    def can_du_an(self):
+        if not self.du_an:
+            raise LoiDuAn("Hãy mở một dự án trước.")
+        if not self.db:
+            raise LoiDuAn("Dự án chưa có git. Bấm “Tạo git cho dự án” trước.")
+
+    def tat_app(self):
+        self.tat_moi_ket_noi()
+
+    # ---------- lệnh JSON từ giao diện ----------
+    def xu_ly(self, lenh: str, d: dict) -> dict:
+        try:
+            if lenh == "trang_thai":
+                return self.trang_thai()
+            ham = getattr(self, "lenh_" + lenh, None) if lenh.isidentifier() else None
+            if ham is None:
+                return {"ok": False, "loi": "Lệnh không hợp lệ."}
+            kq = ham(d)
+            return {"ok": True, **(kq or {})}
+        except LoiDuAn as e:
+            return {"ok": False, "loi": str(e)}
+        except (TypeError, ValueError, KeyError) as e:
+            return {"ok": False, "loi": f"Dữ liệu gửi lên không hợp lệ ({e})."}
+
+    # lệnh cơ bản
+    def lenh_mo_du_an(self, d):
+        self.mo_du_an(d.get("duong_dan", ""))
+
+    def lenh_tao_du_an(self, d):
+        self.mo_du_an(du_an.tao_du_an_moi(d.get("thu_muc_cha", ""), d.get("ten", "")))
+
+    def lenh_dong_du_an(self, d):
+        self.dong_du_an()
+
+    def lenh_bo_gan_day(self, d):
+        p = os.path.normcase(d.get("duong_dan", ""))
+        self.cd.dat("du_an_gan_day", [x for x in self.cd["du_an_gan_day"] if os.path.normcase(x) != p])
+        self._phat({"loai": "gan_day", "gan_day": self._gan_day()})
+
+    def lenh_khoi_tao_git(self, d):
+        self.khoi_tao_git()
+
+    def lenh_giao_dien(self, d):
+        gd = self.cd.cap_nhat_giao_dien(d)
+        self._phat({"loai": "giao_dien", "giao_dien": gd})
+        return {"giao_dien": gd}
+
+    def lenh_cai_dat(self, d):
+        self.cd.cap_nhat_chung(d)
+        self.gioi_han.cap_nhat_han_muc(self.cd["gioi_han_moi_gio"])
+        self._phat({"loai": "cai_dat", "cai_dat": self.trang_thai()["cai_dat"]})
+
+    def lenh_da_doc(self, d):
+        self.danh_dau_da_doc(d.get("nguoi", ""))
+
+    def lenh_tin_cu(self, d):
+        """Tin cũ hơn (cuộn lên)."""
+        self.can_du_an()
+        truoc = int(d.get("truoc") or 0)
+        return {"tin": self.db.nhieu("SELECT * FROM (SELECT * FROM tin WHERE id<? ORDER BY id DESC LIMIT 200) ORDER BY id",
+                                     (truoc,))}
+
+    def lenh_du_an_cai_dat(self, d):
+        """Cài đặt riêng của dự án: lệnh kiểm tra, lệnh build, quyền sửa code của trưởng nhóm, tự phân vai."""
+        self.can_du_an()
+        if "lenh_kiem" in d:
+            lk = d["lenh_kiem"] or {}
+            self.db.dat_cd("lenh_kiem", {"test": str(lk.get("test", "")).strip(), "kiem_loi": str(lk.get("kiem_loi", "")).strip(),
+                                         "da_duyet": True})
+            self.xoa_the_loai("lenh_kiem")
+        if "lenh_build" in d:
+            self.db.dat_cd("lenh_build", str(d["lenh_build"] or "").strip())
+        if "truong_nhom_sua_code" in d:
+            self.dat_quyen_sua_truong_nhom(bool(d["truong_nhom_sua_code"]))
+        if "tu_phan_vai" in d:
+            self.db.dat_cd("tu_phan_vai", bool(d["tu_phan_vai"]))
+        if "tai_khoan_claude" in d:
+            self.chon_tai_khoan_du_an(str(d["tai_khoan_claude"] or ""))
+        self.phat_phan("du_an")
+
+
+def nap_json(chu: str):
+    try:
+        return json.loads(chu)
+    except ValueError:
+        return None

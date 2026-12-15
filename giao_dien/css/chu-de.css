@@ -1,0 +1,70 @@
+/* 10 chủ đề màu. Mỗi chủ đề chỉ đặt biến; app.css chỉ dùng biến.
+   data-chu-de: chủ đề; data-loai: sang | toi (màu trạng thái chung theo loại). */
+
+:root, [data-chu-de="van_phong_sang"] {
+  --nen: #FBF7F0; --mat: #FFFFFF; --vien: #EADFCF; --chip: #F1E6D6;
+  --chu: #2A2522; --chu-2: #3F3833; --chu-mo: #6B6058;
+  --nhan: #1D4ED8; --tren-nhan: #FFFFFF;
+  --tn-nen: #FFF8F1; --tn-vien: #E9B98F;
+}
+[data-chu-de="giay"] {
+  --nen: #F6F4EF; --mat: #FFFFFF; --vien: #E4E0D8; --chip: #EFECE5;
+  --chu: #1F2328; --chu-2: #3D434B; --chu-mo: #5B616B;
+  --nhan: #0F766E; --tren-nhan: #FFFFFF; --tn-nen: #F2FBF9; --tn-vien: #9BD3CB;
+}
+[data-chu-de="trang"] {
+  --nen: #F7F8FA; --mat: #FFFFFF; --vien: #E3E6EB; --chip: #EEF0F3;
+  --chu: #111827; --chu-2: #374151; --chu-mo: #4B5563;
+  --nhan: #2563EB; --tren-nhan: #FFFFFF; --tn-nen: #F5F8FF; --tn-vien: #BFD0FA;
+}
+[data-chu-de="xanh_sang"] {
+  --nen: #EEF5FB; --mat: #FFFFFF; --vien: #D3E3F1; --chip: #E1ECF6;
+  --chu: #0F2233; --chu-2: #2C4255; --chu-mo: #44596B;
+  --nhan: #0369A1; --tren-nhan: #FFFFFF; --tn-nen: #F3F9FE; --tn-vien: #A9CBE6;
+}
+[data-chu-de="sepia"] {
+  --nen: #F4ECDD; --mat: #FBF6EC; --vien: #E2D3B8; --chip: #EADFC9;
+  --chu: #3B2F22; --chu-2: #4F4031; --chu-mo: #6B5A45;
+  --nhan: #9A3412; --tren-nhan: #FFFFFF; --tn-nen: #FFF5E8; --tn-vien: #D9B48C;
+}
+[data-chu-de="van_phong_toi"] {
+  --nen: #16130F; --mat: #211D18; --vien: #3A332B; --chip: #332C25;
+  --chu: #EDE6DD; --chu-2: #D6CEC4; --chu-mo: #B3A89C;
+  --nhan: #7AA2FF; --tren-nhan: #0E1220; --tn-nen: #2A211A; --tn-vien: #8A5A35;
+}
+[data-chu-de="than_chi"] {
+  --nen: #15171A; --mat: #1E2125; --vien: #2E3238; --chip: #2A2E34;
+  --chu: #E7E9EC; --chu-2: #CDD1D6; --chu-mo: #A2A9B3;
+  --nhan: #8AB4FF; --tren-nhan: #0B0D11; --tn-nen: #23272D; --tn-vien: #4A5568;
+}
+[data-chu-de="tim_dem"] {
+  --nen: #17142A; --mat: #211D38; --vien: #342E52; --chip: #2D2748;
+  --chu: #ECE8FA; --chu-2: #D3CDEB; --chu-mo: #ABA4C8;
+  --nhan: #B9A2FF; --tren-nhan: #17142A; --tn-nen: #2A2446; --tn-vien: #5B4E8C;
+}
+[data-chu-de="xanh_dem"] {
+  --nen: #0D1726; --mat: #142236; --vien: #22344D; --chip: #1C2D45;
+  --chu: #E3ECF7; --chu-2: #C6D4E5; --chu-mo: #9BB0C8;
+  --nhan: #5EC2F2; --tren-nhan: #0D1726; --tn-nen: #182A42; --tn-vien: #2F5A80;
+}
+[data-chu-de="reu_rung"] {
+  --nen: #111A15; --mat: #18241D; --vien: #26382D; --chip: #213128;
+  --chu: #E4EEE6; --chu-2: #C8D7CC; --chu-mo: #A0B5A6;
+  --nhan: #7DD3A0; --tren-nhan: #0F1A13; --tn-nen: #1D2D23; --tn-vien: #3C6A4E;
+}
+
+/* Màu trạng thái theo loại sáng / tối */
+:root, [data-loai="sang"] {
+  --xanh-nen: #DCFCE7; --xanh-chu: #166534; --duong-nen: #DBEAFE; --duong-chu: #1E3A8A;
+  --vang-nen: #FEF3C7; --vang-chu: #92400E; --do-chu: #B91C1C; --them-chu: #047857; --xam-nen: #EDEAE5; --xam-chu: #57524C;
+  --bong: 0 14px 36px rgba(30, 25, 20, .16);
+  --av-claude-nen: #F6C9A8; --av-claude-chu: #7C2D12; --av-agy-nen: #C9EEE8; --av-agy-chu: #134E4A;
+  --av-khac-nen: #DDE3FF; --av-khac-chu: #312E81;
+}
+[data-loai="toi"] {
+  --xanh-nen: #14361F; --xanh-chu: #86EFAC; --duong-nen: #1C2B4D; --duong-chu: #A8C2FF;
+  --vang-nen: #3D2E12; --vang-chu: #FCD48A; --do-chu: #FCA5A5; --them-chu: #6EE7A8; --xam-nen: #2C2C2C; --xam-chu: #C9C9C9;
+  --bong: 0 14px 36px rgba(0, 0, 0, .5);
+  --av-claude-nen: #4A2A1C; --av-claude-chu: #FDBA8C; --av-agy-nen: #123B39; --av-agy-chu: #7EE0D4;
+  --av-khac-nen: #252A4A; --av-khac-chu: #B8C2FF;
+}

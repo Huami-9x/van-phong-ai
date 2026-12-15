@@ -1,0 +1,53 @@
+"""Phần chung của CLI giả lập: gọi máy chủ MCP như CLI thật làm."""
+import json
+import os
+import re
+import subprocess
+import sys
+
+
+class MCP:
+    def __init__(self, cau_hinh: dict):
+        env = dict(os.environ, **(cau_hinh.get("env") or {}))
+        self.p = subprocess.Popen([cau_hinh["command"], *cau_hinh.get("args", [])], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, text=True, encoding="utf-8", env=env)
+        self.n = 0
+        self.goi("initialize", {"protocolVersion": "2025-06-18"})
+        self.cong_cu = [t["name"] for t in self.goi("tools/list", {})["tools"]]
+
+    def goi(self, pt, ts):
+        self.n += 1
+        self.p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": self.n, "method": pt, "params": ts}) + "\n")
+        self.p.stdin.flush()
+        while True:
+            d = json.loads(self.p.stdout.readline())
+            if d.get("id") == self.n:
+                return d.get("result") or {"loi": d.get("error")}
+
+    def cong(self, ten, ts):
+        kq = self.goi("tools/call", {"name": ten, "arguments": ts})
+        return (kq.get("content") or [{}])[0].get("text", str(kq))
+
+
+def lenh_trong(tin: str):
+    """Các dòng #GỌI, #SỬA, #LỆNH, #KẾ_HOẠCH, #GIỚI_HẠN, #NGỦ trong tin."""
+    for dong in tin.splitlines():
+        m = re.match(r"#(GỌI|SỬA|LỆNH|KẾ_HOẠCH|GIỚI_HẠN|NGỦ|LỖI)\s+(.*)", dong.strip())
+        if m:
+            yield m.group(1), m.group(2)
+
+
+def pham_vi_dau(tin: str) -> str:
+    m = re.search(r"Phạm vi tệp được sửa:\n- (\S+)", tin)
+    if not m:
+        return "ghi-chu.txt"
+    p = m.group(1)
+    if "*" in p:
+        goc = p.split("*")[0].rstrip("/")
+        return (goc + "/" if goc else "") + "moi.py"
+    return p
+
+
+def ma_viec(tin: str) -> int:
+    m = re.search(r"[Vv]iệc #(\d+)", tin)
+    return int(m.group(1)) if m else 0

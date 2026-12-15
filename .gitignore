@@ -1,0 +1,9 @@
+# Dữ liệu riêng của người dùng và tệp sinh ra khi chạy
+du-lieu/
+.venv/
+__pycache__/
+*.pyc
+thu-cli-tam/
+thu-cli-that-ket-qua.txt
+thu-tu-dong-ket-qua.txt
+.van-phong-ai/

@@ -1,0 +1,608 @@
+"""Bộ chuyển cho từng AI (mục 5): cùng một bộ lệnh, đổi sự kiện của CLI về một kiểu chung.
+
+- Claude: `claude -p` stream-json. Xin quyền đi qua công cụ MCP `xin_quyen` của máy chủ `vanphong`.
+- Antigravity: `agy acp --disable-telemetry` (JSON-RPC 2.0 qua stdio). Xin quyền là yêu cầu
+  `session/request_permission` của ACP.
+
+Hàng đợi tin nằm ở lõi (mỗi người tối đa một lượt). Lớp ở đây chỉ chạy một lượt mỗi lần.
+Mỗi kết nối nằm trong một job object (tắt hẳn là tắt cả lệnh con). Mỗi lượt ghi một tệp JSONL.
+"""
+
+import itertools
+import json
+import re
+import secrets
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+from .tien_ich import KHONG_HIEN_CUA_SO
+from .tien_trinh import ViecNhom, moi_truong
+
+CONG_CU_CLAUDE = "Read,Grep,Glob,Edit,Write,Bash,PowerShell"  # PowerShell chưa có trên Windows, ghi thêm không lỗi
+CONG_CU_SUA = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+CHE_DO_PLAN_ACP = re.compile(r"plan|read.?only", re.I)
+HET_HAN_MUC = re.compile(r"usage limit|limit reached|rate.?limit|quota|exhausted|resource_exhausted|\b429\b|"
+                         r"too many requests|out of credits|hết hạn mức", re.I)
+DANG_NHAP = re.compile(r"not logged in|please log ?in|unauthenticated|authentication|\b401\b|invalid api key", re.I)
+
+
+def phan_loai_loi(chu: str) -> str:
+    if HET_HAN_MUC.search(chu or ""):
+        return "het_han_muc"
+    if DANG_NHAP.search(chu or ""):
+        return "dang_nhap"
+    return "loi"
+
+
+def _rut(chu, n=90) -> str:
+    chu = " ".join(str(chu or "").split())
+    return chu if len(chu) <= n else chu[: n - 1] + "…"
+
+
+def mo_ta_claude(ten: str, dv: dict | None) -> str:
+    dv = dv or {}
+    tep = dv.get("file_path") or dv.get("notebook_path") or dv.get("path") or ""
+    if ten == "Read":
+        return f"Đọc {Path(tep).name or tep}"
+    if ten in ("Edit", "MultiEdit"):
+        return f"Sửa {Path(tep).name or tep}"
+    if ten == "Write":
+        return f"Ghi {Path(tep).name or tep}"
+    if ten in ("Grep", "Glob"):
+        return f"Tìm {_rut(dv.get('pattern'), 60)}"
+    if ten in ("Bash", "PowerShell"):
+        return f"Chạy lệnh: {_rut(dv.get('command'), 80)}"
+    if ten == "ExitPlanMode":
+        return "Trình kế hoạch"
+    if ten.startswith("mcp__vanphong__"):
+        return {"giao_viec": "Giao việc", "bao_cao_xong": "Báo cáo xong", "hoi_truong_nhom": "Hỏi trưởng nhóm",
+                "tra_loi_nhan_vien": "Trả lời nhân viên", "de_xuat_gop": "Đề xuất gộp", "tra_lai_viec": "Trả lại việc",
+                "hoi_nguoi_dung": "Hỏi bạn", "tim_lich_su": "Tìm lịch sử", "ghi_bai_hoc": "Ghi bài học",
+                "ghi_bo_nho": "Ghi bộ nhớ", "phan_vai": "Đề xuất phân vai", "de_xuat_ky_nang": "Đề xuất kỹ năng",
+                "xem_bang_viec": "Xem bảng việc", "nhan_viec": "Xem việc được giao", "ghi_bai_thu": "Ghi bài thử"
+                }.get(ten[len("mcp__vanphong__"):], ten)
+    return ten
+
+
+def mo_ta_acp(kind: str | None, tieu_de: str) -> str:
+    dau = {"read": "Đọc", "edit": "Sửa", "delete": "Xóa", "move": "Chuyển", "search": "Tìm",
+           "execute": "Chạy lệnh", "fetch": "Tải", "think": "Suy nghĩ"}.get(kind or "", "")
+    return _rut(f"{dau}: {tieu_de}" if dau else tieu_de or "Đang làm", 100)
+
+
+class KetNoi:
+    """Lớp cơ sở. `nghe` là lõi app, nhận các sự kiện kn_*."""
+
+    def __init__(self, khoa: str, ai: str, lenh: list[str], cwd: str, loi_dan: str, nghe, *,
+                 thu_muc_nk: Path | None = None, tiep_phien: str | None = None, la_truong_nhom: bool = False,
+                 mcp: dict | None = None, env_them: dict | None = None, mo_hinh: str = "", thu_muc_tam: Path | None = None):
+        self.khoa, self.ai, self.lenh, self.cwd = khoa, ai, lenh, cwd
+        self.loi_dan, self.nghe = loi_dan, nghe
+        self.thu_muc_nk = thu_muc_nk
+        self.tiep_phien = tiep_phien
+        self.la_truong_nhom = la_truong_nhom
+        self.mcp = mcp  # {"command":..., "args": [...], "env": {...}}
+        self.env_them = env_them or {}
+        self.mo_hinh = mo_hinh
+        self.thu_muc_tam = Path(thu_muc_tam or ".")
+        self.ma_phien: str | None = None
+        self.che_do = ""
+        self.ban = False
+        self.da_dung = False
+        self.bi_dung = False
+        self._proc: subprocess.Popen | None = None
+        self._stderr: list[str] = []
+        self.viec = ViecNhom()
+        self._nk = None
+        self._nk_khoa = threading.Lock()
+        self.ma_luot = ""
+        # canh treo: chỉ tính trong lượt; thời gian chờ người dùng bấm duyệt không tính
+        self.luc_bat_dau = 0.0
+        self.luc_tin_cuoi = 0.0
+        self.so_dang_duyet = 0
+        self._luc_duyet = 0.0
+        self.luc_xin_dung: float | None = None
+        self.lan_hoi_im = 0
+
+    # ---------- nhật ký JSONL ----------
+    def ghi_nk(self, huong: str, du_lieu):
+        if huong in ("vao", "loi"):
+            self.luc_tin_cuoi = time.monotonic()
+        with self._nk_khoa:
+            f = self._nk
+            if f is None:
+                f = self._nk = self._mo_nk(f"{self.khoa.replace(':', '-')}-ket-noi-{time.strftime('%H%M%S')}.jsonl")
+            if not f:
+                return
+            try:
+                f.write(json.dumps({"luc": round(time.time(), 3), "huong": huong, "du_lieu": du_lieu},
+                                   ensure_ascii=False, default=str) + "\n")
+                f.flush()
+            except (OSError, ValueError):
+                pass
+
+    def _mo_nk(self, ten: str):
+        if not self.thu_muc_nk:
+            return False
+        try:
+            d = self.thu_muc_nk / time.strftime("%Y-%m-%d")
+            d.mkdir(parents=True, exist_ok=True)
+            return open(d / ten, "a", encoding="utf-8")
+        except OSError:
+            return False
+
+    def _doi_tep_nk(self, ten: str | None):
+        with self._nk_khoa:
+            if self._nk:
+                try:
+                    self._nk.close()
+                except OSError:
+                    pass
+            self._nk = self._mo_nk(ten) if ten else None
+
+    # ---------- canh treo ----------
+    def bat_dau_duyet(self):
+        if self.so_dang_duyet == 0:
+            self._luc_duyet = time.monotonic()
+        self.so_dang_duyet += 1
+
+    def het_duyet(self):
+        self.so_dang_duyet = max(0, self.so_dang_duyet - 1)
+        if self.so_dang_duyet == 0:
+            bay_gio = time.monotonic()
+            self.luc_bat_dau += bay_gio - self._luc_duyet
+            self.luc_tin_cuoi = bay_gio
+
+    # ---------- một lượt ----------
+    def gui(self, text: str):
+        """Lõi chỉ gọi khi kết nối rảnh."""
+        self.ban, self.bi_dung = True, False
+        self.ma_luot = secrets.token_hex(4)
+        self.luc_bat_dau = self.luc_tin_cuoi = time.monotonic()
+        self.luc_xin_dung, self.lan_hoi_im = None, 0
+        self._doi_tep_nk(f"{self.khoa.replace(':', '-')}-{time.strftime('%H%M%S')}-{self.ma_luot}.jsonl")
+        self.ghi_nk("app", {"su_kien": "bat_dau_luot", "ma_luot": self.ma_luot, "ai": self.ai, "tin": text})
+        self._gui_that(text)
+
+    def _xong(self, van_ban: str = "", loi: str | None = None, usage: dict | None = None, tu_choi=None):
+        if not self.ban:
+            return
+        self.ban = False
+        self.ghi_nk("app", {"su_kien": "ket_thuc_luot", "loi": loi, "bi_dung": self.bi_dung})
+        self._doi_tep_nk(None)
+        if self.da_dung:
+            return
+        self.nghe.kn_xong(self, {"van_ban": van_ban or "", "loi": None if self.bi_dung else loi,
+                                 "bi_dung": self.bi_dung, "usage": usage or {}, "tu_choi": tu_choi or []})
+
+    def dung_luot(self):
+        if not self.ban:
+            return False
+        self.bi_dung = True
+        self.luc_xin_dung = time.monotonic()
+        self._huy_luot()
+        return True
+
+    def _doc_stderr(self):
+        for dong in self._proc.stderr:
+            dong = dong.strip()
+            if dong:
+                self.ghi_nk("loi", dong)
+                self._stderr = (self._stderr + [dong])[-30:]
+
+    def _khi_thoat(self):
+        if self.da_dung:
+            return
+        loi = "\n".join(self._stderr[-5:]) or f"{self.ai} đã dừng bất ngờ."
+        if self.ban:
+            self._xong("", loi=loi)
+        self.da_dung = True
+        self.nghe.kn_thoat(self, loi)
+
+    def _popen(self, ts: list[str]):
+        self._proc = subprocess.Popen(
+            self.lenh + ts, cwd=self.cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, encoding="utf-8", errors="replace", bufsize=1,
+            env=moi_truong(self.ai, self.env_them), creationflags=KHONG_HIEN_CUA_SO)
+        self.viec.gan(self._proc)
+        self.ghi_nk("app", {"su_kien": "khoi_dong", "lenh": self.lenh + ts, "cwd": self.cwd})
+        threading.Thread(target=self._doc_stderr, daemon=True).start()
+
+    def tat_cung(self):
+        """Tắt hẳn cả cây tiến trình (job object)."""
+        self.da_dung = True
+        p = self._proc
+        if p and p.poll() is None and not self.viec.tat():
+            try:
+                p.kill()
+            except OSError:
+                pass
+        self._doi_tep_nk(None)
+        self.viec.dong()
+
+    def dong(self):
+        """Tắt nhẹ: đóng stdin, chờ 5 giây, không được thì tắt hẳn."""
+        self.da_dung = True
+        p = self._proc
+        if p and p.poll() is None:
+            try:
+                p.stdin.close()
+            except OSError:
+                pass
+            try:
+                p.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+        self.tat_cung()
+
+    # lớp con cài
+    def start(self): raise NotImplementedError
+    def _gui_that(self, text): raise NotImplementedError
+    def _huy_luot(self): raise NotImplementedError
+    def dat_che_do(self, che_do: str) -> bool: return False
+
+
+class KetNoiClaude(KetNoi):
+    def _tham_so(self) -> list[str]:
+        self.thu_muc_tam.mkdir(parents=True, exist_ok=True)
+        ten = self.khoa.replace(":", "-")
+        f_mcp = self.thu_muc_tam / f"mcp-{ten}.json"
+        f_mcp.write_text(json.dumps({"mcpServers": {"vanphong": self.mcp}} if self.mcp else {"mcpServers": {}},
+                                    ensure_ascii=False), "utf-8")
+        f_dan = self.thu_muc_tam / f"loi-dan-{ten}.md"
+        f_dan.write_text(self.loi_dan, "utf-8")
+        ts = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+              "--mcp-config", str(f_mcp), "--strict-mcp-config",
+              # không nạp cài đặt cá nhân hay của dự án: hook của dự án sẽ chạy mà không hỏi (đã thử, mục 14)
+              "--setting-sources", "",
+              "--permission-prompt-tool", "mcp__vanphong__xin_quyen",
+              "--append-system-prompt-file", str(f_dan)]
+        if getattr(self, "cong_cu_rieng", None):  # một lượt riêng (rà soát độc lập, bài thử)
+            ts += ["--tools", self.cong_cu_rieng, "--permission-mode", "default"]
+        elif self.la_truong_nhom:
+            ts += ["--tools", CONG_CU_CLAUDE + ",ExitPlanMode", "--permission-mode", "plan"]
+        else:
+            ts += ["--tools", CONG_CU_CLAUDE, "--permission-mode", "default"]
+        if self.mo_hinh:
+            ts += ["--model", self.mo_hinh]
+        if self.tiep_phien:
+            ts += ["--resume", self.tiep_phien]
+        return ts
+
+    def start(self):
+        self._van_ban = ""
+        self._ghi_khoa = threading.Lock()
+        self._dem = itertools.count(1)
+        self.che_do = "plan" if self.la_truong_nhom and not getattr(self, "cong_cu_rieng", None) else "default"
+        self._popen(self._tham_so())
+        threading.Thread(target=self._doc_stdout, daemon=True).start()
+
+    def _ghi(self, tin: dict):
+        self.ghi_nk("ra", tin)
+        with self._ghi_khoa:
+            self._proc.stdin.write(json.dumps(tin, ensure_ascii=False) + "\n")
+            self._proc.stdin.flush()
+
+    def dat_che_do(self, che_do: str) -> bool:
+        """Đổi chế độ quyền ngay trong phiên, giữ bộ nhớ đệm (đã thử)."""
+        try:
+            self._ghi({"type": "control_request", "request_id": f"che-do-{next(self._dem)}",
+                       "request": {"subtype": "set_permission_mode", "mode": che_do}})
+        except (OSError, ValueError, AttributeError):
+            return False
+        self._doi_che_do(che_do)
+        return True
+
+    def _doi_che_do(self, che_do):
+        if che_do and che_do != self.che_do:
+            self.che_do = che_do
+            self.nghe.kn_che_do(self, che_do)
+
+    def _huy_luot(self):
+        try:
+            self._ghi({"type": "control_request", "request_id": f"dung-{next(self._dem)}",
+                       "request": {"subtype": "interrupt"}})
+        except (OSError, ValueError, AttributeError):
+            pass
+
+    def _gui_that(self, text: str):
+        self._van_ban = ""
+        self._u_dau = self._u_cuoi = None
+        try:
+            self._ghi({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": text}]}})
+        except (OSError, ValueError, AttributeError) as e:
+            self._xong("", loi=f"Không gửi được tin cho Claude: {e}")
+
+    def _doc_stdout(self):
+        for dong in self._proc.stdout:
+            dong = dong.strip()
+            if not dong:
+                continue
+            try:
+                ev = json.loads(dong)
+            except ValueError:
+                self.ghi_nk("vao", {"tho": dong})
+                continue
+            self.ghi_nk("vao", ev)
+            try:
+                self._xu_ly(ev)
+            except Exception as e:  # một sự kiện lạ không được làm chết luồng đọc
+                self.ghi_nk("app", {"loi_xu_ly": repr(e)})
+        self._khi_thoat()
+
+    def _xu_ly(self, ev: dict):
+        loai = ev.get("type")
+        if loai == "system":
+            if ev.get("permissionMode"):
+                self._doi_che_do(ev["permissionMode"])
+            if ev.get("subtype") == "init" and ev.get("session_id"):
+                self.ma_phien = ev["session_id"]
+                self.nghe.kn_phien(self, self.ma_phien)
+            elif ev.get("subtype") == "api_retry":
+                self.nghe.kn_hoat_dong(self, "Đang chờ máy chủ AI, sẽ tự thử lại", "cho")
+        elif loai == "rate_limit_event":
+            self.nghe.kn_gioi_han(self, ev.get("rate_limit_info") or ev)
+        elif loai == "assistant":
+            if ev.get("parent_tool_use_id"):
+                return
+            mu = (ev.get("message") or {}).get("usage")
+            if mu:  # usage của từng lần gọi model: lần đầu để biết bộ nhớ đệm, lần cuối để biết độ dài ngữ cảnh
+                self._u_dau = self._u_dau or mu
+                self._u_cuoi = mu
+            for khoi in (ev.get("message") or {}).get("content") or []:
+                if khoi.get("type") == "text" and khoi.get("text", "").strip():
+                    self._van_ban = khoi["text"]
+                elif khoi.get("type") == "tool_use":
+                    ten, dv = khoi.get("name", ""), khoi.get("input") or {}
+                    if ten == "mcp__vanphong__xin_quyen":
+                        continue
+                    tep = dv.get("file_path") or dv.get("notebook_path") or ""
+                    self.nghe.kn_hoat_dong(self, mo_ta_claude(ten, dv), "dang_chay",
+                                           doc=tep if ten == "Read" else None,
+                                           sua=tep if ten in CONG_CU_SUA else None)
+        elif loai == "result":
+            if ev.get("startup_failure_reason") == "resume_target_not_found":
+                self.nghe.kn_mat_phien(self, im_lang=False)
+                return
+            if ev.get("session_id") and ev["session_id"] != self.ma_phien:
+                self.ma_phien = ev["session_id"]
+                self.nghe.kn_phien(self, self.ma_phien)
+            u = ev.get("usage") or {}
+            usage = {"moi": u.get("input_tokens") or 0, "dem_doc": u.get("cache_read_input_tokens") or 0,
+                     "dem_tao": u.get("cache_creation_input_tokens") or 0, "ra": u.get("output_tokens") or 0,
+                     "co_dem": True}
+            # usage của result là tổng mọi lần gọi trong lượt; độ dài ngữ cảnh lấy từ lần gọi cuối
+            uc, ud = getattr(self, "_u_cuoi", None) or u, getattr(self, "_u_dau", None) or u
+            usage["ngu_canh"] = sum(uc.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens",
+                                                              "cache_creation_input_tokens", "output_tokens"))
+            usage["dem_dau"] = ud.get("cache_read_input_tokens") or 0
+            tu_choi = [mo_ta_claude(t.get("tool_name", ""), t.get("tool_input")) for t in ev.get("permission_denials") or []]
+            van_ban = ev.get("result") if isinstance(ev.get("result"), str) else self._van_ban
+            if ev.get("is_error") or (ev.get("subtype") and ev.get("subtype") != "success"):
+                self._xong("", loi=van_ban or str(ev.get("subtype")), usage=usage, tu_choi=tu_choi)
+            else:
+                self._xong(van_ban or self._van_ban, usage=usage, tu_choi=tu_choi)
+
+
+class LoiRPC(Exception):
+    pass
+
+
+class KetNoiAgy(KetNoi):
+    THAM_SO = ["acp", "--disable-telemetry"]  # đã thử với agy 1.5.30
+
+    def start(self):
+        self._ids = itertools.count(1)
+        self._cho: dict[int, dict] = {}
+        self._ghi_khoa = threading.Lock()
+        self._chu: list[str] = []
+        self._loai_cc: dict[str, str] = {}
+        self._tieu_de_cc: dict[str, str] = {}
+        self.ds_che_do: list = []
+        self.co_mcp = False
+        self._da_dan = False
+        self._popen(self.THAM_SO)
+        threading.Thread(target=self._doc_stdout, daemon=True).start()
+        self._goi("initialize", {"protocolVersion": 1,
+                                 "clientCapabilities": {"fs": {"readTextFile": False, "writeTextFile": False},
+                                                        "terminal": False},
+                                 "clientInfo": {"name": "van-phong-ai", "version": "2.0"}}, thoi_gian=60)
+        mcp = []
+        if self.mcp:  # cần thử: agy có nhận máy chủ MCP gửi kèm session/new không (mục 8)
+            mcp = [{"name": "vanphong", "command": self.mcp["command"], "args": self.mcp["args"],
+                    "env": [{"name": k, "value": v} for k, v in self.mcp.get("env", {}).items()]}]
+        kq = None
+        if self.tiep_phien:
+            try:
+                kq = self._goi("session/load", {"sessionId": self.tiep_phien, "cwd": self.cwd, "mcpServers": mcp},
+                               thoi_gian=120) or {}
+                self.ma_phien = self.tiep_phien
+                self._da_dan = True
+            except LoiRPC as e:
+                self.ghi_nk("app", {"khong_load_duoc": str(e)})
+                self.nghe.kn_mat_phien(self, im_lang=True)
+                kq = None
+        if kq is None:
+            try:
+                kq = self._goi("session/new", {"cwd": self.cwd, "mcpServers": mcp}, thoi_gian=120) or {}
+                self.co_mcp = bool(mcp)
+            except LoiRPC as e:
+                if not mcp:
+                    raise
+                self.ghi_nk("app", {"khong_nhan_mcp": str(e)})
+                kq = self._goi("session/new", {"cwd": self.cwd, "mcpServers": []}, thoi_gian=120) or {}
+            self.ma_phien = kq.get("sessionId")
+        self.nghe.kn_phien(self, self.ma_phien)
+        modes = kq.get("modes") or {}
+        self.ds_che_do = [m.get("id") for m in modes.get("availableModes") or []]
+        self.che_do = modes.get("currentModeId") or ""
+        self.dat_che_do("plan" if self.la_truong_nhom else "default")
+
+    # ---------- JSON-RPC ----------
+    def _ghi(self, tin: dict):
+        tin["jsonrpc"] = "2.0"
+        self.ghi_nk("ra", tin)
+        with self._ghi_khoa:
+            try:
+                self._proc.stdin.write(json.dumps(tin, ensure_ascii=False) + "\n")
+                self._proc.stdin.flush()
+            except (OSError, ValueError, AttributeError) as e:
+                raise LoiRPC(f"Mất kết nối với agy: {e}") from e
+
+    def _goi(self, pt: str, ts: dict, thoi_gian=None):
+        id_ = next(self._ids)
+        o = {"xong": threading.Event(), "kq": None, "loi": None}
+        self._cho[id_] = o
+        self._ghi({"id": id_, "method": pt, "params": ts})
+        if not o["xong"].wait(thoi_gian):
+            self._cho.pop(id_, None)
+            raise LoiRPC(f"{pt}: hết thời gian chờ")
+        self._cho.pop(id_, None)
+        if o["loi"] is not None:
+            loi = o["loi"]
+            raise LoiRPC(str(loi.get("message", loi)) + (f" ({loi.get('data')})" if loi.get("data") else ""))
+        return o["kq"]
+
+    def _doc_stdout(self):
+        for dong in self._proc.stdout:
+            dong = dong.strip()
+            if not dong:
+                continue
+            try:
+                tin = json.loads(dong)
+            except ValueError:
+                self.ghi_nk("vao", {"tho": dong})
+                continue
+            self.ghi_nk("vao", tin)
+            try:
+                if "method" in tin and "id" in tin:
+                    threading.Thread(target=self._yeu_cau, args=(tin,), daemon=True).start()
+                elif "method" in tin:
+                    self._thong_bao(tin)
+                elif "id" in tin and tin["id"] in self._cho:
+                    o = self._cho[tin["id"]]
+                    o["kq"], o["loi"] = tin.get("result"), tin.get("error")
+                    o["xong"].set()
+            except Exception as e:
+                self.ghi_nk("app", {"loi_xu_ly": repr(e)})
+        for o in list(self._cho.values()):
+            o["loi"] = {"message": "agy đã dừng"}
+            o["xong"].set()
+        self._khi_thoat()
+
+    def _yeu_cau(self, tin: dict):
+        pt, p, id_ = tin["method"], tin.get("params") or {}, tin["id"]
+        if pt != "session/request_permission":
+            # app không cho agy đọc/ghi tệp hay mở terminal qua app
+            self._ghi({"id": id_, "error": {"code": -32601, "message": f"Client không hỗ trợ {pt}"}})
+            return
+        tc = p.get("toolCall") or {}
+        lua_chon = p.get("options") or []
+        kind = tc.get("kind") or self._loai_cc.get(tc.get("toolCallId"), "")
+        dap, _ = self.nghe.kn_xin_quyen(self, {
+            "loai": "acp", "kind": kind, "tc": tc,
+            "ngan": mo_ta_acp(kind, tc.get("title") or self._tieu_de_cc.get(tc.get("toolCallId"), "")),
+            "chi_tiet": self._chi_tiet(tc), "co_luon": any(o.get("kind") == "allow_always" for o in lua_chon)})
+        muon = {"cho_phep": "allow_once", "luon": "allow_always"}.get(dap, "reject_once")
+        chon = next((o for o in lua_chon if o.get("kind") == muon), None)
+        if chon is None and muon == "allow_always":
+            chon = next((o for o in lua_chon if o.get("kind") == "allow_once"), None)
+        if chon is None and muon == "reject_once":
+            chon = next((o for o in lua_chon if str(o.get("kind", "")).startswith("reject")), None)
+        kq = {"outcome": {"outcome": "selected", "optionId": chon["optionId"]}} if chon else {"outcome": {"outcome": "cancelled"}}
+        try:
+            self._ghi({"id": id_, "result": kq})
+        except LoiRPC:
+            pass
+
+    @staticmethod
+    def _chi_tiet(tc: dict) -> str:
+        phan = [vt["path"] for vt in tc.get("locations") or [] if vt.get("path")]
+        ri = tc.get("rawInput")
+        if isinstance(ri, dict):
+            phan += [str(ri[k]) for k in ("command", "cmd", "commandLine", "path", "file_path", "url") if ri.get(k)]
+        elif isinstance(ri, str):
+            phan.append(ri)
+        return "\n".join(dict.fromkeys(phan))
+
+    def _thong_bao(self, tin: dict):
+        if tin["method"] != "session/update":
+            return
+        u = (tin.get("params") or {}).get("update") or {}
+        loai = u.get("sessionUpdate")
+        if loai == "agent_message_chunk":
+            c = u.get("content") or {}
+            if c.get("type") == "text":
+                self._chu.append(c.get("text", ""))
+        elif loai in ("tool_call", "tool_call_update"):
+            id_ = u.get("toolCallId", "")
+            if u.get("kind"):
+                self._loai_cc[id_] = u["kind"]
+            if u.get("title"):
+                self._tieu_de_cc[id_] = u["title"]
+            kind = self._loai_cc.get(id_)
+            duong = [vt["path"] for vt in u.get("locations") or [] if vt.get("path")]
+            if loai == "tool_call":
+                self.nghe.kn_hoat_dong(self, mo_ta_acp(kind, u.get("title", "")), "dang_chay")
+            elif u.get("status") == "failed":
+                self.nghe.kn_hoat_dong(self, "Không thành công: " + self._tieu_de_cc.get(id_, ""), "loi")
+            for d in duong:
+                if kind == "read":
+                    self.nghe.kn_hoat_dong(self, None, None, doc=d)
+                elif kind in ("edit", "delete", "move"):
+                    self.nghe.kn_hoat_dong(self, None, None, sua=d)
+        elif loai == "current_mode_update":
+            self.che_do = u.get("currentModeId") or self.che_do
+            self.nghe.kn_che_do(self, self.che_do)
+
+    def dat_che_do(self, che_do: str) -> bool:
+        """Nhân viên luôn default; trưởng nhóm chưa được sửa code thì plan. Không bao giờ accept-edits hay auto."""
+        if che_do == "plan":
+            che_do = next((m for m in self.ds_che_do if CHE_DO_PLAN_ACP.search(m or "")), "")
+        if not che_do or che_do not in self.ds_che_do or che_do == self.che_do:
+            return che_do == self.che_do
+        try:
+            self._goi("session/set_mode", {"sessionId": self.ma_phien, "modeId": che_do}, thoi_gian=30)
+        except LoiRPC as e:
+            self.ghi_nk("app", {"khong_doi_che_do": str(e)})
+            return False
+        self.che_do = che_do
+        self.nghe.kn_che_do(self, che_do)
+        return True
+
+    def _gui_that(self, text: str):
+        threading.Thread(target=self._chay_luot, args=(text,), daemon=True).start()
+
+    def _chay_luot(self, text: str):
+        self._chu = []
+        if not self._da_dan:  # agy không có cờ lời dặn: gửi kèm đầu lượt đầu tiên của phiên
+            text = f"{self.loi_dan}\n\n---\n\n{text}"
+        try:
+            kq = self._goi("session/prompt", {"sessionId": self.ma_phien,
+                                              "prompt": [{"type": "text", "text": text}]}) or {}
+        except LoiRPC as e:
+            self._xong("", loi=str(e))
+            return
+        self._da_dan = True
+        u = kq.get("usage") or {}
+        usage = {"moi": u.get("inputTokens") or 0, "dem_doc": u.get("cachedReadTokens") or 0,
+                 "dem_tao": 0, "ra": u.get("outputTokens") or 0, "co_dem": False,
+                 "ngu_canh": None}  # agy báo tổng của cả lượt, không biết độ dài ngữ cảnh
+        van_ban = "".join(self._chu).strip()
+        ly_do = kq.get("stopReason", "end_turn")
+        if ly_do == "refusal" and not van_ban:
+            van_ban = "(agy từ chối yêu cầu này)"
+        self._xong(van_ban, usage=usage)
+
+    def _huy_luot(self):
+        if self.ma_phien and self._proc and self._proc.poll() is None:
+            try:
+                self._ghi({"method": "session/cancel", "params": {"sessionId": self.ma_phien}})
+            except LoiRPC:
+                pass
+
+
+def tao_ket_noi(khoa: str, ai: str, *a, **kw) -> KetNoi:
+    return (KetNoiClaude if ai == "claude" else KetNoiAgy)(khoa, ai, *a, **kw)

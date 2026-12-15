@@ -1,0 +1,7 @@
+﻿72284E8E9079C87817145DF1110F74E8A2AA040B2FC384922E18DFCB46FC1FD7  preact-htm.module.js  https://cdn.jsdelivr.net/npm/htm@3.1.1/preact/standalone.module.js
+CD1EF6E9D7DB28AD5CDB88A65CCBE693870E60D340B791F349D248342B4FE4C3  BeVietnamPro-Regular.ttf  https://github.com/google/fonts/raw/main/ofl/bevietnampro/BeVietnamPro-Regular.ttf
+B60832BFA0FCD015158112C64D7E3FDAD3B0C6287D1823F85A3103636E845268  BeVietnamPro-Medium.ttf  https://github.com/google/fonts/raw/main/ofl/bevietnampro/BeVietnamPro-Medium.ttf
+BD8E27EB02720B9D91E59E4F10A90878643219F25CE6A8D9A4F06A8A88D3BB71  BeVietnamPro-SemiBold.ttf  https://github.com/google/fonts/raw/main/ofl/bevietnampro/BeVietnamPro-SemiBold.ttf
+7F738FE5C43C8872807B20E2D30D42163618DE8A4DAF7F48A939ADAC32C16847  BeVietnamPro-Bold.ttf  https://github.com/google/fonts/raw/main/ofl/bevietnampro/BeVietnamPro-Bold.ttf
+44DBFA01553D227BEC76BA6446C5618870A76A4A3297F41630DDE859D0650D02  BeVietnamPro-ExtraBold.ttf  https://github.com/google/fonts/raw/main/ofl/bevietnampro/BeVietnamPro-ExtraBold.ttf
+6B7F8F73609A25EA78C891E34CF37B06F8A676B7EA986E941E43B009110F2A85  OFL-BeVietnamPro.txt  https://github.com/google/fonts/raw/main/ofl/bevietnampro/OFL.txt

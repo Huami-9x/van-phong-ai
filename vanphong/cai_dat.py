@@ -1,0 +1,112 @@
+"""Cài đặt của app: du-lieu/cai-dat.json cạnh chay.py."""
+
+import copy
+import threading
+from pathlib import Path
+
+from .tien_ich import doc_json, ghi_json
+
+GOC_APP = Path(__file__).resolve().parent.parent
+THU_MUC_DU_LIEU = GOC_APP / "du-lieu"
+
+CHU_DE = {
+    # id: (tên hiển thị, loại)
+    "van_phong_sang": ("Văn phòng sáng", "sang"),
+    "giay": ("Giấy", "sang"),
+    "trang": ("Trắng", "sang"),
+    "xanh_sang": ("Xanh sáng", "sang"),
+    "sepia": ("Sepia", "sang"),
+    "van_phong_toi": ("Văn phòng tối", "toi"),
+    "than_chi": ("Than chì", "toi"),
+    "tim_dem": ("Tím đêm", "toi"),
+    "xanh_dem": ("Xanh đêm", "toi"),
+    "reu_rung": ("Rêu rừng", "toi"),
+}
+CHE_DO = ("sang", "toi", "he_thong")
+
+MAC_DINH = {
+    "du_an_dang_mo": "",
+    "du_an_gan_day": [],
+    "giao_dien": {"che_do": "he_thong", "chu_de_sang": "van_phong_sang", "chu_de_toi": "van_phong_toi",
+                  "thu_gon_thanh_ben": False},
+    # Số lượt gọi tối đa mỗi AI trong 60 phút; AI không có tên ở đây thì không giới hạn
+    "gioi_han_moi_gio": {"antigravity": 20},
+    # Số tin nội bộ liên tiếp giữa các AI trước khi tạm dừng chờ người dùng
+    "toi_da_luot_noi_bo": 8,
+    "canh_treo": {"im_phut": 5, "toi_da_phut": 60},
+    "giu_nhat_ky_ngay": 30,
+    # Ngưỡng token: vượt thì mở phiên mới kèm bản bàn giao (mỗi người đặt riêng được)
+    "nguong_token": 80000,
+    # Số lần app tự đánh thức AI (nhắc làm tiếp) tối đa mỗi ngày
+    "tu_danh_thuc_moi_ngay": 40,
+    # Tài khoản Claude: [{"ten": "..."}]; thư mục CLAUDE_CONFIG_DIR do app tạo trong du-lieu
+    "tai_khoan_claude": [],
+    # Chỉ định đường dẫn CLI riêng (để trống: tự tìm). Ví dụ {"claude": ["C:/.../claude.exe"]}
+    "lenh_ai": {},
+}
+
+
+def _tron(goc: dict, them: dict) -> dict:
+    kq = copy.deepcopy(goc)
+    for k, v in (them or {}).items():
+        if isinstance(v, dict) and isinstance(kq.get(k), dict):
+            kq[k] = _tron(kq[k], v)
+        else:
+            kq[k] = v
+    return kq
+
+
+class CaiDat:
+    def __init__(self, duong: Path | None = None):
+        self.duong = Path(duong or THU_MUC_DU_LIEU / "cai-dat.json")
+        self._khoa = threading.RLock()
+        self.du_lieu = _tron(MAC_DINH, doc_json(self.duong, {}) or {})
+
+    def __getitem__(self, k):
+        return self.du_lieu[k]
+
+    def get(self, k, mac_dinh=None):
+        return self.du_lieu.get(k, mac_dinh)
+
+    def ghi(self):
+        with self._khoa:
+            ghi_json(self.duong, self.du_lieu)
+
+    def dat(self, k, v):
+        with self._khoa:
+            self.du_lieu[k] = v
+            self.ghi()
+
+    def cap_nhat_giao_dien(self, thay: dict) -> dict:
+        """Chỉ nhận giá trị hợp lệ; trả về giao diện sau khi đổi."""
+        gd = dict(self.du_lieu["giao_dien"])
+        if thay.get("che_do") in CHE_DO:
+            gd["che_do"] = thay["che_do"]
+        for k, loai in (("chu_de_sang", "sang"), ("chu_de_toi", "toi")):
+            if CHU_DE.get(thay.get(k), ("", ""))[1] == loai:
+                gd[k] = thay[k]
+        if isinstance(thay.get("thu_gon_thanh_ben"), bool):
+            gd["thu_gon_thanh_ben"] = thay["thu_gon_thanh_ben"]
+        self.dat("giao_dien", gd)
+        return gd
+
+    def cap_nhat_chung(self, thay: dict):
+        with self._khoa:
+            if isinstance(thay.get("gioi_han_moi_gio"), dict):
+                self.du_lieu["gioi_han_moi_gio"] = {
+                    k: max(0, int(v)) for k, v in thay["gioi_han_moi_gio"].items() if str(v).lstrip("-").isdigit()}
+            if thay.get("toi_da_luot_noi_bo") is not None:
+                self.du_lieu["toi_da_luot_noi_bo"] = min(50, max(2, int(thay["toi_da_luot_noi_bo"])))
+            if isinstance(thay.get("canh_treo"), dict):
+                ct = dict(self.du_lieu["canh_treo"])
+                for k, tran in (("im_phut", 120), ("toi_da_phut", 600)):
+                    if thay["canh_treo"].get(k) is not None:
+                        ct[k] = min(tran, max(1, int(thay["canh_treo"][k])))
+                self.du_lieu["canh_treo"] = ct
+            if thay.get("nguong_token") is not None:
+                self.du_lieu["nguong_token"] = min(1_000_000, max(10_000, int(thay["nguong_token"])))
+            if thay.get("tu_danh_thuc_moi_ngay") is not None:
+                self.du_lieu["tu_danh_thuc_moi_ngay"] = min(500, max(0, int(thay["tu_danh_thuc_moi_ngay"])))
+            if thay.get("giu_nhat_ky_ngay") is not None:
+                self.du_lieu["giu_nhat_ky_ngay"] = min(3650, max(0, int(thay["giu_nhat_ky_ngay"])))
+            self.ghi()
