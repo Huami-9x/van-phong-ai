@@ -5,6 +5,7 @@ hoặc chạy:  .venv\\Scripts\\pythonw.exe chay.py
 Thêm --trinh-duyet để mở bằng trình duyệt thay vì cửa sổ riêng (dùng khi cửa sổ riêng lỗi).
 """
 
+import ctypes
 import os
 import secrets
 import shutil
@@ -97,7 +98,9 @@ def main():
 
                 cua_so = webview.create_window(TIEU_DE, f"{url}?t={token}", width=1440, height=900,
                                                min_size=(960, 640), js_api=Api())
-                webview.start()
+                # tên riêng để thanh tác vụ hiện logo của app thay vì biểu tượng Python
+                ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("VanPhongAI")
+                webview.start(icon=str(GOC / "giao_dien" / "logo.ico"))
                 loi.tat_app()
                 may.shutdown()
                 return

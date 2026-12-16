@@ -9,6 +9,7 @@
 import json
 import mimetypes
 import queue
+import re
 import secrets
 import threading
 import time
@@ -20,6 +21,7 @@ from urllib.parse import parse_qs, urlparse
 THU_MUC_GIAO_DIEN = Path(__file__).resolve().parent.parent / "giao_dien"
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("font/ttf", ".ttf")
+mimetypes.add_type("image/svg+xml", ".svg")
 
 
 class MayChu(ThreadingHTTPServer):
@@ -30,6 +32,7 @@ class MayChu(ThreadingHTTPServer):
 def tao_may_chu(loi, token: str, cong: int = 0) -> MayChu:
     ma_mot_lan: dict[str, float] = {}
     khoa_ma = threading.Lock()
+    COOKIE = f"vanphong={token}; HttpOnly; SameSite=Strict; Path=/"
 
     def tao_ma_mot_lan(song: float = 120) -> str:
         ma = secrets.token_urlsafe(18)
@@ -49,6 +52,8 @@ def tao_may_chu(loi, token: str, cong: int = 0) -> MayChu:
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            if self.close_connection:
+                self.send_header("Connection", "close")
             for k, v in (them or {}).items():
                 self.send_header(k, v)
             self.end_headers()
@@ -88,6 +93,8 @@ def tao_may_chu(loi, token: str, cong: int = 0) -> MayChu:
                 return self._gui(204, b"", "image/x-icon")
             if u.path.startswith("/tinh/"):
                 return self._tinh(u.path[len("/tinh/"):])
+            if u.path.startswith("/anh/") and self._dung_cookie():
+                return self._anh(u.path[len("/anh/"):])
             if not self._dung_token(qs):
                 return self._json({"loi": "Sai mã truy cập"}, 403)
             if u.path == "/api/su-kien":
@@ -99,12 +106,11 @@ def tao_may_chu(loi, token: str, cong: int = 0) -> MayChu:
                 het = ma_mot_lan.pop(ma, 0)
             if het < time.monotonic():
                 return self._json({"loi": "Mã mở app đã dùng rồi hoặc hết hạn. Hãy mở lại app bằng biểu tượng."}, 403)
-            self._gui(303, b"", "text/plain", {"Location": "/",
-                                                "Set-Cookie": f"vanphong={token}; HttpOnly; SameSite=Strict; Path=/"})
+            self._gui(303, b"", "text/plain", {"Location": "/", "Set-Cookie": COOKIE})
 
         def _trang_chu(self):
             html = (THU_MUC_GIAO_DIEN / "index.html").read_text("utf-8").replace("__MA_GIAO_DIEN__", token)
-            self._gui(200, html.encode("utf-8"), "text/html; charset=utf-8")
+            self._gui(200, html.encode("utf-8"), "text/html; charset=utf-8", {"Set-Cookie": COOKIE})  # thẻ img không gửi được X-Token
 
         def _tinh(self, ten: str):
             f = (THU_MUC_GIAO_DIEN / ten).resolve()
@@ -114,6 +120,12 @@ def tao_may_chu(loi, token: str, cong: int = 0) -> MayChu:
             if kieu.startswith("text/"):
                 kieu += "; charset=utf-8"
             self._gui(200, f.read_bytes(), kieu)
+
+        def _anh(self, ten: str):
+            f = loi.thu_muc_anh() / ten if loi.du_an and re.fullmatch(r"[0-9a-f]{16}\.(?:png|jpg)", ten) else None
+            if not f or not f.is_file():
+                return self._json({"loi": "Không có"}, 404)
+            self._gui(200, f.read_bytes(), "image/png" if ten.endswith("png") else "image/jpeg")
 
         def _su_kien(self):
             self.send_response(200)
@@ -141,6 +153,14 @@ def tao_may_chu(loi, token: str, cong: int = 0) -> MayChu:
         # ---------- POST: một cửa cho mọi lệnh ----------
         def do_POST(self):
             duong = urlparse(self.path).path
+            # đọc hết phần thân trước khi trả lời: phần còn sót sẽ bị hiểu nhầm là yêu cầu kế tiếp trên cùng kết nối
+            dai = self.headers.get("Content-Length") or "0"
+            toi_da = 45_000_000 if duong == "/api/lenh" and self._dung_token() else 2_000_000  # tin có thể kèm ảnh
+            if not dai.isdecimal() or int(dai) > toi_da:
+                self.close_connection = True
+                return self._json({"loi": "Dữ liệu quá lớn"}, 413) if dai.isdecimal() else \
+                    self._json({"loi": "Dữ liệu gửi lên không hợp lệ."}, 400)
+            than = self.rfile.read(int(dai))
             if not self._dung_may():
                 return self._json({"loi": "Sai địa chỉ máy chủ"}, 403)
             noi_bo = duong.startswith("/api/noi-bo/")
@@ -152,11 +172,8 @@ def tao_may_chu(loi, token: str, cong: int = 0) -> MayChu:
                 return self._json({"loi": "Sai mã truy cập"}, 403)
             if duong not in ("/api/lenh", "/api/noi-bo/mcp", "/api/noi-bo/xin-quyen"):
                 return self._json({"loi": "Không có"}, 404)
-            n = int(self.headers.get("Content-Length") or 0)
-            if n > 2_000_000:
-                return self._json({"loi": "Dữ liệu quá lớn"}, 413)
             try:
-                d = json.loads(self.rfile.read(n).decode("utf-8") or "{}") if n else {}
+                d = json.loads(than.decode("utf-8") or "{}")
             except ValueError:
                 return self._json({"ok": False, "loi": "Dữ liệu gửi lên không hợp lệ."}, 400)
             if not isinstance(d, dict):

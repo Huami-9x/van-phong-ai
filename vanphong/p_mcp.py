@@ -2,10 +2,10 @@
 
 import time
 
-from . import kien_thuc
+from . import kien_thuc, tai_lieu
 from .du_an import LoiDuAn
 
-CHI_TRUONG_NHOM = {"giao_viec", "tra_loi_nhan_vien", "tra_lai_viec", "de_xuat_gop", "hoi_nguoi_dung", "xem_bang_viec",
+CHI_TRUONG_NHOM = {"giao_viec", "tra_loi_nhan_vien", "tra_lai_viec", "de_xuat_gop", "hoi_nguoi_dung", "trinh_ke_hoach", "xem_bang_viec",
                    "ghi_bai_hoc", "phan_vai", "de_xuat_ky_nang", "ghi_bai_thu"}
 CHI_NHAN_VIEN = {"nhan_viec", "bao_cao_xong", "hoi_truong_nhom"}
 
@@ -25,7 +25,8 @@ class PhanMCP:
             return {"text": "Kết nối không hợp lệ hoặc đã đóng.", "loi": True}
         self.dem_mcp = getattr(self, "dem_mcp", {})
         self.dem_mcp[kn.ma_tv] = self.dem_mcp.get(kn.ma_tv, 0) + 1  # để biết AI có gọi qua MCP thật không
-        return self.goi_cong_cu(kn, cong_cu, ts or {})
+        kq = self.trong_the_he(kn.nghe.the_he, self.goi_cong_cu, kn, cong_cu, ts or {})
+        return kq if isinstance(kq, dict) else {"text": kq[1], "loi": True}
 
     def goi_cong_cu(self, kn, ten: str, ts: dict) -> dict:
         if not self.db:
@@ -49,14 +50,50 @@ class PhanMCP:
             return {"text": f"Tham số không hợp lệ: {e}", "loi": True}
 
     # ---------- trưởng nhóm ----------
+    def ke_hoach_da_duyet(self) -> bool:
+        return self.db.lay_cd("ke_hoach_duyet") is not None
+
+    def duyet_ke_hoach(self):
+        """Nhớ mã việc lớn nhất lúc duyệt: việc có mã lớn hơn là việc của kế hoạch này."""
+        self.db.dat_cd("ke_hoach_duyet", self.db.mot("SELECT COALESCE(MAX(ma), 0) AS m FROM viec")["m"])
+        self.phat_phan("viec")
+
+    def het_ke_hoach(self):
+        """Người dùng nhắn yêu cầu mới khi mọi việc của kế hoạch cũ đã đóng: phải trình kế hoạch mới."""
+        if self.ke_hoach_da_duyet() and self.db.mot("SELECT 1 AS c FROM viec WHERE ma>?", (self.db.lay_cd("ke_hoach_duyet"),)) and \
+                not self.db.mot("SELECT 1 AS c FROM viec WHERE trang_thai NOT IN ('xong','huy')"):
+            self.db.dat_cd("ke_hoach_duyet", None)
+
+    def cc_trinh_ke_hoach(self, kn, t, ts):
+        co, buoc = str(ts.get("ban_se_co") or "").strip(), ts.get("cac_buoc")
+        if not co or not buoc:
+            raise LoiDuAn("Kế hoạch cần ban_se_co và cac_buoc.")
+
+        def muc(ten, ds):  # không dùng _ds: câu chữ có dấu phẩy
+            ds = [str(x) for x in (ds if isinstance(ds, list) else [ds]) if str(x or "").strip()]
+            return f"\n\n{ten}\n" + "\n".join(f"- {x}" for x in ds) if ds else ""
+        self.xoa_the_loai("duyet_ke_hoach", nguoi=t["ma"])  # bản mới thay bản cũ
+        self.db.dat_cd("ke_hoach_duyet", None)
+        self.db.dat_cd("ke_hoach_buoc", len(buoc) if isinstance(buoc, list) else 1)
+        tieu_de = str(ts.get("tieu_de") or "").strip().removeprefix("Kế hoạch:").strip()[:200]
+        chu = (f"Bạn sẽ có\n{co}" + muc("Các bước", buoc) + muc("Không làm", ts.get("khong_lam"))
+               + muc("Trưởng nhóm tự quyết", ts.get("tu_quyet")) + muc("Rủi ro", ts.get("rui_ro")))[:20000]
+        self.them_tin("tin", t["ma"], f"Kế hoạch: {tieu_de}\n\n{chu}", den="nguoi_dung")
+        self.them_the("duyet_ke_hoach", {"nguoi": t["ma"], "ngan": f"Kế hoạch: {tieu_de}", "chi_tiet": chu})
+        return "Đã gửi kế hoạch cho người dùng duyệt. Kết thúc lượt; kết quả sẽ đến ở lượt sau."
+
     def cc_giao_viec(self, kn, t, ts):
+        if not self.ke_hoach_da_duyet():
+            raise LoiDuAn("Người dùng chưa duyệt kế hoạch. Còn chỗ chưa rõ thì hoi_nguoi_dung; rõ rồi thì trinh_ke_hoach, "
+                          "kết thúc lượt và chờ người dùng bấm Duyệt kế hoạch.")
         ma = self.tao_viec(str(ts.get("nguoi", "")).strip(), str(ts.get("tieu_de", "")), str(ts.get("muc_tieu", "")),
                            _ds(ts.get("tieu_chi_xong")), _ds(ts.get("pham_vi")), int(ts.get("giai_doan") or 1),
                            [int(x) for x in ts.get("bi_chan_boi") or [] if str(x).strip().lstrip("#").isdigit()],
-                           str(ts.get("linh_vuc") or ""))
+                           str(ts.get("linh_vuc") or ""), ky_nang=_ds(ts.get("ky_nang")))
         v = self.viec(ma)
         nv = self.tv(v["nguoi"])
         self.them_tin("giao_viec", t["ma"], f"{v['tieu_de']}\n{v['muc_tieu']}\nPhạm vi: {', '.join(v['pham_vi'])}"
+                      + (f"\nKỹ năng: {', '.join(v['ky_nang'])}" if v["ky_nang"] else "")
                       + (f"\nGiai đoạn {v['giai_doan']}" if v["giai_doan"] > 1 else ""), den=v["nguoi"], ma_viec=ma)
         self.phan_viec()
         mo = self._ly_do_chua_mo(v, self.db.nhieu("SELECT * FROM viec"))
@@ -100,7 +137,7 @@ class PhanMCP:
             nhan = [cau["lua_chon"][j]["nhan"] for j in tl.get("chon") or [] if 0 <= j < len(cau["lua_chon"])]
             if (tl.get("khac") or "").strip():
                 nhan.append("Khác: " + tl["khac"].strip())
-            dong.append(f"{cau['hoi']} → {', '.join(nhan) or '(bỏ qua)'}")
+            dong.append(f"{cau['hoi']} → {', '.join(nhan) or '(bỏ qua, trưởng nhóm tự chọn)'}")
         chu = "\n".join(dong)
         nguoi = the.get("nguoi", "truong_nhom")
         self.them_tin("tra_loi", "nguoi_dung", chu, den=nguoi)
@@ -138,6 +175,12 @@ class PhanMCP:
         self.he_thong(chu)
         self.them_nhac("tn", chu)
         return True
+
+    def cc_doc_tai_lieu(self, kn, t, ts):
+        nguon = str(ts.get("nguon") or "").strip()
+        if not self.duoc_mo(kn, nguon):
+            return "Không mở được: chỉ mở tài liệu tham khảo người dùng đã ghi. Cần trang khác thì nhờ người dùng thêm trong Cài đặt dự án."
+        return tai_lieu.mo(nguon, int(ts.get("tu") or 0))
 
     def cc_de_xuat_ky_nang(self, kn, t, ts):
         self.them_the("ky_nang", {"nguoi": t["ma"], "ten": str(ts.get("ten", ""))[:60], "mo_ta": str(ts.get("mo_ta", ""))[:300],

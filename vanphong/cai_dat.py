@@ -22,13 +22,16 @@ CHU_DE = {
     "xanh_dem": ("Xanh đêm", "toi"),
     "reu_rung": ("Rêu rừng", "toi"),
 }
+SAP_XEP_DU_AN = ("co_dinh", "moi_nhat", "a_z")
 CHE_DO = ("sang", "toi", "he_thong")
 
 MAC_DINH = {
     "du_an_dang_mo": "",
-    "du_an_gan_day": [],
+    "du_an_gan_day": [],  # thứ tự cố định, dự án mới thêm đứng đầu
+    "du_an_ghim": [],
+    "du_an_luc": {},  # đường dẫn -> lần cuối người dùng nhắn tin trong dự án
     "giao_dien": {"che_do": "he_thong", "chu_de_sang": "van_phong_sang", "chu_de_toi": "van_phong_toi",
-                  "thu_gon_thanh_ben": False},
+                  "thu_gon_thanh_ben": False, "sap_xep_du_an": "co_dinh"},
     # Số lượt gọi tối đa mỗi AI trong 60 phút; AI không có tên ở đây thì không giới hạn
     "gioi_han_moi_gio": {"antigravity": 20},
     # Số tin nội bộ liên tiếp giữa các AI trước khi tạm dừng chờ người dùng
@@ -87,6 +90,8 @@ class CaiDat:
                 gd[k] = thay[k]
         if isinstance(thay.get("thu_gon_thanh_ben"), bool):
             gd["thu_gon_thanh_ben"] = thay["thu_gon_thanh_ben"]
+        if thay.get("sap_xep_du_an") in SAP_XEP_DU_AN:
+            gd["sap_xep_du_an"] = thay["sap_xep_du_an"]
         self.dat("giao_dien", gd)
         return gd
 

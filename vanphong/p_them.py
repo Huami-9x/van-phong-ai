@@ -12,7 +12,7 @@ from . import cong_kiem, git_viec, kien_thuc, loi_dan, tai_khoan
 from .cai_dat import THU_MUC_DU_LIEU as DL_APP
 from .du_an import TEN_GIT, THU_MUC_DU_LIEU, LoiDuAn, git
 from .ket_noi import tao_ket_noi
-from .p_ket_noi import FILE_MCP, _python_cho_mcp, trong
+from .p_ket_noi import FILE_MCP, NgheDuAn, _python_cho_mcp, trong
 from .tim_lenh import lenh_cho_ai
 
 DE_XUAT = re.compile(r"<<<DE_XUAT\s*(\{.*?\})\s*DE_XUAT>>>", re.S)
@@ -22,16 +22,16 @@ THOI_HAN_MOT_LUOT = 900
 class PhanThem:
     # ---------- một lượt riêng (rà soát độc lập, người cải tiến, bài thử) ----------
     def _mot_luot(self, ai: str, cwd: str, loi_dan_chu: str, tin: str, cong_cu: str, chinh_sach,
-                  thoi_han: float = THOI_HAN_MOT_LUOT) -> dict:
+                  thoi_han: float = THOI_HAN_MOT_LUOT, mo_hinh: str = "", muc_nghi: str = "") -> dict:
         ma_rieng = secrets.token_urlsafe(18)
         mcp = {"command": _python_cho_mcp(), "args": [str(FILE_MCP)],
                "env": {"VP_URL": self.url_app, "VP_MA": ma_rieng, "VP_VAI": "ra_soat", "PYTHONIOENCODING": "utf-8"}}
         dl = Path(self.du_an["duong_dan"]) / THU_MUC_DU_LIEU
         tk = self.db.lay_cd("tai_khoan_claude", "") if ai == "claude" else ""
-        kn = tao_ket_noi(f"tam-{ma_rieng[:6]}", ai, lenh_cho_ai(ai, self.cd["lenh_ai"]), cwd, loi_dan_chu, self,
+        kn = tao_ket_noi(f"tam-{ma_rieng[:6]}", ai, lenh_cho_ai(ai, self.cd["lenh_ai"]), cwd, loi_dan_chu, NgheDuAn(self),
                          thu_muc_nk=dl / "luot", la_truong_nhom=(cong_cu == "chi_doc" and ai != "claude"),
                          mcp=mcp if ai == "claude" else None,
-                         env_them=tai_khoan.env_ai(DL_APP, ai, tk), thu_muc_tam=dl / "tam")
+                         env_them=tai_khoan.env_ai(DL_APP, ai, tk), mo_hinh=mo_hinh, muc_nghi=muc_nghi, thu_muc_tam=dl / "tam")
         kn.loai, kn.ma_tv, kn.ma_viec, kn.ma_rieng, kn.chinh_sach = "mot_luot", "", 0, ma_rieng, chinh_sach
         kn.cong_cu_rieng = "Read,Grep,Glob" if cong_cu == "chi_doc" else "Read,Grep,Glob,Edit,Write"
         kn.ket_qua, kn.xong_su_kien = None, threading.Event()
@@ -52,10 +52,19 @@ class PhanThem:
 
     @staticmethod
     def _chinh_sach_chi_doc(cwd: str):
+        return PhanThem._chinh_sach(cwd, ("Read", "Grep", "Glob"), "Lượt này chỉ được đọc trong thư mục của việc.")
+
+    @staticmethod
+    def _chinh_sach_bai_thu(cwd: str):
+        return PhanThem._chinh_sach(cwd, ("Read", "Grep", "Glob", "Edit", "Write", "MultiEdit"),
+                                    "Trong bài thử chỉ làm trong thư mục này và không chạy lệnh; app tự chạy lệnh kiểm.")
+
+    @staticmethod
+    def _chinh_sach(cwd: str, cong_cu: tuple, ly_do: str):
         def cs(yc):
-            if yc["loai"] == "claude" and yc.get("ten") in ("Read", "Grep", "Glob"):
-                return "cho_phep", ""
-            return "tu_choi", "Lượt này chỉ được đọc."
+            dv = yc.get("dau_vao") or {}
+            p = os.path.join(cwd, str(dv.get("file_path") or dv.get("path") or ""))
+            return ("cho_phep", "") if yc["loai"] == "claude" and yc.get("ten") in cong_cu and trong(p, cwd) else ("tu_choi", ly_do)
         return cs
 
     # ---------- rà soát độc lập (mục 11) ----------
@@ -64,15 +73,13 @@ class PhanThem:
         if not v or v["trang_thai"] != "cho_duyet":
             raise LoiDuAn("Việc này không còn chờ duyệt.")
         nguoi_lam = self.tv(v["nguoi"])
-        ai = "antigravity" if nguoi_lam and nguoi_lam["ai"] == "claude" else "claude"
-        try:
-            lenh_cho_ai(ai, self.cd["lenh_ai"])
-        except FileNotFoundError:
-            raise LoiDuAn(f"Rà độc lập cần AI khác hãng với người làm ({self.ten_ai(ai)}), máy chưa cài.")
+        ai = next((a for a in ("claude", "antigravity", "codex") if a != (nguoi_lam or {}).get("ai") and self._ai_dung_duoc(a)), "")
+        if not ai:
+            raise LoiDuAn("Rà độc lập cần một AI khác hãng với người làm. Chưa có AI nào như vậy còn lượt trong dự án này.")
         for x in self.ds_the():
             if x["loai"] == "gop" and x.get("viec") == ma:
                 self.sua_the(x["id"], {"ra_soat": "dang"})
-        threading.Thread(target=self._ra_soat, args=(v, ai), daemon=True).start()
+        self._nen(self._ra_soat, v, ai)
 
     def sua_the(self, id_: int, them: dict):
         the = self.lay_the(id_)
@@ -216,7 +223,7 @@ class PhanThem:
             return {"can_xac_nhan": True, "chu": f"Lần này sẽ tốn khoảng {so_luot} lượt AI (1 lượt đề xuất + {len(bai)} bài thử × 2 cấu hình)."
                     + (" Nên có 5–15 bài thử để kết quả đáng tin." if len(bai) < 5 else "")}
         self._dang_nang_cap = True
-        threading.Thread(target=self._nang_cap, args=(bai,), daemon=True).start()
+        self._nen(self._nang_cap, bai)
         return {"chu": "Đã bắt đầu. Kết quả sẽ hiện thành thẻ khi xong."}
 
     def _nang_cap(self, bai: list):
@@ -297,14 +304,7 @@ class PhanThem:
                    f"Mục tiêu: {b['muc_tieu']}\nPhạm vi tệp được sửa:\n"
                    + ("\n".join(f"- {x}" for x in b.get("pham_vi") or []) or "- không giới hạn"))
 
-            def cs(yc):
-                if yc["loai"] == "claude" and yc.get("ten") in ("Read", "Grep", "Glob", "Edit", "Write", "MultiEdit"):
-                    dv = yc.get("dau_vao") or {}
-                    duong = str(dv.get("file_path") or dv.get("path") or tm)
-                    p = duong if os.path.isabs(duong) else os.path.join(tm, duong)
-                    return ("cho_phep", "") if trong(p, tm) else ("tu_choi", "Chỉ làm trong thư mục bài thử.")
-                return "tu_choi", "Trong bài thử không chạy lệnh; app tự chạy lệnh kiểm."
-            kq = self._mot_luot(nv["ai"], tm, ld, tin, "sua", cs)
+            kq = self._mot_luot(nv["ai"], tm, ld, tin, "sua", self._chinh_sach_bai_thu(tm))
             u = kq.get("usage") or {}
             tok = sum(u.get(k) or 0 for k in ("moi", "dem_doc", "dem_tao", "ra"))
             git(tm, "add", "-A")

@@ -3,7 +3,7 @@ import { html, render, useEffect, useRef, useState } from "../thu-vien/preact-ht
 import { goi, nghe_su_kien } from "./api.js";
 import { ap_dung } from "./chu-de.js";
 import { BangViec } from "./bang-viec.js";
-import { HopCaiDat, HopCaiDatDuAn, HopDiff, HopDuAnMoi, HopMoThuMuc, HopNhatKy, HopThanhVien, HopXacNhan } from "./hop.js";
+import { Hop, HopCaiDat, HopCaiDatDuAn, HopDiff, HopDuAnMoi, HopHanMuc, HopKyNangViec, HopMoThuMuc, HopNhatKy, HopQuayLai, HopThanhVien, HopXacNhan } from "./hop.js";
 import { KhuPopup } from "./popup.js";
 import { ThanhBen } from "./thanh-ben.js";
 import { KhuQuyen } from "./the.js";
@@ -42,21 +42,27 @@ function App() {
   const xac_nhan = (chu) => new Promise((tra) => dat_hoi_xn({ chu, tra }));
 
   useEffect(() => {
+    const xem = (e) => dat_hop({ loai: "anh", src: e.detail });
+    window.addEventListener("xem-anh", xem);
+    return () => window.removeEventListener("xem-anh", xem);
+  }, []);
+  useEffect(() => {
     tai();
     return nghe_su_kien((ev) => {
-      if (ev.loai === "tai_lai") { dat_popup([]); tai(); return; }
+      if (ev.loai === "tai_lai") { dat_popup([]); dat_tn([]); tai(); return; }
       dat_tt((t) => {
         if (!t) return t;
         switch (ev.loai) {
           case "tin": {
             const m = ev.tin;
+            if (t.tin.length && t.tin[t.tin.length - 1].id >= m.id) return t;  // đã có từ lần tải lại
             const tu_ai = !["nguoi_dung", "he_thong"].includes(m.nguoi) && ["tin", "hoi"].includes(m.loai) && ["", "nguoi_dung"].includes(m.den || "");
             if (tu_ai && !ref_popup.current.includes(m.nguoi)) bao(`${ten_nguoi(t, m.nguoi)}: ${m.noi_dung.slice(0, 140)}`, m.nguoi);
-            return { ...t, tin: [...t.tin, m].slice(-800) };
+            return { ...t, tin: [...t.tin, m].slice(-3000) };
           }
           case "phan": return { ...t, ...ev.du_lieu };
           case "hoat_dong": {
-            const ds = [...(t.hoat_dong[ev.ma_tv] || []), ev.dong].slice(-40);
+            const ds = [...(t.hoat_dong[ev.ma_tv] || []), ev.dong].slice(-80);
             return { ...t, hoat_dong: { ...t.hoat_dong, [ev.ma_tv]: ds } };
           }
           case "gan_day": return { ...t, gan_day: ev.gan_day };
@@ -65,12 +71,24 @@ function App() {
           default: return t;
         }
       });
-    }, () => {});
+    }, tai);
   }, []);
 
+  const co_du_an = !!(tt && tt.du_an);
+  useEffect(() => {  // số hạn mức còn đổi vì dùng AI ở ngoài app: cửa sổ đang hiện thì mỗi phút hỏi lại
+    if (!co_du_an) return;
+    const hoi = () => document.visibilityState === "visible" && goi("lam_moi_han_muc");
+    hoi();
+    const h = setInterval(hoi, 60000);
+    document.addEventListener("visibilitychange", hoi);
+    return () => { clearInterval(h); document.removeEventListener("visibilitychange", hoi); };
+  }, [co_du_an]);
+
   const bat_tat = (id) => {
-    if (popup.includes(id)) { dat_popup(popup.filter((x) => x !== id)); return; }
-    dat_popup([...popup, id].slice(-TOI_DA_POPUP));
+    if (popup.includes(id) && !thu_nho.includes(id)) { dat_popup(popup.filter((x) => x !== id)); return; }
+    const mo = popup.filter((x) => x !== id && !thu_nho.includes(x));  // chỉ giới hạn cửa sổ đang mở, không tính biểu tượng
+    const bo = mo.length >= TOI_DA_POPUP ? mo[0] : null;
+    dat_popup([...popup.filter((x) => x !== id && x !== bo), id]);
     dat_tn(thu_nho.filter((x) => x !== id));
     lenh("da_doc", { nguoi: id }, true);
   };
@@ -98,11 +116,11 @@ function App() {
   else if (trang === "ky_nang") noi_dung = html`<${TrangKyNang} ...${p} />`;
   else if (trang === "bo_nho") noi_dung = html`<${TrangBoNho} ...${p} />`;
   else if (trang === "tai_khoan") noi_dung = html`<${TrangTaiKhoan} ...${p} />`;
-  else noi_dung = html`<${VanPhong} ...${p} popup=${popup} bat_tat=${bat_tat} />`;
+  else noi_dung = html`<${VanPhong} ...${p} chon_trang=${dat_trang} popup=${popup} bat_tat=${bat_tat}
+    them_tin_cu=${(ds) => dat_tt((t) => ({ ...t, tin: [...ds, ...t.tin] }))} />`;
 
   const co_doi = tt.du_an && tt.doi.length > 0;
-  const co_popup = co_doi && popup.some((id) => !thu_nho.includes(id));
-  return html`<div class=${"khung" + (co_popup ? " co-popup" : "")}>
+  return html`<div class="khung">
     <${ThanhBen} tt=${tt} trang=${trang} chon_trang=${dat_trang} mo_hop=${mo_hop} lenh=${lenh} />
     ${noi_dung}
     ${co_doi && html`<${KhuQuyen} the=${tt.the} lenh=${lenh} />`}
@@ -113,11 +131,15 @@ function App() {
     </div>
     ${hop && hop.loai === "cai_dat" && html`<${HopCaiDat} ...${p} dong=${dong_hop} />`}
     ${hop && hop.loai === "mo_thu_muc" && html`<${HopMoThuMuc} lenh=${lenh} dong=${dong_hop} />`}
-    ${hop && hop.loai === "du_an_moi" && html`<${HopDuAnMoi} lenh=${lenh} dong=${dong_hop} />`}
+    ${hop && hop.loai === "du_an_moi" && html`<${HopDuAnMoi} tt=${tt} lenh=${lenh} dong=${dong_hop} />`}
     ${hop && hop.loai === "cai_dat_du_an" && html`<${HopCaiDatDuAn} ...${p} dong=${dong_hop} />`}
     ${hop && hop.loai === "thanh_vien" && html`<${HopThanhVien} ...${p} ma=${hop.ma} dong=${dong_hop} />`}
+    ${hop && hop.loai === "han_muc" && html`<${HopHanMuc} ...${p} ma=${hop.ma} dong=${dong_hop} />`}
+    ${hop && hop.loai === "ky_nang_viec" && html`<${HopKyNangViec} ...${p} ma=${hop.ma} dong=${dong_hop} />`}
     ${hop && hop.loai === "diff" && html`<${HopDiff} ma=${hop.ma} tieu_de=${hop.tieu_de} dong=${dong_hop} />`}
     ${hop && hop.loai === "nhat_ky_viec" && html`<${HopNhatKy} tt=${tt} ma=${hop.ma} tieu_de=${hop.tieu_de} dong=${dong_hop} />`}
+    ${hop && hop.loai === "quay_lai" && html`<${HopQuayLai} tt=${tt} ma=${hop.ma} lenh=${lenh} dong=${dong_hop} />`}
+    ${hop && hop.loai === "anh" && html`<${Hop} tieu_de="Ảnh" dong=${dong_hop} rong=${true}><img class="anh-lon" src=${hop.src} alt="Ảnh gửi kèm" /></${Hop}>`}
     ${hoi_xn && html`<${HopXacNhan} chu=${hoi_xn.chu} tra_loi=${(co) => { hoi_xn.tra(co); dat_hoi_xn(null); }} />`}
   </div>`;
 }

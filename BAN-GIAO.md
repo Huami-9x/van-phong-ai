@@ -10,7 +10,7 @@ Cách làm với người dùng:
 
 ## Trạng thái (15/12/2026, đầu phiên)
 - **Bước 1–10 đã xong** trong đợt làm liền một mạch theo yêu cầu của người dùng. **Bước 11** (Codex, Copilot, DeepSeek) để sau.
-- Bộ kiểm tra tự động: `tests/test_buoc_1.py` và `tests/test_luong.py`, 53 bài, đều đạt.
+- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, 107 bài, đều đạt (khoảng 5 phút).
   - Chạy với CLI giả lập trong `tests/gia/` (`claude_gia.py` nói stream-json, `agy_gia.py` nói ACP).
   - Chạy trên máy: `chay-thu-tu-dong.bat`.
 - **Chưa thử với CLI thật.** Người dùng cần chạy `thu-cli-that.bat` rồi gửi `thu-cli-that-ket-qua.txt`. Tệp này kiểm:
@@ -74,8 +74,62 @@ Cách làm với người dùng:
 - **Chưa thử thật:** Codex làm trưởng nhóm giao việc, bấm nút Đăng nhập trong app, thẻ hết lượt, kết nối mạng. Không tắt hẳn được "trợ lý con" của Codex (mặc định chỉ chạy khi được yêu cầu rõ).
 - Dự án thử có thêm nhân viên "Codex thử". Tiếp theo của bước 11: Copilot, rồi DeepSeek.
 
+### Hiện cả lượt 5 giờ và lượt tuần (chưa commit)
+- `luot_dung.py`: mỗi AI lưu thêm `cua_so` (từng cửa sổ hạn mức) và `luc` (giờ cập nhật). `cua_so_hien` đưa danh sách cho giao diện; cửa sổ đã qua giờ mở lại thì không hiện phần trăm cũ.
+- Bàn làm việc: vòng quanh avatar là lượt 5 giờ (Codex miễn phí: 30 ngày), bên phải là "5 giờ / tuần" (`SoHanMuc`, có cả ở cửa sổ chat). Từ 16/12 giao diện hiện phần **còn lại** (`con_lai`, `muc_con`, `nhip` ở `tien-ich.js`), dữ liệu ở lõi vẫn là phần đã dùng. Xanh, vàng từ 50%, đỏ từ 20% (chỉ là màu hiển thị; ngưỡng app tự dừng vẫn theo `muc`). Bấm avatar hoặc % mở bảng chi tiết (`BangHanMuc`, popover có sẵn của trình duyệt), bấm tên mở chat. Ngữ cảnh nằm trong bảng "Xem tất cả".
+- Bảng "Xem tất cả" (`HopHanMuc`, `lenh_xem_han_muc`) hỏi lại số, không gửi tin nên không tốn lượt: Claude dùng `get_usage` và `get_context_usage` (từng phần của ngữ cảnh, cần đang kết nối), Codex dùng `account/rateLimits/read` (cần đang kết nối), Antigravity chạy `agy usage`. Nhiều nhóm model thì lấy nhóm dùng nhiều nhất.
+- Giao diện gọi `lam_moi_han_muc` mỗi phút khi cửa sổ đang hiện; `_hoi_lai` chặn hỏi dồn. Trước đó Antigravity chỉ được hỏi sau lượt và cách nhau 5 phút nên số bị cũ.
+- Avatar chibi: `giao_dien/js/chibi.js`, SVG tự vẽ, 14 nghề và một hình chung. `tim_nghe` so từ khóa không dấu trong chức danh, nghề đứng trước thắng; thêm nghề thì thêm một dòng vào `NGHE`.
+- Dòng "đang làm gì" (`DongLam`, `dang_lam`): `ket_noi._mo_buoc` và `_het_buoc` báo công cụ bắt đầu, xong; công cụ cuối xong thì báo loại `nghi` (đang suy nghĩ). `xem_doi` có `bat_dau` để đếm giây. Mở dự án mà số cũ đã quá giờ mở lại thì app hỏi lại Claude và Antigravity một lần (`hoi_so_het_han`). Số lưu từ trước chưa có `cua_so`, nên chỉ hiện một cửa sổ (vòng) tới lần cập nhật sau.
+
+## Đợt sửa lỗi và chức năng mới, đêm 15/12/2026 (chưa commit)
+Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
+
+**Lỗi đã sửa** (theo `docs/RA-SOAT-CODE.md`, mỗi lỗi lớn có bài trong `tests/test_ra_soat.py`):
+- Đổi dự án khi còn luồng nền: mỗi lần đóng dự án tăng `_the_he`. Luồng nền chạy qua `_nen`, sự kiện của AI qua `NgheDuAn` và `trong_the_he`; luồng của dự án cũ đọc `self.db` là nhận `DuAnDaDong`. **Luồng nền mới phải dùng `self._nen`, không dùng `threading.Thread`.**
+- Cổng kiểm tra bị bỏ dở (`cho_duyet` mà `cong` trống) thì chạy lại khi mở dự án. "Luôn cho phép" không theo sang dự án khác (`_xoa_trang_thai_du_an`).
+- Gộp từng việc một (`_khoa_gop`). Không AI nào sửa được `.git` (`dung_git`).
+- Quyền đọc, sửa tệp của agy xét bằng cùng luật với Claude, kể cả lượt chỉ đọc và bài thử.
+- Đóng kết nối thì thu hồi tiến trình và đóng ống; máy chủ đọc hết thân yêu cầu trước khi trả lời.
+- Nhận ra câu "You've hit your limit" của Claude là lỗi hết lượt.
+- Công tắc "Cho trưởng nhóm sửa code" **không phải lỗi**: đã thử với Codex thật, bật ghi được, tắt thì không.
+
+**Chức năng mới** (`tests/test_chuc_nang_moi.py`):
+- `p_lap_doi.py`, `nganh_nghe.py`: mục đích dự án, AI được dùng, gợi ý đội, nhớ chức danh ở `du-lieu/nganh-nghe.json`.
+- AI dự phòng trong `p_ket_noi.py` (`_muc_doi`, `_tu_doi`, `doi_tam`, `_nen_doi_lai`). `ai_goc` khác trống nghĩa là đang tạm dùng AI khác. `bi_chan` giờ chỉ còn mức đỏ.
+- Kỹ năng theo việc trong `p_viec.py` (`kiem_ky_nang`, `ky_nang_nap`). Cột mới ở `sql/002-du-phong-va-ky-nang.sql`, dự án cũ tự nâng cấp khi mở.
+- Giao diện: hàng đội cố định dưới đáy (`.khu-doi`, chiều cao ghi vào `--cao-doi`), chat nổi trên hàng đó, vạch ngữ cảnh ở chân ô. Phần giữa (`.cuon`) cuộn riêng, tự bám tin mới nhất trừ khi người dùng kéo lên (`bam`, `giu` trong `VanPhong`); thẻ cần quyết nằm cuối cột tin. Thanh bên: `du_an_gan_day` giữ thứ tự cố định, `_gan_day()` xếp theo `giao_dien.sap_xep_du_an` rồi đưa `du_an_ghim` lên trên, `du_an_luc` ghi lúc nhắn tin; trang nằm trong dự án đang mở; thu nhỏ thành dải biểu tượng 56px (cùng một khung HTML, CSS `.thu-gon` ẩn chữ); nút thu nhỏ nằm ngoài thanh bên nên không đổi chỗ. Logo: `giao_dien/logo.svg` (trang) và `logo.ico` (cửa sổ, lối tắt), sửa một tệp thì phải sửa cả tệp kia. Mỗi ô là thanh mỏng hai dòng chữ; Lập kế hoạch, Nhờ phân vai ở cửa sổ chat, đổi AI ở nút ⇄. Bỏ nút "Chat với Trưởng nhóm".
+
+- Chọn model (16/12): `mo_hinh.py` hỏi danh sách từ CLI (Claude `initialize`, `agy models`, Codex `model/list`), nhớ ở `ds_mh`. Cột `muc_nghi` ở `sql/003-muc-suy-nghi.sql`. `_lay_kn` mở lại kết nối khi model hay mức đổi. agy đặt bằng `session/set_config_option`; trước đây app bỏ qua model của agy.
+- Nâng model khi sửa mãi chưa hết lỗi (16/12): `tra_lai` lần 3 đặt `viec.nang_model=1` (`sql/004-nang-model.sql`); `_lay_kn` lấy model từ `mo_hinh.manh_nhat` chỉ cho việc đó, không đổi model đã lưu của người, nên việc xong là tự về. Lượt bằng model mạnh bị lỗi thì `nang_model=2` và gửi lại bằng model cũ. Thứ hạng ở `mo_hinh.HANG`; không có Fable vì gói của người dùng báo "requires usage credits". Đã thử thật cả ba AI: Opus, Gemini Carbon, GPT-6-Luna chạy được; Fable bị từ chối thì tự về model cũ.
+- Thanh tiến độ (16/12): `p_viec.xem_tien_do`, đi cùng phần `viec`. Số bước lấy từ `cac_buoc` lúc trình (`ke_hoach_buoc`), trừ đi số giai đoạn đã giao việc.
+- agy ghi công cụ MCP vào thư mục chung theo tên máy chủ, nên trưởng nhóm agy dùng tên `vanphong_truong_nhom` (`MCP_AGY`), nhân viên dùng `vanphong`. Trùng tên thì trưởng nhóm mất công cụ `de_xuat_gop`.
+- Đã thử thật: Orchestrator (Carbon) làm cả trưởng nhóm và nhân viên, chạy tới thẻ gộp (khoảng 3,5 phút cho việc một dòng). Claude Haiku và Codex nhận đúng model.
+- agy có hai hạn mức riêng: khóa `antigravity` (Gemini, mặc định, Orchestrator) và `antigravity:claude-gpt`. Chọn khóa bằng `khoa_luot(ai, mo_hinh)` hoặc `khoa_luot_tv(t)`; `_muc_doi`, `_the_het_luot` nhận khóa, không nhận tên AI.
+
+- Trưởng nhóm tự quyết (16/12): cách làm cố định ở `loi_dan.CACH_LAM_TRUONG_NHOM` (superpowers rút gọn). `cc_trinh_ke_hoach` tạo thẻ `duyet_ke_hoach`; `cc_giao_viec` bị chặn tới khi `ke_hoach_da_duyet()`; `het_ke_hoach()` bỏ lần duyệt khi có yêu cầu mới. Bộ kiểm tra mặc định coi như đã duyệt, bài nào thử phần này thì `del self.vp.ke_hoach_da_duyet`.
+- Quyền nhân viên: sửa tệp đúng phạm vi và lệnh trong `lenh_da_duyet()` thì tự cho.
+- Trưởng nhóm duyệt lệnh (16/12): `xet_lenh.xep_loai` chia lệnh thành xem, thường, nhạy cảm theo mặt chữ; `p_ket_noi._xet_lenh` và `_truong_nhom_xet` gọi `_mot_luot` bằng AI và model của trưởng nhóm với lời dặn `loi_dan.XET_LENH`, trả lời bằng khối `<<<XET`. Không đúng một khối thì hỏi người dùng. Đã thử thật: Claude xét 5–10 giây, Codex 4–5 giây, Antigravity 17–45 giây; script thu âm và script gửi dữ liệu ra mạng đều bị chuyển cho người dùng ở cả ba.
+- Chiều 16/12: gửi ảnh, quyền ngoài dự án, tiến độ, mốc.
+  - Ảnh: `popup.js` thu nhỏ rồi gửi base64; `p_ket_noi._luu_anh` lưu vào `.van-phong-ai/anh`; `ket_noi.gui(text, anh)`. Đã thử thật: cả Claude, Antigravity, Codex đọc đúng chữ trong ảnh.
+  - Mốc: `p_moc.py` và `git_viec.*_moc`, commit ở `refs/van-phong/moc/viec-N/…`. `chup_moc` chạy lúc nhận việc, giữa lượt, cuối lượt, trước lệnh xóa. Đã thử nút trên app tạm với AI giả; chưa thử quay lại khi AI thật đang chạy.
+  - Tiến độ: `luu_tien_do`, `xep_viec_do` (gọi trong `don_khi_mo`). Chưa thử tắt ngang với AI thật.
+  - `xet_lenh`: ngoài thư mục là "thường", trừ xóa/ghi ngoài và chỗ riêng tư. Antigravity gọi MCP riêng của người dùng khi xét lệnh thì bị từ chối và mất lượt, nên lời dặn kèm sẵn danh sách tệp. Antigravity xét lệnh xóa mất 33–57 giây.
+  - Sửa kèm: `chay_lenh` từng cắt dấu cách đầu nên tên tệp đầu của `git status` mất chữ đầu; `git` nay luôn chạy `core.quotepath=false`.
+  - Lỗi Qt ở dự án App lọc âm: tên thư mục có dấu phẩy làm Qt tìm sai chỗ `plugins`. Đã thử từng ký tự: chỉ `,` và `;` gây lỗi. `du_an.kiem_tra_duong` từ chối tạo hoặc mở lần đầu thư mục có hai dấu này; dự án đang dở thì vẫn mở, `loi_dan._phan_chung` dặn mọi AI cách chữa (`QT_PLUGIN_PATH`). Dự án mới: thư mục luôn không dấu (`slug`), tên gốc ghi trong README. Dự án App lọc âm đã đổi tên thành `C:\Claude\loc-am-mic` tối 16/12, Qt mở được, test việc #4 đạt 60/61 (kịch bản ngoài kho: sửa gitdir của worktree, `viec.thu_muc`, đường dẫn trong .venv, xóa bảng `phien`).
+- **Lỗi quyền đã sửa:** Claude 2.1.347 ở chế độ plan tự duyệt lệnh bằng bộ phân loại "auto", app không được hỏi. Nay truyền `--settings {"useAutoModeDuringPlan":false}`. Claude CLI lên bản mới thì thử lại điểm này.
+- Đã thử thật 16/12 với yêu cầu "làm cho mình cái trang ghi chi tiêu": Claude và Antigravity đều hỏi 3–4 câu dễ hiểu rồi trình kế hoạch. Vòng Claude chạy tới thẻ gộp (khoảng 8 phút). Codex cũng hỏi và trình kế hoạch đúng, nhưng hỏi sơ hơn hai AI kia.
+
+**Đã thử với AI thật** trong dự án tạm: Codex làm trưởng nhóm tra ngành lạ một lần rồi app nhớ, chọn đúng kỹ năng, giao việc cho Antigravity; nhân viên tự đổi từ Antigravity sang Codex, trưởng nhóm từ Codex sang Claude (mức hết lượt do kịch bản đặt, không phải hết thật).
+
+**Chưa thử:** hết lượt thật giữa lượt; quay về AI ban đầu với AI thật (chỉ có bài kiểm tra giả lập). Đã xem trong cửa sổ app thật sáng 16/12/2026: hàng đội, bảng hạn mức, "Xem tất cả" đều đúng, số thật.
+
+**Giới hạn của Codex:** thư mục chỉ cấp quyền cho chủ sở hữu (ví dụ thư mục do `tempfile.mkdtemp` tạo) thì hộp cát của Codex không vào được, lệnh chạy nhầm ở `System32`. Dự án trong `C:\Claude` thì bình thường. Chưa thử dự án nằm trong Documents hoặc Desktop.
+
 ## Cấu trúc
 - **`vanphong/loi.py`**: lớp `VanPhong`, ghép từ các phần dưới đây. Lệnh của giao diện là các hàm `lenh_<tên>`, xử lý thẻ là các hàm `the_<loại>`, công cụ MCP là các hàm `cc_<tên>`.
+  - **`tai_lieu.py`**: mở link (curl của Windows) và thư mục tham khảo cho công cụ `doc_tai_lieu`; quyền ở `p_ket_noi._xin_mo_trang`, kiểm lúc lưu ở `p_lap_doi.kiem_tai_lieu`.
+  - **`p_lap_doi.py`**: mục đích dự án, AI được dùng, gợi ý đội theo ngành; lập đội xong ở dự án mới thì tự gửi tin đầu cho trưởng nhóm.
   - **`p_doi.py`**: đội, trạng thái từng người, phân vai.
   - **`p_ket_noi.py`**:
     - hàng đợi đánh thức (bảng `hang_doi`, cột `ma_luot` để gửi lại khi lượt hỏng);
@@ -94,7 +148,7 @@ Cách làm với người dùng:
 - **`ket_noi.py`**: bộ chuyển Claude (stream-json) và agy (ACP), job object, nhật ký JSONL. **`mcp_vanphong.py`**: máy chủ MCP chạy qua stdio.
 - **`git_viec.py`**: worktree, phạm vi tệp (`khop`, `chong_nhau`), gộp. **`cong_kiem.py`**: cổng kiểm tra.
 - **`kien_thuc.py`**: bộ nhớ, bài học, bài thử, lời dặn thêm, kho kỹ năng. **`loi_dan.py`**: lời dặn cho từng vai, bản bàn giao 6 mục.
-- **`csdl.py`** và `sql/001-khoi-tao.sql`: SQLite của từng dự án.
+- **`csdl.py`** và `sql/*.sql` (chạy theo tên, thêm cột thì thêm tệp mới): SQLite của từng dự án.
 - **`may_chu.py`**:
   - `/api/lenh` dùng mã giao diện;
   - `/api/noi-bo/mcp` và `/api/noi-bo/xin-quyen` chỉ nhận mã riêng của từng kết nối AI.

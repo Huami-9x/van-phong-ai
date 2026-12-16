@@ -18,7 +18,7 @@ from pathlib import Path
 GOC = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GOC))
 
-from vanphong import cai_dat as cdm, loi as loim, p_ket_noi, p_them  # noqa: E402
+from vanphong import cai_dat as cdm, loi as loim, p_ket_noi, p_lap_doi, p_them  # noqa: E402
 
 KET_QUA = GOC / "thu-cli-that-ket-qua.txt"
 dong_kq = []
@@ -57,7 +57,7 @@ def main():
     tam = goc_tam / time.strftime("%Y%m%d-%H%M%S")
     tam.mkdir(parents=True)
     dl = tam / "du-lieu-app"
-    cdm.THU_MUC_DU_LIEU = loim.THU_MUC_DU_LIEU = p_ket_noi.DL_APP = p_them.DL_APP = dl
+    cdm.THU_MUC_DU_LIEU = loim.THU_MUC_DU_LIEU = p_ket_noi.DL_APP = p_them.DL_APP = p_lap_doi.DL_APP = dl
     from vanphong.cai_dat import CaiDat
     from vanphong.loi import VanPhong
     from vanphong.may_chu import tao_may_chu
@@ -109,7 +109,7 @@ def main():
     def tu_tra_loi():
         while chay[0]:
             time.sleep(0.5)
-            for t in list(vp.the_tam):
+            for t in vp.ds_the():
                 if t["loai"] == "duyet_ke_hoach":
                     vp.xu_ly("tra_loi_the", {"id": t["id"], "chon": "cho_phep"})
                 elif t["loai"] == "quyen":

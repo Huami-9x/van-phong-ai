@@ -101,19 +101,3 @@ class ViecNhom:
         h, self._h = self._h, None
         if h:
             _k32.CloseHandle(h)
-
-
-def con_song(pid: int) -> bool:
-    if not TREN_WINDOWS:
-        try:
-            os.kill(pid, 0)
-            return True
-        except OSError:
-            return False
-    h = _k32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
-    if not h:
-        return False
-    ma = wintypes.DWORD()
-    ok = _k32.GetExitCodeProcess(h, ctypes.byref(ma))
-    _k32.CloseHandle(h)
-    return bool(ok) and ma.value == 259  # STILL_ACTIVE

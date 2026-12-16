@@ -10,12 +10,14 @@ TREN_WINDOWS = sys.platform == "win32"
 KHONG_HIEN_CUA_SO = 0x08000000 if TREN_WINDOWS else 0  # CREATE_NO_WINDOW
 
 
-def chay_lenh(lenh: list[str], cwd: str | Path | None = None, thoi_gian: float = 60) -> tuple[int, str]:
+def chay_lenh(lenh: list[str], cwd: str | Path | None = None, thoi_gian: float = 60,
+             env_them: dict | None = None) -> tuple[int, str]:
     """Chạy một lệnh (không qua shell), trả về (mã thoát, đầu ra gộp)."""
     try:
         kq = subprocess.run(lenh, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                            timeout=thoi_gian, stdin=subprocess.DEVNULL, creationflags=KHONG_HIEN_CUA_SO)
-        return kq.returncode, ((kq.stdout or "") + (kq.stderr or "")).strip()
+                            timeout=thoi_gian, stdin=subprocess.DEVNULL, creationflags=KHONG_HIEN_CUA_SO,
+                            env={**os.environ, **env_them} if env_them else None)
+        return kq.returncode, ((kq.stdout or "") + (kq.stderr or "")).strip("\r\n").rstrip()  # giữ dấu cách đầu: " M tệp" của git status
     except FileNotFoundError:
         return -1, f"Không tìm thấy chương trình {lenh[0]}"
     except (OSError, subprocess.TimeoutExpired) as e:

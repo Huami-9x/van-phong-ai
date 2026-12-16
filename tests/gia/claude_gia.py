@@ -29,7 +29,7 @@ if lay("--resume") == "mat":
     print(json.dumps({"type": "result", "subtype": "error_during_execution", "is_error": True,
                       "startup_failure_reason": "resume_target_not_found"}), flush=True)
     sys.exit(1)
-cau_hinh = json.load(open(lay("--mcp-config"), encoding="utf-8"))["mcpServers"].get("vanphong")
+cau_hinh = json.load(open(lay("--mcp-config"), encoding="utf-8"))["mcpServers"].get("vanphong") if lay("--mcp-config") else None
 mcp = MCP(cau_hinh) if cau_hinh else None
 bi_dung = threading.Event()
 khoa = threading.Lock()
@@ -134,12 +134,26 @@ def doc():
             r = d["request"]
             if r["subtype"] == "interrupt":
                 bi_dung.set()
-            ra({"type": "control_response", "response": {"subtype": "success", "request_id": d["request_id"]}})
+            tra = {"get_context_usage": {"categories": [
+                {"id": "system_prompt", "name": "System prompt", "tokens": 2400, "kind": "used"},
+                {"id": "messages", "name": "Messages", "tokens": 9000, "kind": "used"},
+                {"id": "free_space", "name": "Free space", "tokens": 900000, "kind": "free"}]},
+                "initialize": {"models": [{"value": "default", "displayName": "Default"}] + [
+                    {"value": a, "displayName": a, "description": f"{b} · x", "supportedEffortLevels": ["low", "high"]}
+                    for a, b in (("opus", "Opus 5.5"), ("haiku", "Haiku 5.5"))]},
+                "get_usage": {"subscription_type": "pro", "rate_limits": {
+                    "five_hour": {"utilization": 58, "resets_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 6000))},
+                    "seven_day": {"utilization": 76, "resets_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 2e5))},
+                    "seven_day_opus": None}}}.get(r["subtype"])
+            ra({"type": "control_response", "response": {"subtype": "success", "request_id": d["request_id"], "response": tra}})
             continue
         if d.get("type") == "user":
             tin = d["message"]["content"][0]["text"]
             bi_dung.clear()
             van_ban, them = luot(tin)
+            anh = [x for x in d["message"]["content"] if x["type"] == "image" and x["source"]["data"]]
+            if anh:
+                van_ban += f"\nclaude giả thấy {len(anh)} ảnh"
             u = {"input_tokens": 1200, "cache_read_input_tokens": 9000, "cache_creation_input_tokens": 300, "output_tokens": 150}
             if van_ban is None:
                 ra({"type": "result", "subtype": "error_during_execution", "is_error": True, "result": them,

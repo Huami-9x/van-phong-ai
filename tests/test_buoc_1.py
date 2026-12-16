@@ -49,7 +49,7 @@ class CaiDatTest(NenTang):
         self.cd.cap_nhat_giao_dien({"che_do": "toi", "chu_de_toi": "reu_rung", "thu_gon_thanh_ben": True})
         moi = CaiDat(self.goc / "cai-dat.json")
         self.assertEqual(moi["giao_dien"], {"che_do": "toi", "chu_de_sang": "van_phong_sang",
-                                            "chu_de_toi": "reu_rung", "thu_gon_thanh_ben": True})
+                                            "chu_de_toi": "reu_rung", "thu_gon_thanh_ben": True, "sap_xep_du_an": "co_dinh"})
 
     def test_tu_choi_gia_tri_sai(self):
         gd = self.cd.cap_nhat_giao_dien({"che_do": "tim", "chu_de_sang": "reu_rung", "chu_de_toi": "khong_co",
@@ -98,7 +98,8 @@ class DuAnTest(NenTang):
         duong = du_an.tao_du_an_moi(str(self.goc), "Dự án mới")
         tt = du_an.thong_tin(duong)
         self.assertTrue(tt["co_git"] and tt["co_commit"])
-        self.assertTrue((Path(duong) / "README.md").exists())
+        self.assertEqual(Path(duong).name, "du-an-moi", "thư mục không dấu")
+        self.assertEqual((Path(duong) / "README.md").read_text("utf-8"), "# Dự án mới\n")
 
     def test_ten_du_an_sai(self):
         for ten, chu in (("", "đặt tên"), ("a/b", "không được chứa"), ("con", "Windows"), ("NUL", "Windows")):
@@ -129,7 +130,19 @@ class LoiTest(NenTang):
         self.loi.xu_ly("mo_du_an", {"duong_dan": str(a)})
         self.loi.xu_ly("mo_du_an", {"duong_dan": str(b)})
         self.loi.xu_ly("mo_du_an", {"duong_dan": str(a)})
-        self.assertEqual([d["ten"] for d in self.loi.trang_thai()["gan_day"]], ["a", "b"])
+        ten = lambda: [d["ten"] for d in self.loi.trang_thai()["gan_day"]]
+        self.assertEqual(ten(), ["b", "a"], "mở lại thì giữ nguyên chỗ")
+        self.loi.xu_ly("giao_dien", {"sap_xep_du_an": "a_z"})
+        self.assertEqual(ten(), ["a", "b"])
+        self.loi.xu_ly("ghim_du_an", {"duong_dan": str(b), "ghim": True})
+        self.assertEqual(ten(), ["b", "a"], "ghim luôn ở trên")
+        self.loi.xu_ly("ghim_du_an", {"duong_dan": str(b), "ghim": False})
+        self.loi.xu_ly("giao_dien", {"sap_xep_du_an": "moi_nhat"})
+        self.assertEqual(ten(), ["b", "a"])
+        self.loi.ghi_luc_lam_viec()  # người dùng nhắn tin trong a
+        self.assertEqual(ten(), ["a", "b"])
+        self.loi.xu_ly("giao_dien", {"sap_xep_du_an": "co_dinh"})
+        self.assertEqual(ten(), ["b", "a"])
         mo_lai = VanPhong(CaiDat(self.goc / "cai-dat.json"))
         self.assertEqual(mo_lai.du_an["ten"], "a")
         self.loi.xu_ly("bo_gan_day", {"duong_dan": str(b)})

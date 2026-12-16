@@ -17,8 +17,9 @@ class LoiDuAn(Exception):
     """Lỗi người dùng đọc được (tiếng Việt)."""
 
 
-def git(duong: str | Path, *ts: str, thoi_gian: float = 60) -> tuple[int, str]:
-    return chay_lenh(["git", *ts], cwd=duong, thoi_gian=thoi_gian)
+def git(duong: str | Path, *ts: str, thoi_gian: float = 60, env_them: dict | None = None) -> tuple[int, str]:
+    # git status chỉ đọc mà vẫn giữ index.lock một thoáng, làm hỏng commit chạy cùng lúc
+    return chay_lenh(["git", "--no-optional-locks", "-c", "core.quotepath=false", *ts], cwd=duong, thoi_gian=thoi_gian, env_them=env_them)
 
 
 def co_git_tren_may() -> bool:
@@ -83,14 +84,24 @@ def kiem_tra_ten(ten: str) -> str:
     return ten
 
 
+def kiem_tra_duong(duong: str | Path):
+    """Qt đọc đường dẫn có , hoặc ; thành một danh sách, nên app làm ra không mở được cửa sổ. Các ký tự khác đã thử, đều ổn."""
+    if re.search("[,;]", str(duong)):
+        raise LoiDuAn(f"Đường dẫn có dấu phẩy hoặc dấu chấm phẩy: {duong}. App làm ra ở đây dễ bị lỗi không mở được cửa sổ. "
+                      "Hãy bỏ dấu đó khỏi tên thư mục rồi thử lại. Dấu tiếng Việt và khoảng trắng thì dùng bình thường.")
+
+
 def tao_du_an_moi(thu_muc_cha: str, ten: str) -> str:
     cha = Path((thu_muc_cha or "").strip().strip('"'))
     if not cha.is_dir():
         raise LoiDuAn("Thư mục cha không tồn tại.")
-    moi = cha / kiem_tra_ten(ten)
+    from .kien_thuc import slug  # kien_thuc cần tệp này nên nạp tại đây
+    # thư mục không dấu, không ký tự lạ: nhiều phần mềm không đọc được đường dẫn tiếng Việt
+    moi = cha / kiem_tra_ten(slug(kiem_tra_ten(ten), "du-an"))
+    kiem_tra_duong(moi)
     if moi.exists():
         raise LoiDuAn("Đã có thư mục cùng tên ở đây.")
     moi.mkdir()
-    (moi / "README.md").write_text(f"# {moi.name}\n", "utf-8")
+    (moi / "README.md").write_text(f"# {ten.strip()}\n", "utf-8")
     khoi_tao_git(moi)
     return str(moi)

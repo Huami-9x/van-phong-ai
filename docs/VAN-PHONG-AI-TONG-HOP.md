@@ -43,6 +43,12 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 - người cải tiến ở tầng 2 là trưởng nhóm hiện tại;
 - rà soát độc lập chỉ chạy khi người dùng bấm "Nhờ rà độc lập" (app gợi ý khi việc đổi từ 8 tệp trở lên hoặc xong một giai đoạn).
 
+**Cập nhật 15/12/2026 tối:** người dùng duyệt bốn thay đổi:
+- tạo dự án mới theo mục đích, trưởng nhóm gợi ý đội theo ngành, app nhớ chức danh (mục 3.1);
+- AI dự phòng cho từng người, thay quy tắc "đúng hai nút" khi hết lượt (mục 9);
+- trưởng nhóm chọn 0–3 kỹ năng cho từng việc, cộng kỹ năng chung (mục 10);
+- hàng đội nằm cố định dưới đáy trang, chat nổi ngay trên hàng đó (mục 2.1).
+
 ---
 
 ## 1. Nguyên tắc chung
@@ -62,28 +68,36 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 
 ### 2.1 Bố cục
 - **Thanh bên trái** giống Antigravity: danh sách dự án gần đây, nút "Mở thư mục", nút "Dự án mới" (tạo thư mục, `git init`, commit đầu tiên), các mục menu.
-  - Thu gọn được như giao diện Claude: bấm ☰ thì thanh bên thu về cột biểu tượng hẹp, rê chuột lên thì hiện tên. App nhớ trạng thái này.
-  - Bỏ được một dự án khỏi danh sách gần đây.
+  - Các trang Văn phòng, Bảng việc, Kỹ năng, Bộ nhớ nằm thụt vào dưới tên dự án đang mở (đổi 16/12). Chỉ trang đang xem được tô sáng; dự án đang mở có ô chữ cái màu. Tài khoản và Cài đặt là của cả app nên ở đáy.
+  - Thu nhỏ thành dải biểu tượng như giao diện Claude (đổi 16/12): nút khung có vạch dọc luôn nằm ở góc trên bên trái. Di chuột vào biểu tượng thì hiện tên. App nhớ trạng thái này. Cửa sổ rất hẹp (dưới 760px) thì ẩn hẳn.
+  - Logo app: bàn họp có trưởng nhóm màu cam và hai nhân viên (`giao_dien/logo.svg`, `logo.ico`).
+  - Mở một dự án thì các trang của nó bung ra ngay tại chỗ, dự án không nhảy lên đầu (đổi 16/12). Dự án mới thêm đứng đầu.
+  - Ghim được dự án lên trên cùng. Sắp xếp theo: giữ nguyên thứ tự (mặc định), làm việc mới nhất (lần cuối người dùng nhắn tin), tên A–Z.
+  - Bỏ được một dự án khỏi danh sách.
 - **Phòng làm việc** chiếm toàn bộ phần giữa và hiện đầy đủ nội dung tin:
   - tin trao đổi giữa các AI;
   - tin hệ thống;
   - việc người dùng giao thẳng cho nhân viên.
 
   Có bộ lọc theo người.
-- **Bàn làm việc (phương án C, chốt 12:11).** Mỗi người một thẻ "bàn" ở đầu trang, gồm: ảnh, tên, AI, thư mục, trạng thái, việc đang làm, lượt còn lại. Góc ảnh có chấm màu báo lượt (mục 9) và chấm đếm tin chưa đọc.
+- **Bàn làm việc (phương án C, chốt 12:11).** Mỗi người một thẻ "bàn" trong một hàng **cố định ở đáy trang** (đổi tối 15/12), gồm: ảnh, tên, AI, thư mục, trạng thái, việc đang làm. Vòng quanh ảnh là lượt 5 giờ còn lại, số bên phải dạng "95% / 43%" là lượt 5 giờ và lượt tuần còn lại, chạy từ 100% về 0% (đổi 16/12; xanh, vàng từ 50%, đỏ từ 20%). Không còn vạch ngữ cảnh ở chân ô (bỏ 16/12), ngữ cảnh xem ở cửa sổ chat và bảng chi tiết. Ảnh là hình chibi theo chức danh, màu nền theo AI (thêm 16/12). Ảnh có chấm đếm tin chưa đọc.
   - Bấm vào bàn thì bật cửa sổ chat của người đó, bấm lần nữa thì ẩn.
-  - Các bàn xếp lưới, tự xuống dòng. Quá 6 người thì thu thành bàn nhỏ (rê chuột lên vẫn thấy đủ).
-  - Dưới các bàn là thẻ chờ duyệt ("Đưa vào dự án chính"), rồi tới phòng làm việc.
+  - Các bàn luôn nằm một hàng, đông thì cuộn ngang. Quá 6 người thì thu thành bàn nhỏ (rê chuột lên vẫn thấy đủ).
+  - Phía trên là phòng làm việc, một cột, tự bám tin mới nhất (đổi 16/12). Thẻ cần quyết và thẻ "Đưa vào dự án chính" nằm cuối cột, ngay dưới tin mới nhất.
+  - Đầu trang có thanh tiến độ của kế hoạch đang làm (đổi 16/12; vàng dưới nửa, xanh dương từ nửa, xanh lá khi xong hết, đỏ khi có việc kẹt; bước chưa giao tính là một việc chưa xong; bấm thì sang Bảng việc) và số thẻ chờ quyết (bấm thì nhảy tới thẻ).
   - **Bảng việc là một trang riêng**, mở từ thanh bên.
-- **Mọi cuộc chat là cửa sổ nổi (popup)**, kể cả chat với trưởng nhóm. Nút "💬 Chat với Trưởng nhóm" cũng bật/tắt popup đó.
+- **Mọi cuộc chat là cửa sổ nổi (popup)**, kể cả chat với trưởng nhóm. Popup nổi ngay trên hàng đội, đè lên phòng làm việc chứ không đẩy nội dung sang bên. Không có nút chat riêng cho trưởng nhóm, bấm bàn của trưởng nhóm.
   - Popup có các nút: thu nhỏ, đóng, ⚙ cài đặt thành viên, ⏹ dừng (khi AI đang làm).
+  - Thu nhỏ thì chỉ còn biểu tượng tròn ở góc phải như Messenger (đổi 16/12), có số tin chưa đọc. Bấm để mở lại; không có nút đóng ở đây để khỏi bấm nhầm, muốn đóng thì mở ra rồi đóng. Tin đang gõ dở được giữ.
 - **Thông báo**: chấm đếm tin chưa đọc trên biểu tượng, cộng thông báo nổi bấm được. Bấm vào thì mở đúng popup. Tối đa 4 thông báo, tự ẩn sau 12 giây.
 - **Thẻ xin quyền luôn nằm ở góc phải trên**, không chìm trong chat.
 
 ### 2.2 Đầu popup trưởng nhóm
-- Nút "📝 Lập kế hoạch". Khi đang lập kế hoạch thì nút hiện "📝 Đang lập kế hoạch".
-- Nút "✨ Nhờ phân vai".
+- Nút "Lập kế hoạch". Khi đang lập kế hoạch thì nút hiện "Đang lập kế hoạch".
+- Nút "Nhờ phân vai".
 - Công tắc "Tự phân vai".
+- Dòng mờ "Đang làm gì, mấy giây ›" ở phòng chung và cửa sổ chat, bấm để xem các bước (thêm 16/12).
+- Nút tên model ở mọi cửa sổ chat: đổi model và mức suy nghĩ của người đó, danh sách hỏi từ chính AI (thêm 16/12).
 - Dòng trạng thái: AI nào, đang làm gì, "✏️ được sửa code" hay "🔒 không sửa code".
 
 ### 2.3 Thẻ hỏi (kiểu Antigravity)
@@ -132,6 +146,19 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 - **Nhân viên được phản biện:** khi chưa rõ việc, nhân viên hỏi lại trưởng nhóm ngay trong phiếu việc (tin HỎI, mục 4.7), trước khi làm. **Nhân viên không tự hỏi người dùng.** Trưởng nhóm tự trả lời những gì tra được trong kế hoạch, code hoặc tài liệu. Câu nào thuộc quyết định của người dùng thì trưởng nhóm chuyển thành thẻ hỏi cho người dùng. Trong lúc chờ trả lời, việc ở trạng thái "bị chặn".
 - Các AI trao đổi với nhau 8 lượt liền mà không có người dùng thì app tạm dừng, chờ người dùng bấm "Cho nhóm làm tiếp".
 
+### 3.1 Dự án mới theo mục đích (duyệt tối 15/12/2026)
+
+- Hộp Dự án mới hỏi: thư mục, tên, **mục đích dự án**, ngành, các AI dùng trong dự án (chỉ hiện AI đã cài và đăng nhập), AI trưởng nhóm, AI dự phòng của trưởng nhóm.
+- AI không được chọn thì không dùng trong dự án, kể cả làm dự phòng. Đổi được trong Cài đặt dự án.
+- App gợi ý đội theo ngành: tên, chức danh, nhiệm vụ, AI, dự phòng. Người dùng sửa, bỏ bớt, thêm người rồi bấm "Lập đội". Chưa bấm thì chưa ai làm việc. Bấm xong ở dự án mới (chưa nhắn tin nào) thì trưởng nhóm tự bắt đầu: đọc tài liệu tham khảo, hỏi lại, rồi trình kế hoạch (đổi 16/12/2026).
+- **Chức danh được nhớ, không tra lại:** app có sẵn 10 ngành và đoán ngành bằng từ khóa trong mục đích, không tốn lượt AI. Ngành lạ thì trưởng nhóm đề xuất một lần, app lưu vào `du-lieu/nganh-nghe.json` dùng chung cho mọi dự án. Chỗ người dùng sửa khi lập đội cũng được nhớ.
+- Mục đích dự án nằm trong lời dặn của cả đội.
+- **Tài liệu tham khảo (duyệt 16/12/2026):** mỗi dòng một tài liệu (link kho, link bài viết, thư mục hoặc tệp trên máy), kèm ô "muốn làm gì với nó". Không bắt buộc. Sửa được trong Cài đặt dự án.
+  - Trưởng nhóm đọc trước. Dòng có yêu cầu thì tìm hiểu theo ý đó, nói tìm thấy gì, đề xuất lấy phần nào và hỏi người dùng chốt trước khi lập kế hoạch. Ý chính ghi vào Bộ nhớ chung; nhân viên cần chi tiết mới mở bản gốc.
+  - App tự mở tài liệu qua công cụ `doc_tai_lieu`, giống nhau cho cả 3 AI. Link đã ghi và trang con (GitHub: cả kho đó) thì mở luôn, trang khác thì hiện thẻ hỏi. Không mở địa chỉ trong máy hay mạng nội bộ.
+  - Thư mục đọc tại chỗ, chỉ đọc. Không nhận thư mục chứa dữ liệu đăng nhập (ổ đĩa gốc, thư mục người dùng, dữ liệu của app).
+  - Không dùng `web_search` của Codex (đã thử: giới hạn tên miền không chặn được trang khác) và `WebFetch` của Claude.
+
 ## 4. Phiếu việc, lượt chạy, khóa (tài liệu gốc mục 1, 2, 11)
 
 ### 4.1 Phiếu việc
@@ -152,7 +179,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
   AI chạy 2 lượt liền không tiến triển thì lần tự đánh thức sau phải chờ lâu dần: 2 phút, gấp đôi mỗi lần, tối đa 30 phút.
 - Tin của người dùng luôn đánh thức ngay. Ngoại lệ duy nhất là khi chạy tiếp có thể bị tính tiền (mục 9); lúc đó phải xác nhận.
 - App chỉ tự đánh thức khi app đang mở và việc đó do người dùng yêu cầu. Có giới hạn số lần tự đánh thức mỗi ngày. **Không hẹn giờ chạy khi người dùng vắng mặt.**
-- Tin chờ gửi được lưu xuống đĩa. Mở lại app mà còn tin chờ thì app hiện thẻ "📨 Lần trước tắt app còn N tin chưa gửi" với hai nút "Gửi tiếp / Bỏ". **Không tự gửi.**
+- Tin chờ gửi được lưu xuống đĩa. Mở lại app mà còn tin chờ thì app hiện thẻ "📨 Lần trước tắt app còn N tin chưa gửi" với hai nút "Làm tiếp / Bỏ". Việc đang dở mà không còn tin chờ thì app xếp sẵn một tin "Làm tiếp việc #…". **Không tự gửi.**
 
 ### 4.3 Quan hệ chặn và giai đoạn
 - Việc còn bị việc khác chặn thì chưa cho nhận.
@@ -201,6 +228,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 - Lệnh test và lệnh kiểm lỗi của mỗi dự án do người dùng đặt trong cài đặt dự án. Trưởng nhóm có thể đề xuất, người dùng duyệt.
 - Cổng chạy trong worktree của việc, có thời hạn. Kết quả (đạt hay không, đầu ra rút gọn) gắn vào phiếu việc và thẻ rà soát.
 - Phiếu việc đếm số lần bị trả lại. Trả lại quá 3 lần thì app báo người dùng.
+- **Sửa 2 lần chưa hết lỗi thì nâng model** (thêm 16/12): bị trả lần thứ 3 thì nhân viên sửa bằng model mạnh nhất của chính AI đó, mức suy nghĩ Cao (Claude: Opus, không dùng Fable vì phải mua thêm lượt ngoài gói; Antigravity: Gemini Carbon; Codex: model mạnh nhất gói có). Đang ở model mạnh nhất thì tăng mức suy nghĩ. Orchestrator giữ nguyên. Chỉ việc đó dùng model mạnh; việc xong hoặc hủy thì về model cũ. Model mạnh không chạy được thì sửa tiếp bằng model cũ.
 
 ### 4.7 Tin giữa trưởng nhóm và nhân viên (6 loại) và trạng thái nhân viên
 - Mỗi tin có: loại, người gửi, người nhận, mã việc, nội dung (JSON), lúc gửi, lúc đọc. Lưu trong SQLite. Từ bước 4, AI gửi các tin này qua công cụ MCP (mục 8).
@@ -275,6 +303,9 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
   - Dài khoảng 2000–3000 ký tự.
   - App tự điền mục tiêu, tiêu chí xong, tệp đã đụng tới. AI chỉ điền ba mục còn lại qua `bao_cao_xong`.
   - Cuộc trò chuyện giữa người dùng và trưởng nhóm cũng có một bản bàn giao 6 mục riêng.
+  - App tự ghi thêm mục "Tiến độ app tự ghi" sau mỗi lượt và khoảng mỗi phút khi đang làm, để mất điện hay hết lượt vẫn làm tiếp được (thêm 16/12/2026).
+- **Mốc quay lại** (người dùng yêu cầu 16/12/2026): app lưu mốc khi việc bắt đầu, sau mỗi lượt có đổi tệp, khoảng mỗi phút khi đang làm, và trước lệnh xóa. Giữ 40 mốc mỗi việc, không đụng nhánh. Quay lại chỉ trả tệp: nhân viên dừng, vẫn nhớ, được báo người dùng bỏ hướng đó và chờ hướng mới. Dự án chính quay lại bằng commit mới, không xóa lịch sử. Bản trước khi quay lại cũng được giữ.
+- **Ảnh:** tin của người dùng kèm được tối đa 6 ảnh, gửi qua đường chính thức của từng CLI.
 - Đổi trưởng nhóm, ví dụ khi Claude hết lượt: trưởng nhóm mới đọc bản bàn giao rồi làm tiếp. Việc đang dở được giữ lại và gửi sau khi bàn giao xong.
 - Không tóm tắt tự do cả cuộc hội thoại.
 - **Ngưỡng token riêng mỗi người** (ý tưởng từ jcode):
@@ -290,13 +321,20 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 
 ## 7. Quyền và nút duyệt (tài liệu gốc mục 6, 7 cộng các lựa chọn của người dùng)
 
-- **Trưởng nhóm** bắt đầu mỗi kết nối ở chế độ lập kế hoạch.
-  - Lập kế hoạch xong, trưởng nhóm trình bằng ExitPlanMode. Yêu cầu này đi qua `xin_quyen`, app hiện thẻ "**Duyệt kế hoạch / Chưa duyệt**" kèm toàn văn kế hoạch, không có nút "Luôn cho phép".
+- **Duyệt kế hoạch một lần** (duyệt 16/12/2026), dùng chung cho cả ba AI:
+  - Trưởng nhóm hỏi rõ bằng `hoi_nguoi_dung`, rồi trình bằng `trinh_ke_hoach`. Người dùng chưa bấm duyệt thì app từ chối `giao_viec`.
+  - Duyệt rồi thì trưởng nhóm tự quyết và tự trả lời nhân viên. Chỉ hỏi lại khi: đổi thứ người dùng sẽ thấy hoặc phạm vi, có thể mất dữ liệu, tốn tiền, gửi ra ngoài, đụng mật khẩu hay dữ liệu cá nhân, khó quay lại, hoặc chỉ người dùng mới biết.
+  - Mọi việc của kế hoạch đã đóng mà người dùng nhắn tiếp thì cần kế hoạch mới. Nút "Lập kế hoạch" cũng bỏ lần duyệt cũ.
+  - Cách làm này rút từ bộ superpowers, nằm cố định trong lời dặn trưởng nhóm.
+- **Trưởng nhóm** Claude bắt đầu mỗi kết nối ở chế độ lập kế hoạch, tắt bộ tự duyệt lệnh của chế độ này (`useAutoModeDuringPlan: false`).
+  - Lập kế hoạch xong, Claude cũng có thể trình bằng ExitPlanMode (kế hoạch đã duyệt thì app cho qua, không hỏi lại). Yêu cầu này đi qua `xin_quyen`, app hiện thẻ "**Duyệt kế hoạch / Chưa duyệt**" kèm toàn văn kế hoạch, không có nút "Luôn cho phép".
   - Duyệt xong thì Claude **tự** sang chế độ thường (đã thử).
-  - Nút "📝 Lập kế hoạch" để bật lại chế độ này trước khi giao việc lớn.
+  - Nút "Lập kế hoạch" để bật lại chế độ này trước khi giao việc lớn.
 - **Công tắc "Cho trưởng nhóm sửa code" vẫn giữ (khác tài liệu gốc).** Công tắc tắt thì app tự từ chối mọi lệnh sửa tệp của trưởng nhóm, kèm lý do "giao cho nhân viên", người dùng không phải bấm gì. Bật hoặc tắt không khởi động lại AI.
-- **Nhân viên Claude** sửa tệp phải qua nút duyệt.
-  - Thẻ có nút "**Luôn cho phép sửa tệp trong thư mục của mình**", nhớ theo từng nhân viên tới khi tắt app hoặc đổi dự án.
+- **Nhân viên** (duyệt 16/12/2026): app tự cho sửa tệp trong thư mục riêng của việc và đúng phạm vi. App cũng tự cho chạy đúng nguyên văn lệnh test, kiểm lỗi người dùng đã duyệt trong Cài đặt dự án. Lệnh khác xét theo ba nhóm (người dùng duyệt 16/12/2026):
+  - **Chỉ xem** (xem phiên bản, `git status`, đọc tệp trong thư mục của việc…): app cho qua, không hỏi ai.
+  - **Nhạy cảm:** xóa hoặc sửa tệp ở ngoài thư mục của việc (trừ tệp tạm), đọc chỗ riêng tư, cài phần mềm vào máy, đổi cài đặt Windows, gửi dữ liệu lên mạng, đụng mật khẩu, dùng mic hoặc camera, lệnh bị che nội dung. Luôn hỏi người dùng, thẻ ghi "Vì sao cần bạn quyết".
+  - **Thường** (chạy thử, kiểm tra, tải thư viện về riêng thư mục của việc; đọc, chạy và dùng tệp tạm ở ngoài; xóa trong thư mục riêng của việc, app lưu mốc trước khi xóa; người dùng chọn 16/12/2026): trưởng nhóm đọc lệnh và nội dung script trong một lượt riêng rồi duyệt. Thấy ngại, không xem được hoặc trưởng nhóm hết lượt thì hỏi người dùng. Đã duyệt thì lệnh đó không xét lại trong cùng việc, trừ khi script đổi nội dung. Lần duyệt và lý do ghi trong nhật ký của việc.
   - Tệp ngoài thư mục riêng (kể cả dự án chính) thì app tự từ chối (mục 4.5, mục 15).
   - Lệnh Bash nhớ theo **nguyên câu lệnh**, không theo tên công cụ. Lệnh git làm đổi kho luôn bị từ chối (mục 4.4).
 - **agy:** lệnh terminal đi qua nút duyệt (đã thử: bị từ chối thì không chạy). Việc sửa tệp thì agy không hỏi, nhưng agy chỉ sửa được trong thư mục riêng của nó (mục 4.5).
@@ -313,6 +351,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
   - `hoi_truong_nhom` (nhân viên phản biện, mục 3);
   - `tra_loi_nhan_vien` và `de_xuat_gop` (chỉ trưởng nhóm, mục 4.5);
   - `hoi_nguoi_dung` (thẻ hỏi ở mục 2.3);
+  - `trinh_ke_hoach` (chỉ trưởng nhóm, mục 7);
   - `tim_lich_su`;
   - `ghi_bai_hoc` (chỉ trưởng nhóm, mục 10.1).
   - Thêm khi xây (tài liệu cũ thiếu):
@@ -331,9 +370,12 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 
 - **Claude:** đọc `rate_limit_event` (allowed / allowed_warning / rejected, resetsAt, utilization, overageEnabled). App nhớ trạng thái mới nhất tới giờ mở lại. Chỉ khi không có sự kiện này mới dò chữ CLI in ra.
 - **agy:** đọc `agy usage` dạng JSON.
-- Gặp allowed_warning hoặc rejected:
-  - dừng mọi lần tự đánh thức;
-  - hiện "Claude đã hết lượt, mở lại lúc ..." với **đúng hai nút**: "Đổi trưởng nhóm sang AI khác" và "Đợi". Thông báo này không có nút đổi tài khoản.
+- **AI dự phòng** (duyệt tối 15/12/2026, thay quy tắc "đúng hai nút" cũ): mỗi người chọn được một AI dự phòng khác hãng.
+  - **Gần hết** (allowed_warning): nhóm vẫn làm tiếp. Mỗi người đang dùng AI đó có một thẻ "Đổi sang ..." / "Giữ nguyên". Bấm "Giữ nguyên" thì thẻ ẩn, còn nút đổi nhỏ trên ô của người đó, bấm lúc nào cũng được.
+  - **Hết hẳn** (rejected): tự đổi sang AI dự phòng kèm bản bàn giao rồi báo lại, việc đang dở được gửi lại.
+  - Không có dự phòng, hoặc dự phòng cũng hết: dừng tự đánh thức người đó và hỏi.
+  - AI ban đầu có lượt lại: làm xong việc đang dở rồi mới quay về (trưởng nhóm: khi không còn việc mở).
+  - Chỉ đổi giữa các hãng, không đổi giữa nhiều tài khoản cùng hãng. Thông báo không có nút đổi tài khoản.
 - Tài khoản bật lượt mua thêm thì báo rõ "chạy tiếp có thể bị tính tiền" và chỉ chạy khi người dùng xác nhận. Gặp `credits_required` thì app không tự làm gì.
 - Chấm màu ở góc biểu tượng mỗi AI:
   - xanh: còn thoải mái;
@@ -344,6 +386,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
   Rê chuột lên thì hiện "Đã dùng 80%, mở lại lúc 14:30". Chưa có số liệu thì ghi "Chưa có số liệu", không đoán.
 - Giới hạn lượt gọi mỗi AI trong 60 phút: app cũ đặt agy 20 lượt/giờ và người dùng đổi được trong Cài đặt (mục 15).
 - Đo theo lượt 5 giờ và lượt tuần, không đo bằng tiền.
+- Cửa sổ app đang hiện thì mỗi phút hỏi lại số hạn mức một lần, không gửi tin nên không tốn lượt (thêm 16/12). Codex chỉ hỏi được khi đang kết nối.
 
 ## 10. Bộ nhớ và kỹ năng
 
@@ -353,7 +396,9 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 - Lịch sử trò chuyện và nhật ký lượt chạy lưu đầy đủ trên máy nhưng không nạp cho AI. Khi bản bàn giao và bộ nhớ không đủ, AI dùng `tim_lich_su` để tìm theo từ khóa, việc hoặc ngày, có giới hạn độ dài.
 - **Kỹ năng** (dạng thư mục có SKILL.md):
   - Có kho kỹ năng của app, kèm vài kỹ năng có sẵn (ví dụ "hỏi trước làm sau", "review git diff").
-  - Mỗi thành viên được gán kỹ năng riêng trong từng dự án.
+  - **Theo việc** (duyệt tối 15/12/2026): trưởng nhóm chỉ thấy tên và mô tả ngắn của kho. Khi giao việc, trưởng nhóm chọn 0–3 kỹ năng hợp với việc đó, app chỉ nạp đầy đủ các kỹ năng này. Không cần duyệt. Tên kỹ năng hiện trên Bảng việc, người dùng sửa được khi việc chưa bắt đầu.
+  - **Kỹ năng chung** do người dùng đánh dấu ở trang Kỹ năng: ai cũng có ở mọi việc, không tính vào 0–3.
+  - Mỗi thành viên được gán kỹ năng riêng trong từng dự án, cũng không tính vào 0–3.
   - Thêm kỹ năng từ một thư mục trên máy.
   - Trưởng nhóm viết kỹ năng mới. Người dùng xem trước rồi bấm "Lưu vào kho" hoặc "Bỏ".
 

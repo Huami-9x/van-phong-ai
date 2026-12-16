@@ -155,6 +155,89 @@ def cap_nhat_theo_chinh(tm: str, nhanh_chinh: str, giu_xung_dot: bool) -> tuple[
     return "xung_dot", xd
 
 
+# ---------------- mốc quay lại ----------------
+GIU_MOC = 40
+
+
+def _goc_moc(ma: int) -> str:
+    return f"refs/van-phong/moc/viec-{ma}"
+
+
+def _doc_moc(ra: str) -> list[dict]:
+    kq = []
+    for x in ra.split("\x1e"):
+        o = x.strip("\n").split("\x1f")
+        if len(o) >= 3:
+            kq.append({"id": o[0], "luc": int(o[1]), "ten": o[2].removesuffix(" (Văn phòng AI)"),
+                       "tep": [d for d in o[3].splitlines() if d.strip()] if len(o) > 3 else []})
+    return kq
+
+
+def ds_moc(du_an: str, ma: int) -> list[dict]:
+    """Mới nhất trước. Mốc là commit nằm riêng ngoài nhánh, không lẫn vào lịch sử của dự án."""
+    return _doc_moc(git(du_an, "for-each-ref", "--sort=-refname", _goc_moc(ma),
+                        "--format=%(objectname)%1f%(committerdate:unix)%1f%(contents:subject)%1f%(contents:body)%1e")[1])
+
+
+def chup_moc(tm: str, ma: int, ten: str, chi_muc: Path) -> bool:
+    """Chụp mọi tệp của việc (trừ tệp .gitignore bỏ qua) bằng chỉ mục riêng, không đụng nhánh và chỉ mục của nhân viên."""
+    moi = {"GIT_INDEX_FILE": str(chi_muc)}
+    chi_muc.parent.mkdir(parents=True, exist_ok=True)
+    if not chi_muc.exists() and git(tm, "read-tree", "HEAD", env_them=moi)[0] != 0:
+        return False
+    if git(tm, "add", "-A", env_them=moi)[0] != 0:
+        return False  # có tệp đang bị khóa: bỏ lần này, không giữ một bản thiếu
+    ma_ra, cay = git(tm, "write-tree", env_them=moi)
+    if ma_ra != 0:
+        return False
+    refs = git(tm, "for-each-ref", "--sort=refname", _goc_moc(ma), "--format=%(refname)")[1].split()
+
+    def ghi(so: int, cay: str, chu: str) -> bool:
+        ma_ra, c = git(tm, *TEN_GIT, "commit-tree", cay, "-p", "HEAD", "-m", chu)
+        return ma_ra == 0 and git(tm, "update-ref", f"{_goc_moc(ma)}/{so:06d}", c)[0] == 0
+    so = int(refs[-1].rsplit("/", 1)[1]) if refs else 0
+    if not refs:
+        if not ghi(0, "HEAD^{tree}", "Lúc bắt đầu"):
+            return False
+        refs = [f"{_goc_moc(ma)}/000000"]
+    truoc = git(tm, "rev-parse", refs[-1] + "^{tree}")[1]
+    if truoc == cay:
+        return False
+    tep = git(tm, "diff", "--name-only", truoc, cay)[1].splitlines()
+    if not ghi(so + 1, cay, ten + "\n\n" + "\n".join(tep[:30])):
+        return False
+    for r in refs[1:len(refs) + 1 - GIU_MOC]:  # luôn giữ mốc lúc bắt đầu
+        git(tm, "update-ref", "-d", r)
+    return True
+
+
+def bo_moc(du_an: str, ma: int):
+    for r in git(du_an, "for-each-ref", _goc_moc(ma), "--format=%(refname)")[1].split():
+        git(du_an, "update-ref", "-d", r)
+
+
+def ve_moc(tm: str, commit: str) -> tuple[bool, str]:
+    """Đưa tệp trong thư mục việc về đúng mốc; nhánh giữ nguyên nên lần báo xong sau vẫn commit tiếp bình thường."""
+    for ts in (["add", "-A"], ["read-tree", "--reset", "-u", commit], ["reset", "-q"]):
+        ma_ra, ra = git(tm, *ts)
+        if ma_ra != 0:
+            return False, ra
+    return True, ""
+
+
+def ds_moc_chinh(du_an: str) -> list[dict]:
+    return _doc_moc(git(du_an, "log", "--first-parent", "-n", "40", "--format=%H%x1f%ct%x1f%s%x1e")[1])
+
+
+def ve_moc_chinh(du_an: str, commit: str, ten: str) -> tuple[bool, str]:
+    """Thêm một commit có nội dung y hệt mốc: không xóa lịch sử, nên quay tới lại được. Git từ chối nếu đè tệp chưa lưu."""
+    ma_ra, c = git(du_an, *TEN_GIT, "commit-tree", commit + "^{tree}", "-p", "HEAD", "-m", ten)
+    if ma_ra == 0:
+        ma_ra, ra = git(du_an, "merge", "--ff-only", c, thoi_gian=120)
+        return ma_ra == 0, c if ma_ra == 0 else ra
+    return False, c
+
+
 # ---------------- phạm vi tệp ----------------
 def _chuan(p: str) -> str:
     p = p.replace("\\", "/").strip()

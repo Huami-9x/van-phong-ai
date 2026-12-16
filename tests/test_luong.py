@@ -28,7 +28,7 @@ class NenLuong(unittest.TestCase):
         self.goc = Path(self._tam.name)
         # dữ liệu app (lượt dùng, tài khoản…) vào thư mục tạm
         self._cu = cd_mod.THU_MUC_DU_LIEU
-        from vanphong import loi, p_ket_noi, p_them
+        from vanphong import loi, p_ket_noi, p_lap_doi, p_them
         for m in (cd_mod, loi, p_ket_noi, p_them):
             for ten in ("THU_MUC_DU_LIEU", "DL_APP"):
                 if hasattr(m, ten) and ten == "DL_APP" or (m is cd_mod and ten == "THU_MUC_DU_LIEU"):
@@ -36,7 +36,7 @@ class NenLuong(unittest.TestCase):
         cd_mod.THU_MUC_DU_LIEU = self.goc / "du-lieu-app"
         loi.THU_MUC_DU_LIEU = cd_mod.THU_MUC_DU_LIEU
         p_ket_noi.DL_APP = cd_mod.THU_MUC_DU_LIEU
-        p_them.DL_APP = cd_mod.THU_MUC_DU_LIEU
+        p_them.DL_APP = p_lap_doi.DL_APP = cd_mod.THU_MUC_DU_LIEU
         for k in ("GIA_TN", "GIA_HOI", "GIA_NGOAI", "GIA_AGY_MCP", "GIA_CHAM"):
             os.environ.pop(k, None)
         self.da = self.goc / "du-an"
@@ -61,6 +61,7 @@ class NenLuong(unittest.TestCase):
         self.lenh("mo_du_an", duong_dan=str(self.da))
         # duyệt lệnh kiểm: chỉ cần import được
         self.lenh("du_an_cai_dat", lenh_kiem={"test": f'"{sys.executable}" -B -c "import tinh_toan"', "kiem_loi": ""})
+        self.vp.ke_hoach_da_duyet = lambda: True  # bài về duyệt kế hoạch thì xóa dòng này
         self.tu_tra_loi_quyen = True
         threading.Thread(target=self._tra_quyen, daemon=True).start()
 
@@ -70,8 +71,8 @@ class NenLuong(unittest.TestCase):
         self.may.shutdown()
         self.may.server_close()
         time.sleep(1)
-        from vanphong import loi, p_ket_noi, p_them
-        cd_mod.THU_MUC_DU_LIEU = loi.THU_MUC_DU_LIEU = p_ket_noi.DL_APP = p_them.DL_APP = self._cu
+        from vanphong import loi, p_ket_noi, p_lap_doi, p_them
+        cd_mod.THU_MUC_DU_LIEU = loi.THU_MUC_DU_LIEU = p_ket_noi.DL_APP = p_them.DL_APP = p_lap_doi.DL_APP = self._cu
         self._tam.cleanup()
 
     def _tra_quyen(self):
@@ -159,16 +160,12 @@ class LuongChinh(NenLuong):
         self.cho(lambda: self.vp.db.mot("SELECT id FROM tin WHERE loai='tra_loi'"), mo_ta="trả lời")
         self.cho(lambda: self.the("gop", viec=1), mo_ta="làm xong sau khi được trả lời")
 
-    def test_nhan_vien_claude_xin_quyen_sua_tep(self):
+    def test_nhan_vien_claude_tu_sua_tep_trong_pham_vi(self):
         self.lenh("them_thanh_vien", ten="Kiểm thử 1", vai="Kiểm thử", ai="claude")
         self.tu_tra_loi_quyen = "tay"
         self.giao(nguoi="kiemthu1", pham_vi=["test_tinh_toan.py"], tieu_de="Viết test")
-        q = self.cho(lambda: self.the("quyen", nguoi="kiemthu1"), mo_ta="thẻ xin quyền")
-        self.assertIn("test_tinh_toan.py", q["chi_tiet"])
-        self.assertEqual(q["nhan_luon"], "Luôn cho phép sửa tệp trong thư mục của mình")
-        self.lenh("tra_loi_the", id=q["id"], chon="luon")
-        self.cho(lambda: self.the("gop", viec=1), mo_ta="gộp")
-        self.assertIn("sua_tep", self.vp.luon["kiemthu1"])
+        self.cho(lambda: self.the("gop", viec=1) or self.the("quyen"), mo_ta="gộp")
+        self.assertIsNone(self.the("quyen"), "không phải bấm cho phép")
 
     def test_claude_sua_ngoai_thu_muc_va_git_doi_kho_bi_tu_choi_tu_dong(self):
         kn = type("K", (), {})()
@@ -197,7 +194,6 @@ class LuongChinh(NenLuong):
         self.assertEqual(q(kn, ngoai)[0], "tu_choi", "sửa ở dự án chính")
         sai_pv = {"loai": "acp", "kind": "edit", "tc": {"locations": [{"path": kn.cwd + "/b.py"}]}}
         self.assertEqual(q(kn, sai_pv)[0], "tu_choi", "ngoài phạm vi")
-        self.vp.luon["laptrinh1"] = {"sua_tep"}
         dung = {"loai": "acp", "kind": "edit", "tc": {"locations": [{"path": kn.cwd + "/a.py"}]}}
         self.assertEqual(q(kn, dung)[0], "cho_phep")
 
@@ -298,6 +294,7 @@ class LuongChinh(NenLuong):
         self.cho(lambda: self.vp.db.mot("SELECT id FROM tin WHERE nguoi='truong_nhom'"), mo_ta="gửi tiếp")
 
     def test_ke_hoach_va_het_luot(self):
+        del self.vp.ke_hoach_da_duyet
         self.tu_tra_loi_quyen = "tay"
         self.lenh("gui_tin", den="truong_nhom", noi_dung="#KẾ_HOẠCH 1. Làm A\n#GIỚI_HẠN allowed_warning")
         q = self.cho(lambda: self.the("duyet_ke_hoach"), mo_ta="thẻ duyệt kế hoạch")
@@ -307,6 +304,81 @@ class LuongChinh(NenLuong):
         d = next(x for x in self.vp.xem_doi() if x["ma"] == "truong_nhom")
         self.assertEqual(d["luot"]["muc"], "vang")
         self.assertIn("85%", d["luot"]["chu"])
+
+    def test_hien_ca_luot_5_gio_va_tuan(self):
+        from vanphong.luot_dung import tu_agy_usage, tu_codex, tu_su_kien_claude
+        sau = int(time.time()) + 3600
+        iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(sau))
+        mau = {
+            "claude:": tu_su_kien_claude({"status": "allowed", "unifiedWindows": {
+                "seven_day": {"utilization": 0.73, "resetsAt": sau}, "five_hour": {"utilization": 0.39, "resetsAt": sau}}}),
+            "antigravity": tu_agy_usage(f"Gemini\tWeekly Limit Remaining\t62%\t{iso}\nGemini\tFive Hour Limit Remaining\t98%\t{iso}\n"
+                                        "Claude and GPT models\tWeekly Limit Remaining\t9%\t\n")["antigravity"],
+            "codex": tu_codex({"primary": {"usedPercent": 5, "windowDurationMins": 300, "resetsAt": sau},
+                               "secondary": {"usedPercent": 40, "windowDurationMins": 10080, "resetsAt": sau}})}
+        for (khoa, d), (nam, tuan) in zip(mau.items(), ((39, 73), (2, 38), (5, 40))):
+            with self.subTest(khoa=khoa):
+                self.vp.so_luot.dat(khoa, d)
+                l = self.vp.luot_cua(khoa.rstrip(":"))
+                self.assertEqual([(c["ten"], c["dung"]) for c in l["cua_so"]], [("5 giờ", nam), ("tuần", tuan)])
+                self.assertTrue(all(c["gio"] for c in l["cua_so"]))
+                self.assertAlmostEqual(l["luc"], time.time(), delta=5)
+        # đã qua giờ mở lại: không hiện phần trăm cũ như số hiện tại
+        self.vp.so_luot.dat("codex", tu_codex({"primary": {"usedPercent": 60, "windowDurationMins": 300, "resetsAt": sau - 7200}}))
+        self.assertEqual([c["dung"] for c in self.vp.luot_cua("codex")["cua_so"]], [None])
+        # số lưu từ bản cũ chưa có từng cửa sổ
+        self.vp.so_luot.dat("codex", {"muc": "xanh", "chu": "Đã dùng 73% lượt tuần, mở lại lúc 00:00", "dung": 73, "mo_lai": sau})
+        self.assertEqual([(c["ten"], c["dung"]) for c in self.vp.luot_cua("codex")["cua_so"]], [("tuần", 73)])
+
+    def test_lam_moi_luot_agy(self):
+        self.lenh("sua_thanh_vien", ma="laptrinh1", ai="antigravity")
+        self.assertTrue(self.lenh("xem_han_muc", ma="laptrinh1")["cap_nhat"])
+        self.assertEqual(self.vp.so_luot.lay("antigravity")["dung"], 42)
+        self.vp.cd.du_lieu["lenh_ai"]["antigravity"] = [sys.executable, "-c", "raise SystemExit(1)"]
+        self.assertFalse(self.lenh("xem_han_muc", ma="laptrinh1")["cap_nhat"])
+
+    def test_tu_lam_moi_han_muc(self):
+        """Người dùng dùng AI ở ngoài app thì số trong app vẫn đổi theo, nhưng không hỏi dồn dập."""
+        self.lenh("sua_thanh_vien", ma="laptrinh1", ai="antigravity")
+        lan = []
+        self.vp._hoi_agy_usage, self.vp._hoi_claude_usage = lambda: lan.append("agy"), lambda: lan.append("claude")
+        self.vp._luc_hoi.clear()
+        for _ in range(3):
+            self.lenh("lam_moi_han_muc")
+        self.cho(lambda: len(lan) >= 2, mo_ta="đã hỏi")
+        time.sleep(.3)
+        self.assertEqual(sorted(lan), ["agy", "claude"])
+        self.vp._luc_hoi = {k: v - 60 for k, v in self.vp._luc_hoi.items()}
+        self.lenh("lam_moi_han_muc")
+        self.cho(lambda: len(lan) == 4, mo_ta="một phút sau hỏi lại")
+
+    def test_xem_han_muc_claude(self):
+        self.assertEqual(self.lenh("xem_han_muc", ma="truong_nhom")["phan"], [])  # chưa kết nối: chỉ có hạn mức
+        l = self.vp.luot_cua("claude")
+        self.assertEqual((l["goi"], [(c["ten"], c["dung"], c["dai"]) for c in l["cua_so"]]),
+                         ("Pro", [("5 giờ", 58, 18000), ("tuần", 76, 604800)]))
+        self.lenh("gui_tin", den="truong_nhom", noi_dung="chào")
+        self.cho(lambda: self.vp.ngu_canh.get("truong_nhom"), mo_ta="xong lượt")
+        self.assertEqual(self.lenh("xem_han_muc", ma="truong_nhom")["phan"],
+                         [{"ten": "Tin nhắn", "so": 9000}, {"ten": "Lời dặn của app và hệ thống", "so": 2400}])
+
+    def test_mo_du_an_hoi_lai_so_het_han(self):
+        cu = {"muc": "xanh", "chu": "", "mo_lai": 0, "dung": 64,
+              "cua_so": [{"ten": "5 giờ", "dung": 64, "mo_lai": time.time() - 60}]}
+        self.vp.so_luot.dat("claude:", cu)
+        self.lenh("mo_du_an", duong_dan=self.vp.du_an["duong_dan"])
+        self.cho(lambda: [c["dung"] for c in self.vp.luot_cua("claude")["cua_so"]] == [58, 76], mo_ta="số mới của Claude")
+        self.assertFalse(self.vp.luot_cua("antigravity")["cua_so"])  # chưa từng có số thì không tự hỏi
+
+    def test_claude_usage_giu_mau(self):
+        from vanphong.luot_dung import tu_claude_usage
+        def muc(dung, cu): return tu_claude_usage({"rate_limits": {"five_hour": {"utilization": dung}}}, {"trang_thai": cu})["muc"]
+        self.assertEqual([muc(76, "allowed_warning"), muc(76, "allowed"), muc(95, "allowed"), muc(100, "allowed"), muc(10, "rejected")],
+                         ["vang", "xanh", "vang", "do", "xanh"])
+        self.assertEqual(tu_claude_usage({}, {})["muc"], "xam")
+        d = tu_claude_usage({"rate_limits": {"five_hour": {"utilization": 100, "utilization_precise": 99.1,
+                                                          "resets_at": "2099-12-15T18:39:59.912+00:00"}}}, {})
+        self.assertEqual((d["muc"], d["dung"], d["mo_lai"] % 60), ("vang", 99, 0))
 
     def test_dung_va_ket_noi_lai(self):
         os.environ["GIA_CHAM"] = "20"
@@ -337,13 +409,13 @@ class Codex(NenLuong):
     def test_xin_quyen(self):
         self.tu_tra_loi_quyen = "tay"
         ngoai = self.goc / "ngoai.txt"
-        self.lenh("gui_tin", den="laptrinh1", noi_dung=f"#LỆNH echo ngoai\n#LỆNH git push\n#SỬA {ngoai} x")
+        self.lenh("gui_tin", den="laptrinh1", noi_dung=f"#LỆNH taskkill /im ngoai\n#LỆNH git push\n#SỬA {ngoai} x")
         the = self.cho(lambda: self.the("quyen"), mo_ta="thẻ xin quyền")
-        self.assertIn("echo ngoai", the["chi_tiet"])
+        self.assertIn("taskkill /im ngoai", the["chi_tiet"])
         self.assertIn("Cần ra ngoài", the["chi_tiet"])
         self.tu_tra_loi_quyen = True  # lời nhắn nằm hai lần trong phiếu việc nên còn thẻ thứ hai
         l = self.cho(lambda: self.vp.db.mot("SELECT * FROM luot WHERE thanh_vien='laptrinh1' AND trang_thai='xong'"), mo_ta="lượt xong")
-        self.assertIn("Đã chạy echo ngoai", l["tom_tat"])
+        self.assertIn("Đã chạy taskkill /im ngoai", l["tom_tat"])
         self.assertIn("Bị từ chối git push", l["tom_tat"])
         self.assertIn("Sửa: decline", l["tom_tat"])
         self.assertFalse(ngoai.exists())

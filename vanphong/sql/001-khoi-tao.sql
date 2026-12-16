@@ -2,7 +2,7 @@
 CREATE TABLE IF NOT EXISTS thanh_vien (
   ma TEXT PRIMARY KEY,            -- truong_nhom, laptrinh1, ...
   ten TEXT NOT NULL,
-  ai TEXT NOT NULL,               -- claude | antigravity
+  ai TEXT NOT NULL,               -- claude | antigravity | codex
   vai TEXT NOT NULL DEFAULT '',
   nhiem_vu TEXT NOT NULL DEFAULT '',
   la_truong_nhom INTEGER NOT NULL DEFAULT 0,

@@ -15,13 +15,14 @@ export function TrangKyNang({ tt, lenh, bao }) {
   const [duong, dat_duong] = useState("");
   const [xem, dat_xem] = useState("");
   if (!kq) return html`<main class="trang"><p class="dang-tai">Đang tải…</p></main>`;
+  const chung = tt.du_an.ky_nang_chung;
   const gan = (t, ten, co) => lenh("sua_thanh_vien", { ma: t.ma, ky_nang: co ? [...t.ky_nang, ten] : t.ky_nang.filter((x) => x !== ten) });
   const them = async () => {
     const r = await lenh("them_ky_nang", { duong_dan: duong });
     if (r.ok) { bao(`Đã thêm kỹ năng ${r.ten}.`); dat_duong(""); tai(); }
   };
   return html`<main class="trang" id="noi-dung">
-    <div class="dau-trang"><h1>Kỹ năng</h1><span class="phu">Kho của app · gán riêng cho từng người trong dự án này</span></div>
+    <div class="dau-trang"><h1>Kỹ năng</h1><span class="phu">Kho của app · cài cho dự án này</span></div>
     <section class="phong">
       <b>Thêm kỹ năng từ một thư mục trên máy</b>
       <p class="ghi-chu">Thư mục phải có tệp SKILL.md. App chép thư mục vào kho kỹ năng của app.</p>
@@ -33,14 +34,16 @@ export function TrangKyNang({ tt, lenh, bao }) {
       </div>
     </section>
     <section class="phong" aria-label="Kho kỹ năng">
-      <table class="bang"><thead><tr><th>Kỹ năng</th>${tt.doi.map((t) => html`<th>${t.ten}</th>`)}</tr></thead>
+      <table class="bang"><thead><tr><th>Kỹ năng</th><th title="Ai cũng có, ở mọi việc">Chung</th>${tt.doi.map((t) => html`<th>${t.ten}</th>`)}</tr></thead>
         <tbody>${kq.kho.map((k) => html`<tr key=${k.ten}>
           <td><button class="nut trong nho" aria-expanded=${xem === k.ten} onClick=${() => dat_xem(xem === k.ten ? "" : k.ten)}><b>${k.ten}</b></button>
             <div class="ghi-chu">${k.mo_ta}</div>${xem === k.ten && html`<pre class="ds-tep">${k.noi_dung}</pre>`}</td>
+          <td><input type="checkbox" aria-label=${`${k.ten} là kỹ năng chung`} checked=${chung.includes(k.ten)}
+            onChange=${(e) => lenh("du_an_cai_dat", { ky_nang_chung: e.target.checked ? [...chung, k.ten] : chung.filter((x) => x !== k.ten) })} /></td>
           ${tt.doi.map((t) => html`<td><input type="checkbox" aria-label=${`Gán ${k.ten} cho ${t.ten}`} checked=${t.ky_nang.includes(k.ten)}
             onChange=${(e) => gan(t, k.ten, e.target.checked)} /></td>`)}</tr>`)}</tbody></table>
       ${!kq.kho.length && html`<p class="trong-rong">Kho chưa có kỹ năng.</p>`}
-      <p class="ghi-chu">Nội dung kỹ năng được nối vào lời dặn của người được gán. Trưởng nhóm cũng có thể đề xuất kỹ năng mới; bạn xem rồi bấm “Lưu vào kho”.</p>
+      <p class="ghi-chu">Khi giao việc, trưởng nhóm tự chọn 0–3 kỹ năng hợp với việc đó, các kỹ năng khác không nạp nên đỡ tốn token. Cột “Chung” và cột tên người là phần bạn muốn luôn có sẵn, không tính vào 0–3. Trưởng nhóm cũng có thể đề xuất kỹ năng mới; bạn xem rồi bấm “Lưu vào kho”.</p>
     </section>
   </main>`;
 }

@@ -12,7 +12,7 @@ $lt = $shell.CreateShortcut($duong)
 $lt.TargetPath = Join-Path $goc '.venv\Scripts\pythonw.exe'
 $lt.Arguments = '"' + (Join-Path $goc 'chay.py') + '"'
 $lt.WorkingDirectory = $goc
-$lt.IconLocation = "$env:SystemRoot\System32\shell32.dll,160"
+$lt.IconLocation = Join-Path $goc 'giao_dien\logo.ico'
 $lt.Description = 'Văn phòng AI - trưởng nhóm và nhân viên AI'
 $lt.Save()
 Write-Host "  Da tao: $duong"

@@ -1,6 +1,7 @@
 // Các thẻ cần người dùng quyết.
 import { html, useState } from "../thu-vien/preact-htm.module.js";
-import { sap_lua_chon, ten_nguoi } from "./tien-ich.js";
+import { AnhVai } from "./chibi.js";
+import { ChonAI, sap_lua_chon, ten_nguoi } from "./tien-ich.js";
 
 // ---------- góc phải trên: xin quyền, duyệt kế hoạch, AI im lặng ----------
 export function KhuQuyen({ the, lenh }) {
@@ -102,15 +103,15 @@ export function TheLenhKiem({ t, lenh }) {
 }
 
 const NUT_THE = {
-  tam_dung: (t) => t.ly_do === "khoi_dong" ? [["tiep", "Gửi tiếp", "chinh"], ["bo", "Bỏ", ""]] : [["tiep", "Cho nhóm làm tiếp", "chinh"]],
-  het_luot: (t) => t.la_truong_nhom ? [["doi_truong_nhom", "Đổi trưởng nhóm sang AI khác", "chinh"], ["doi", "Đợi", ""]] : [["doi", "Đợi", ""]],
+  tam_dung: (t) => t.ly_do === "khoi_dong" ? [["tiep", "Làm tiếp", "chinh"], ["bo", "Bỏ", ""]] : [["tiep", "Cho nhóm làm tiếp", "chinh"]],
+  het_luot: (t, tt) => [...t.doi_sang.map((a, i) => ["doi:" + a, `Đổi sang ${tt.ten_ai[a]}`, i ? "" : "chinh"]), ["giu", t.het ? "Đợi" : "Giữ nguyên", ""]],
   tinh_tien: () => [["tiep", "Chạy tiếp (có thể bị tính tiền)", "nguy"], ["doi", "Đợi", ""]],
   ket: () => [["tiep", "Cho làm tiếp", "chinh"], ["huy", "Hủy việc", "nguy"]],
   thong_bao: () => [["ok", "Đã hiểu", ""]],
 };
 
-export function TheChung({ t, lenh }) {
-  const nut = (NUT_THE[t.loai] || NUT_THE.thong_bao)(t);
+export function TheChung({ t, lenh, tt }) {
+  const nut = (NUT_THE[t.loai] || NUT_THE.thong_bao)(t, tt);
   return html`<section class=${"the-chung " + t.loai} role="status">
     <span class="noi-dung">${t.chu}${t.loai === "tinh_tien" ? " Tài khoản đang dùng lượt mua thêm: chạy tiếp có thể bị tính tiền." : ""}</span>
     <span class="nhom-nut">${nut.map(([chon, nhan, kieu]) => html`<button class=${"nut nho " + kieu} onClick=${() => lenh("tra_loi_the", { id: t.id, chon })}>${nhan}</button>`)}</span>
@@ -122,11 +123,36 @@ export function ThePhanVai({ t, lenh, tt }) {
     <b style="font-size: 15px">${ten_nguoi(tt, t.nguoi)} đề xuất phân vai</b>
     ${t.ly_do && html`<p class="ghi-chu">${t.ly_do}</p>`}
     <table class="bang"><thead><tr><th>Tên</th><th>Vai</th><th>Nhiệm vụ</th><th>AI</th></tr></thead>
-      <tbody>${t.doi.map((p) => html`<tr><td>${p.ten}${p.ma ? "" : html` <span class="nhan-nho xanh">mới</span>`}</td><td>${p.vai}</td><td>${p.nhiem_vu}</td><td>${tt.ten_ai[p.ai] || p.ai || "Claude"}</td></tr>`)}</tbody></table>
+      <tbody>${t.doi.map((p) => html`<tr><td>${p.ten}${p.ma ? "" : html` <span class="nhan-nho xanh">mới</span>`}</td><td><span class="o-vai"><${AnhVai} ...${p} />${p.vai}</span></td><td>${p.nhiem_vu}</td><td>${tt.ten_ai[p.ai] || p.ai || "Claude"}</td></tr>`)}</tbody></table>
     <p class="ghi-chu">Người bạn tự sắp sẽ được giữ nguyên.</p>
     <div class="nhom-nut">
       <button class="nut chinh" onClick=${() => lenh("tra_loi_the", { id: t.id, chon: "ap_dung" })}>Áp dụng (khuyên dùng)</button>
       <button class="nut" onClick=${() => lenh("tra_loi_the", { id: t.id, chon: "giu" })}>Giữ đội hiện tại</button>
+    </div>
+  </section>`;
+}
+
+// Đội gợi ý theo ngành: sửa từng ô, bỏ bớt người, rồi bấm Lập đội.
+function TheLapDoi({ t, lenh, tt }) {
+  const [doi, dat] = useState(t.doi);
+  if (t.dang) return html`<section class="the-gop" role="status"><b>Trưởng nhóm đang tìm chức danh hợp với ngành này…</b>
+    <p class="ghi-chu">Chỉ tra một lần. Tìm xong app nhớ lại, dự án sau cùng ngành không tốn lượt nữa.</p></section>`;
+  const o = (i, k, v) => dat(doi.map((p, j) => (j === i ? { ...p, [k]: v, ...(k === "ai" && v === p.ai_du_phong ? { ai_du_phong: "" } : {}) } : p)));
+  const nhap = (p, i, k, nhan) => html`<input class="o-chu" aria-label=${`${nhan} của người ${i + 1}`} value=${p[k]} onInput=${(e) => o(i, k, e.target.value)} />`;
+  return html`<section class="the-gop" aria-label="Gợi ý đội">
+    <b style="font-size: 15px">Gợi ý đội cho dự án${t.ten_nganh ? ` · ${t.ten_nganh}` : ""}</b>
+    <p class="ghi-chu">Sửa tên, chức danh, AI tùy ý. Bỏ chọn người không cần. Bấm “Lập đội” thì trưởng nhóm bắt đầu: đọc tài liệu (nếu có), hỏi lại bạn rồi trình kế hoạch.</p>
+    <div style="overflow-x: auto"><table class="bang lap-doi"><thead><tr><th>Chọn</th><th>Tên</th><th>Chức danh</th><th>Nhiệm vụ</th><th>AI</th><th>Dự phòng</th></tr></thead>
+      <tbody>${doi.map((p, i) => html`<tr key=${i} class=${p.chon ? "" : "bo-chon"}>
+        <td><input type="checkbox" aria-label=${`Chọn ${p.ten}`} checked=${p.chon} onChange=${(e) => o(i, "chon", e.target.checked)} /></td>
+        <td>${nhap(p, i, "ten", "Tên")}</td><td><span class="o-vai"><${AnhVai} ...${p} />${nhap(p, i, "vai", "Chức danh")}</span></td><td>${nhap(p, i, "nhiem_vu", "Nhiệm vụ")}</td>
+        <td><${ChonAI} tt=${tt} nhan=${`AI của ${p.ten}`} ds=${tt.du_an.ai_dung} gia_tri=${p.ai} dat=${(v) => o(i, "ai", v)} /></td>
+        <td><${ChonAI} tt=${tt} nhan=${`AI dự phòng của ${p.ten}`} ds=${tt.du_an.ai_dung.filter((a) => a !== p.ai)} trong="Không có" gia_tri=${p.ai_du_phong} dat=${(v) => o(i, "ai_du_phong", v)} /></td>
+      </tr>`)}</tbody></table></div>
+    <div class="nhom-nut">
+      <button class="nut chinh" disabled=${!doi.some((p) => p.chon)} onClick=${() => lenh("tra_loi_the", { id: t.id, chon: "lap", doi })}>Lập đội (${doi.filter((p) => p.chon).length} người)</button>
+      <button class="nut" onClick=${() => dat([...doi, { ten: "Người mới", vai: "", nhiem_vu: "", ai: tt.du_an.ai_dung[0], ai_du_phong: "", chon: true }])}>Thêm người</button>
+      <button class="nut trong" onClick=${() => lenh("tra_loi_the", { id: t.id, chon: "bo" })}>Để sau</button>
     </div>
   </section>`;
 }
@@ -202,11 +228,12 @@ export function KhuThe({ tt, lenh, mo_hop }) {
   const the = tt.the;
   const chung = the.filter((t) => ["tam_dung", "het_luot", "tinh_tien", "ket", "thong_bao"].includes(t.loai));
   return html`
-    ${chung.map((t) => html`<${TheChung} key=${t.id} t=${t} lenh=${lenh} />`)}
+    ${chung.map((t) => html`<${TheChung} key=${t.id} t=${t} lenh=${lenh} tt=${tt} />`)}
     ${the.filter((t) => t.loai === "git").map((t) => html`<${TheGit} key=${t.id} t=${t} lenh=${lenh} />`)}
     ${the.filter((t) => t.loai === "lenh_kiem").map((t) => html`<${TheLenhKiem} key=${t.id} t=${t} lenh=${lenh} />`)}
     ${the.filter((t) => t.loai === "hoi").map((t) => html`<section class="the-gop" key=${t.id}><b>${ten_nguoi(tt, t.nguoi)} cần bạn trả lời</b><${TheHoi} t=${t} lenh=${lenh} /></section>`)}
     ${the.filter((t) => t.loai === "phan_vai").map((t) => html`<${ThePhanVai} key=${t.id} t=${t} lenh=${lenh} tt=${tt} />`)}
+    ${the.filter((t) => t.loai === "lap_doi").map((t) => html`<${TheLapDoi} key=${t.id} t=${t} lenh=${lenh} tt=${tt} />`)}
     ${the.filter((t) => t.loai === "ky_nang").map((t) => html`<${TheKyNang} key=${t.id} t=${t} lenh=${lenh} />`)}
     ${the.filter((t) => t.loai === "nang_cap").map((t) => html`<${TheNangCap} key=${t.id} t=${t} lenh=${lenh} />`)}`;
 }

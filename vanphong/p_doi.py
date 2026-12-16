@@ -5,6 +5,7 @@ import time
 
 from .du_an import LoiDuAn
 from .kien_thuc import slug
+from .mo_hinh import MUC_NGHI
 
 AI_HOP_LE = ("claude", "antigravity", "codex")
 VAI_CO_SAN = ["Lập trình", "Kiểm thử", "Thiết kế"]
@@ -46,8 +47,7 @@ class PhanDoi:
             if cho_quyen:
                 return "xin_quyen", "Đang chờ bạn duyệt.", ""
             if kn:
-                hd = self._hd_cuoi(t["ma"])
-                return "dang_lam", hd or "Đang trả lời…", ""
+                return "dang_lam", "Đang trả lời…", ""
             if loi:
                 return loi[0], loi[1], ""
             ra_soat = self.db.mot("SELECT ma FROM viec WHERE trang_thai='cho_duyet' AND giao_thang=0 ORDER BY ma")
@@ -59,9 +59,8 @@ class PhanDoi:
         if kn and kn.ma_viec:
             v = self.viec(kn.ma_viec)
             thu_muc = self.rel(v["thu_muc"]) if v and v.get("thu_muc") else ""
-            hd = self._hd_cuoi(t["ma"])
             st = "xin_quyen" if cho_quyen else ("dang_sua_lai" if v and v["trang_thai"] == "dang_sua_lai" else "dang_lam")
-            return st, f"#{kn.ma_viec} {v['tieu_de'] if v else ''}" + (f" · {hd}" if hd else ""), thu_muc
+            return st, f"#{kn.ma_viec} {v['tieu_de'] if v else ''}", thu_muc
         if loi:
             return loi[0], loi[1], ""
         for trang_thai, mo_ta in (("dang_sua_lai", "Bị trả lại, chờ sửa"), ("dang_lam", "Đang làm dở"),
@@ -80,12 +79,14 @@ class PhanDoi:
             return "ranh", f"Rảnh. Việc kế tiếp: #{cho['ma']} {cho['tieu_de']} (chờ mở)", ""
         return "ranh", "Rảnh, chờ việc.", ""
 
-    def _hd_cuoi(self, ma_tv: str) -> str:
-        dq = self.hoat_dong.get(ma_tv)
-        if not dq:
-            return ""
-        x = dq[-1]
-        return x["chu"] if time.time() - x["luc"] < 600 else ""
+    def nhom_luot(self, t: dict) -> list[dict]:
+        """Các hạn mức trong tài khoản của người này. Antigravity có hai: Gemini và Claude/GPT."""
+        if t["ai"] != "antigravity":
+            l = self.luot_cua(t["ai"], t["mo_hinh"] or "")
+            return [{"ten": f"{self.ten_ai(t['ai'])} {l['goi']}".strip(), "dang_dung": True, "cua_so": l["cua_so"]}]
+        dang = self.khoa_luot("antigravity", t["mo_hinh"] or "")
+        return [{"ten": ten, "dang_dung": self.khoa_luot("antigravity", mh) == dang, "cua_so": self.luot_cua("antigravity", mh)["cua_so"]}
+                for ten, mh in (("Gemini", ""), ("Claude/GPT", "claude"))]
 
     def rel(self, duong: str) -> str:
         if not duong or not self.du_an:
@@ -100,10 +101,15 @@ class PhanDoi:
         kq = []
         for t in self.ds_tv():
             st, viec, thu_muc = self.trang_thai_tv(t)
-            kq.append({**{k: t[k] for k in ("ma", "ten", "ai", "vai", "nhiem_vu", "ky_nang", "mo_hinh", "nguong_token")},
+            nang = next((k for k in list(self.kn.values()) if k.ma_tv == t["ma"] and getattr(k, "nang", False)), None)
+            kq.append({**{k: t[k] for k in ("ma", "ten", "ai", "vai", "nhiem_vu", "ky_nang", "mo_hinh", "muc_nghi", "nguong_token",
+                                          "ai_du_phong", "ai_goc")},
+                       "doi_sang": self.doi_sang(t), "ten_mo_hinh": self.ten_mo_hinh(t),
+                       "model_nang": self.ten_mo_hinh({"ai": nang.ai, "mo_hinh": nang.mo_hinh, "muc_nghi": nang.muc_nghi}) if nang else "",
                        "id": t["ma"], "la_truong_nhom": bool(t["la_truong_nhom"]), "trang_thai": st, "viec_hien_tai": viec,
-                       "thu_muc": thu_muc, "luot": self.luot_cua(t["ai"]), "chua_doc": self.chua_doc.get(t["ma"], 0),
-                       "ket_noi": self.co_ket_noi(t["ma"]), "dang_chay": bool(self.kn_dang_chay(t["ma"])),
+                       "thu_muc": thu_muc, "luot": self.luot_cua(t["ai"], t["mo_hinh"] or ""), "chua_doc": self.chua_doc.get(t["ma"], 0),
+                       "ket_noi": self.co_ket_noi(t["ma"]), "dang_chay": bool(kn := self.kn_dang_chay(t["ma"])),
+                       "bat_dau": kn.luc_gui if kn else 0, "nhom_luot": self.nhom_luot(t),
                        "ngu_canh": self.ngu_canh.get(t["ma"], 0),
                        "nguong": t["nguong_token"] or self.cd["nguong_token"],
                        "dem_nguoi": self.dem_nguoi.get(t["ma"], "")})
@@ -135,7 +141,21 @@ class PhanDoi:
     def _kiem_ai(self, ai: str) -> str:
         if ai not in AI_HOP_LE:
             raise LoiDuAn("AI không hợp lệ (chỉ có Claude, Antigravity và Codex ở bản này).")
+        if ai not in self.ai_dung():
+            raise LoiDuAn(f"Dự án này không dùng {self.ten_ai(ai)}. Muốn dùng thì bật trong Cài đặt dự án.")
         return ai
+
+    def ai_dung(self) -> list[str]:
+        """Các AI người dùng cho phép dùng trong dự án này (chưa chọn thì cả ba)."""
+        return self.db.lay_cd("ai_dung", None) or list(AI_HOP_LE)
+
+    def _kiem_du_phong(self, dp, ai: str) -> str:
+        return self._kiem_ai(dp) if dp and dp != ai else ""
+
+    @staticmethod
+    def _kiem_mo_hinh(d: dict) -> dict:
+        muc = d.get("muc_nghi") or ""
+        return {"mo_hinh": str(d.get("mo_hinh") or "").strip()[:60], "muc_nghi": muc if muc in MUC_NGHI else ""}
 
     def lenh_them_thanh_vien(self, d):
         self.can_du_an()
@@ -147,7 +167,8 @@ class PhanDoi:
             raise LoiDuAn("Đội tối đa 12 người.")
         ma = self._ma_moi(vai)
         self.db.them("thanh_vien", {"ma": ma, "ten": ten[:40], "ai": self._kiem_ai(d.get("ai", "claude")), "vai": vai[:40],
-                                    "nhiem_vu": (d.get("nhiem_vu") or "").strip()[:400], "la_truong_nhom": 0,
+                                    "ai_du_phong": self._kiem_du_phong(d.get("ai_du_phong"), d.get("ai", "claude")),
+                                    "nhiem_vu": (d.get("nhiem_vu") or "").strip()[:400], "la_truong_nhom": 0, **self._kiem_mo_hinh(d),
                                     "ky_nang": [], "thu_tu": len(self.ds_tv()), "nguoi_dung_tao": 1, "luc_tao": time.time()})
         self.he_thong(f"Đã thêm {ten} ({vai or 'chưa có vai'}).")
         self.phat_phan("doi")
@@ -159,7 +180,7 @@ class PhanDoi:
         if not t:
             raise LoiDuAn("Không có người này trong đội.")
         thay = {}
-        for k, n in (("ten", 40), ("vai", 40), ("nhiem_vu", 400), ("mo_hinh", 60)):
+        for k, n in (("ten", 40), ("vai", 40), ("nhiem_vu", 400)):
             if k in d:
                 thay[k] = str(d[k] or "").strip()[:n]
         if "ten" in thay and not thay["ten"]:
@@ -171,11 +192,21 @@ class PhanDoi:
             thay["ky_nang"] = [str(x) for x in d["ky_nang"] or []][:12]
         doi_ai = "ai" in d and d["ai"] != t["ai"]
         if doi_ai:
-            thay["ai"] = self._kiem_ai(d["ai"])
+            thay.update(ai=self._kiem_ai(d["ai"]), ai_goc="", mo_hinh_goc="", muc_nghi_goc="")  # tự chọn thì đây là AI chính thức
+        if doi_ai or "mo_hinh" in d:  # tên model không dùng chung giữa các hãng: đổi AI mà không chọn thì về mặc định
+            thay.update(self._kiem_mo_hinh(d))
+        if "ai_du_phong" in d:
+            thay["ai_du_phong"] = self._kiem_du_phong(d["ai_du_phong"], d.get("ai") or t["ai"])
         thay["nguoi_dung_tao"] = 1
         self.db.sua("thanh_vien", "ma", t["ma"], thay)
+        moi = {**t, **thay}
+        if self.khoa_luot_tv(moi) != self.khoa_luot_tv(t):  # sang hạn mức khác: thẻ báo hết lượt cũ không còn đúng
+            self.xoa_the_loai("het_luot", nguoi=t["ma"])
         if doi_ai:
             self.doi_ai_tv(t["ma"], d["ai"])
+        elif "mo_hinh" in thay and (thay["mo_hinh"], thay["muc_nghi"]) != (t["mo_hinh"] or "", t["muc_nghi"]):
+            self.he_thong(f"{t['ten']} đổi model từ lượt sau: {self.ten_mo_hinh(moi) or 'mặc định'}.")
+            self.day(t["ma"])  # tin đang chờ vì hết lượt thì model mới chạy được ngay
         self.phat_phan("doi")
 
     def lenh_xoa_thanh_vien(self, d):
@@ -199,7 +230,7 @@ class PhanDoi:
         hien = {t["ma"]: t for t in self.ds_tv()}
         for p in doi_moi[:12]:
             ma = (p.get("ma") or "").strip()
-            ai = p.get("ai") if p.get("ai") in AI_HOP_LE else "claude"
+            ai = p.get("ai") if p.get("ai") in self.ai_dung() else self.ai_dung()[0]
             if ma in hien:
                 t = hien[ma]
                 if t["nguoi_dung_tao"] or t["la_truong_nhom"]:
@@ -208,7 +239,7 @@ class PhanDoi:
                                                      "vai": str(p.get("vai") or t["vai"])[:40],
                                                      "nhiem_vu": str(p.get("nhiem_vu") or t["nhiem_vu"])[:400]})
                 if ai != t["ai"]:
-                    self.db.sua("thanh_vien", "ma", ma, {"ai": ai})
+                    self.db.sua("thanh_vien", "ma", ma, {"ai": ai, "ai_goc": "", "mo_hinh": "", "mo_hinh_goc": "", "muc_nghi": "", "muc_nghi_goc": ""})
                     self.doi_ai_tv(ma, ai)
                 thay.append(f"sửa {p.get('ten') or t['ten']}")
             elif len(self.ds_tv()) < 12:

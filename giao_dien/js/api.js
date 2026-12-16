@@ -14,12 +14,13 @@ export async function goi(lenh, du_lieu = {}) {
   }
 }
 
-export function nghe_su_kien(xu_ly, khi_mat) {
-  let nguon = null;
+export function nghe_su_kien(xu_ly, khi_noi_lai) {
+  let nguon = null, da_mat = false;
   const mo = () => {
     nguon = new EventSource(`/api/su-kien?t=${encodeURIComponent(MA)}`);
     nguon.onmessage = (e) => { try { xu_ly(JSON.parse(e.data)); } catch (_) { /* bỏ qua tin hỏng */ } };
-    nguon.onerror = () => { nguon.close(); khi_mat && khi_mat(); setTimeout(mo, 2000); };
+    nguon.onopen = () => { if (da_mat) khi_noi_lai(); da_mat = false; };  // sự kiện lúc mất kết nối đã trôi qua
+    nguon.onerror = () => { nguon.close(); da_mat = true; setTimeout(mo, 2000); };
   };
   mo();
   return () => nguon && nguon.close();

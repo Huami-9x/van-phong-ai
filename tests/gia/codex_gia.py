@@ -52,8 +52,8 @@ def cong_cu(ten, ts):
     return phien["mcp"].cong(ten, ts) if kq["action"] == "accept" else "Bị từ chối"
 
 
-def luot(id_luot, tin):
-    chu, loi = [], None
+def luot(id_luot, tin, so_anh=0):
+    chu, loi = [f"codex giả thấy {so_anh} ảnh"] if so_anh else [], None
     for loai, noi in lenh_trong(tin):
         if loai == "LỆNH":
             kq = hoi("item/commandExecution/requestApproval", itemId="c1", command=noi, cwd=phien["cwd"], reason="Cần ra ngoài")
@@ -109,11 +109,14 @@ for dong in sys.stdin:
         mcp = p["config"].get("mcp_servers.vanphong")
         phien["mcp"] = MCP(mcp) if mcp else None
         ra({"id": i, "result": {"thread": {"id": phien["id"]}, "sandbox": {"type": p["sandbox"]}}})
+    elif pt == "model/list":
+        ra({"id": i, "result": {"data": [{"id": "gpt-x", "displayName": "GPT-X", "hidden": False,
+                                          "supportedReasoningEfforts": [{"reasoningEffort": "medium"}]}]}})
     elif pt == "turn/start":
         dung.clear()
         il = str(uuid.uuid4())
         ra({"id": i, "result": {"turn": {"id": il, "status": "inProgress"}}})
-        threading.Thread(target=luot, args=(il, p["input"][0]["text"]), daemon=True).start()
+        threading.Thread(target=luot, args=(il, p["input"][0]["text"], sum(os.path.isfile(x["path"]) for x in p["input"] if x["type"] == "localImage")), daemon=True).start()
     elif pt == "turn/interrupt":
         dung.set()
         ra({"id": i, "result": {}})

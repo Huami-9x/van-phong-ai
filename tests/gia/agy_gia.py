@@ -14,6 +14,10 @@ if "--version" in sys.argv:
 if sys.argv[1:2] == ["usage"]:
     print(json.dumps({"quota": {"usedPercent": 42, "resetTime": "2030-01-01T10:00:00Z"}}))
     sys.exit(0)
+if sys.argv[1:2] == ["models"]:
+    print("Fetching available models...\ngemini-x-high\tGemini X (High)\ngemini-x-low\tGemini X (Low)\n"
+          "gemini-pro-orchestrator\tOrchestrator (Carbon)")
+    sys.exit(0)
 
 khoa = threading.Lock()
 cho: dict = {}
@@ -52,6 +56,9 @@ def prompt(id_, p):
     ra({"method": "session/update", "params": {"sessionId": sid, "update": {"sessionUpdate": "usage_update", "used": 12000, "size": 1048576}}})
     tin = p["prompt"][0]["text"]
     ca = tin
+    anh = [x for x in p["prompt"] if x["type"] == "image" and x["data"]]
+    if anh:
+        chu(sid, f"antigravity giả thấy {len(anh)} ảnh\n")
     if tin.startswith("Bạn là"):  # bỏ phần lời dặn app gửi kèm lượt đầu
         tin = tin.split("\n\n---\n\n", 1)[-1]
     if "Đây là bài thử" in tin:
@@ -119,7 +126,7 @@ for dong in sys.stdin:
     pt, p, id_ = d["method"], d.get("params") or {}, d.get("id")
     modes = {"currentModeId": phien["mode"], "availableModes": [{"id": m} for m in ("default", "accept-edits", "auto", "plan")]}
     if pt == "initialize":
-        ra({"id": id_, "result": {"protocolVersion": 1, "agentCapabilities": {"loadSession": True}}})
+        ra({"id": id_, "result": {"protocolVersion": 1, "agentCapabilities": {"loadSession": True, "promptCapabilities": {"image": True}}}})
     elif pt in ("session/new", "session/load"):
         if pt == "session/load" and p.get("sessionId") == "mat":
             ra({"id": id_, "error": {"code": -32000, "message": "Không có phiên"}})
@@ -133,6 +140,11 @@ for dong in sys.stdin:
     elif pt == "session/set_mode":
         phien["mode"] = p["modeId"]
         ra({"id": id_, "result": {}})
+    elif pt == "session/set_config_option":
+        if p["value"] in ("gemini-x", "gemini-pro-orchestrator", "low", "high"):
+            ra({"id": id_, "result": {"configOptions": []}})
+        else:
+            ra({"id": id_, "error": {"code": -32602, "message": "Unknown model ID: " + p["value"]}})
     elif pt == "session/prompt":
         threading.Thread(target=prompt, args=(id_, p), daemon=True).start()
     elif pt == "session/cancel":

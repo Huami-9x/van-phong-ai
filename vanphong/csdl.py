@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 
 THU_MUC_SQL = Path(__file__).resolve().parent / "sql"
-COT_JSON = {"tieu_chi", "pham_vi", "bi_chan_boi", "tep_doc", "tep_doi", "cong", "ky_nang", "du_lieu"}
+COT_JSON = {"tieu_chi", "pham_vi", "bi_chan_boi", "tep_doc", "tep_doi", "cong", "ky_nang", "du_lieu", "anh"}
 
 
 class CSDL:

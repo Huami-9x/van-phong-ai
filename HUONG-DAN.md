@@ -12,13 +12,15 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
    - kết quả ghi vào `thu-cli-that-ket-qua.txt`, gửi tệp này cho Claude.
 
 ## Cách làm việc
-1. **Mở dự án.** Ở thanh bên, bấm "Mở thư mục" hoặc "Dự án mới".
-   - Lần đầu mở, đội có sẵn: Trưởng nhóm (Claude) và Lập trình 1 (Antigravity).
+1. **Mở dự án.** Ở thanh bên (thu nhỏ hay mở rộng bằng nút khung có vạch dọc ở góc trên bên trái), bấm "Mở thư mục" hoặc "Dự án mới".
+   - **Dự án mới:** ghi mục đích dự án, chọn AI dùng trong dự án, AI làm trưởng nhóm và AI dự phòng. App gợi ý đội theo ngành (SEO, marketing, phần mềm…). Bạn sửa tên, chức danh, AI, bỏ bớt người rồi bấm "Lập đội". Trưởng nhóm tự bắt đầu ngay: đọc tài liệu, hỏi lại bạn, rồi trình kế hoạch. Ngành lạ thì trưởng nhóm tra một lần, lần sau app nhớ sẵn.
+     - **Tài liệu tham khảo** (không bắt buộc): mỗi dòng một link hoặc một thư mục trên máy. Ô bên dưới ghi bạn muốn làm gì với nó, ví dụ "xem rồi lấy phần skill hợp với dự án". Trưởng nhóm xem xong sẽ hỏi lại bạn rồi mới lập kế hoạch. Trang cần đăng nhập thì app không mở được; tệp PDF, Word trên web thì tải về rồi đưa thư mục.
+   - **Mở thư mục có sẵn:** lần đầu mở, đội gồm Trưởng nhóm (Claude) và Lập trình 1 (Antigravity). Muốn đội theo ngành thì vào Cài đặt dự án, ghi mục đích rồi bấm "Gợi ý đội theo mục đích".
    - App hiện thẻ "Lệnh kiểm tra cho cổng tự động". Duyệt lệnh test mà app đoán, hoặc tự sửa.
-2. **Nói với Trưởng nhóm.** Bấm bàn Trưởng nhóm hoặc nút "Chat với Trưởng nhóm".
+2. **Nói với Trưởng nhóm.** Bấm ô Trưởng nhóm ở hàng dưới cùng, cửa sổ chat nổi lên ngay phía trên.
    - Trưởng nhóm hỏi lại bằng thẻ chọn: lựa chọn nên dùng đứng đầu, ghi "(khuyên dùng)".
    - Trưởng nhóm lập kế hoạch rồi trình cho bạn: thẻ "Duyệt kế hoạch" ở góc phải trên.
-3. **Trưởng nhóm giao việc.**
+3. **Trưởng nhóm giao việc.** Thanh "Xong 1/4 · 25%" ở đầu trang cho biết đội làm tới đâu, bấm vào thì mở Bảng việc.
    - Mỗi việc làm trong một thư mục riêng `.van-phong-ai\viec\<mã>`, trên nhánh riêng `vp/viec-<mã>`.
    - Nhân viên chỉ được sửa tệp trong phạm vi được giao. Chưa rõ thì nhân viên hỏi trưởng nhóm, không hỏi bạn.
 4. **Nhân viên làm xong.** App tự commit vào nhánh của việc, rồi chạy cổng kiểm tra:
@@ -27,30 +29,79 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
    - lệnh kiểm lỗi.
 
    Trượt thì app tự trả việc lại cho nhân viên. Qua thì trưởng nhóm rà soát.
-5. **Thẻ "Đưa vào dự án chính".** Thẻ hiện khi trưởng nhóm đã hết lỗi.
+5. **Thẻ "Đưa vào dự án chính".** Thẻ hiện ở cuối phòng làm việc khi trưởng nhóm đã hết lỗi. Đang đọc tin cũ thì bấm "… thẻ chờ bạn quyết" ở đầu trang để tới thẻ.
    - Thẻ có các nút: "Xem thay đổi", "Trả lại" (kèm lý do) và "Nhờ rà độc lập" (một AI khác hãng đọc lại code).
    - **Chỉ khi bạn bấm "Đưa vào dự án chính" thì mới gộp.** Gộp xong, app chạy lại lệnh kiểm tra trên dự án chính. Hỏng thì app tự hoàn tác lần gộp.
 6. **Nhắn thẳng cho nhân viên.** Bấm bàn của nhân viên.
    - Nhân viên đang rảnh thì tin nhắn trở thành một "việc giao thẳng".
    - Việc giao thẳng không qua trưởng nhóm rà, nhưng vẫn vào dự án chính qua thẻ duyệt.
 
+## Đọc một ô AI
+- **Vòng quanh ảnh:** lượt 5 giờ **còn lại** (Codex miễn phí: lượt 30 ngày). Còn nguyên thì vòng đầy, dùng tới đâu rút tới đó. **Số bên phải, ví dụ 95% / 43%:** lượt 5 giờ còn lại / lượt tuần còn lại. Ngữ cảnh xem trong cửa sổ chat; đầy thì app tự mở phiên mới kèm bản bàn giao.
+- Xanh là còn trên 50%, vàng từ 50% trở xuống, đỏ từ 20% trở xuống. Bấm ảnh hoặc số % để xem bảng hạn mức.
+- Trong bảng đó, vạch đứng trên thanh tuần là mức nên còn nếu dùng đều mỗi ngày. **Vượt 13%** là đang dùng nhanh hơn mức đó.
+- App tự hỏi lại số mỗi phút khi cửa sổ đang mở, không tốn lượt; nút ↻ để hỏi ngay. Riêng Codex chỉ có số mới khi đang kết nối. Giờ của số nằm ở đầu bảng.
+- **Xem chi tiết và ngữ cảnh** cho biết ngữ cảnh gồm những phần nào (chỉ Claude cho biết từng phần).
+- **Hình chibi** theo chức danh (kính lúp là kiểm thử, tai nghe là lập trình, mũ nồi là thiết kế…), màu nền theo AI. Đổi chức danh thì hình tự đổi; chức danh lạ dùng hình bảng kiểm.
+- **Đang làm gì:** ai đang chạy thì phòng chung và cửa sổ chat có một dòng mờ, ví dụ "Đang chạy lệnh… 6 giây ›". Bấm vào để xem các bước.
+- Bấm vào tên để mở chat. Thu nhỏ chat thì còn biểu tượng tròn ở góc phải, bấm vào để mở lại. Lập kế hoạch và Nhờ phân vai nằm trong cửa sổ chat của Trưởng nhóm.
+
+## Khi AI gần hết hoặc hết lượt
+- **Gần hết:** app hỏi "Đổi sang…" hay "Giữ nguyên". Bấm "Giữ nguyên" thì vẫn còn nút hai mũi tên nhỏ trên ô của người đó để đổi sau. Nhóm vẫn làm tiếp.
+- **Hết hẳn:** người đã chọn AI dự phòng thì app tự đổi và làm tiếp. Chưa chọn hoặc dự phòng cũng hết thì app dừng và hỏi.
+- **Có lượt lại:** người đó làm xong việc đang dở rồi tự quay về AI ban đầu.
+- Chọn AI dự phòng trong ⚙ ở cửa sổ chat của từng người.
+
+## Danh sách dự án
+- Tên thư mục dự án (và thư mục chứa nó) không dùng dấu phẩy hay dấu chấm phẩy, vì app làm ra dễ bị lỗi "no Qt platform plugin". Tạo dự án mới thì app tự đặt thư mục không dấu, ví dụ "Lọc âm, mic" thành `loc-am-mic`. Mở thư mục có sẵn mà có hai dấu đó thì app nhắc bạn đổi tên trước.
+- Bấm tên dự án để mở, các trang của nó bung ra ngay bên dưới. Thứ tự dự án giữ nguyên.
+- Di chuột vào tên dự án để **ghim** lên đầu hoặc bỏ khỏi danh sách. Nút ba vạch cạnh chữ DỰ ÁN để sắp xếp.
+- Văn phòng, Bảng việc, Bộ nhớ là riêng từng dự án. Kho kỹ năng dùng chung cho mọi dự án, còn việc gán kỹ năng cho ai thì riêng từng dự án.
+
+## Trưởng nhóm làm việc với bạn thế nào
+1. Bạn nói ý muốn, nói sơ cũng được. Trưởng nhóm hỏi lại bằng thẻ chọn, bằng lời thường. Câu nào không biết thì bấm **Bỏ qua câu này**, trưởng nhóm tự chọn.
+2. Trưởng nhóm trình **kế hoạch**: bạn sẽ có gì, không làm gì, điều nó tự quyết, rủi ro. Bạn bấm **Duyệt kế hoạch**, hoặc ghi góp ý rồi bấm **Chưa duyệt**. Chưa duyệt thì app không cho giao việc.
+3. Duyệt xong, trưởng nhóm tự giao việc, tự trả lời nhân viên. Nó chỉ hỏi lại khi đổi thứ bạn sẽ thấy, có thể mất dữ liệu, tốn tiền, gửi gì ra ngoài, đụng mật khẩu hoặc khó quay lại.
+4. Nhân viên sửa tệp đúng phạm vi thì không hỏi bạn. Lệnh kiểm tra bạn đã đặt trong Cài đặt dự án cũng không hỏi. Lệnh khác:
+   - chỉ xem thông tin thì app cho qua;
+   - lệnh thường (chạy thử, kiểm tra, tải thư viện, đọc hoặc chạy thứ ở ngoài dự án, tệp tạm, xóa tệp trong thư mục riêng của việc) thì Trưởng nhóm đọc rồi duyệt thay bạn. Trước khi xóa, app tự lưu một mốc. Xem lại ở Bảng việc, nút "Chi tiết";
+   - lệnh nhạy cảm (xóa hoặc sửa tệp của bạn ở ngoài, cài vào máy, đổi cài đặt Windows, gửi ra mạng, đụng mật khẩu, thu âm…) thì vẫn hỏi bạn, thẻ ghi rõ "Vì sao cần bạn quyết".
+5. Việc xong, thẻ **Đưa vào dự án chính** ghi bạn được gì, thử thế nào, rủi ro gì. Bạn bấm thì mới vào dự án.
+
+## Gửi ảnh
+Trong cửa sổ chat của từng người: bấm nút ảnh, dán bằng Ctrl+V, hoặc kéo thả ảnh vào. Mỗi tin tối đa 6 ảnh, gửi mỗi ảnh không cũng được. Bấm ảnh trong tin để xem lớn.
+
+## Mất điện, hết lượt, quay lại
+- **Làm tiếp:** app tự ghi tiến độ của từng việc sau mỗi lượt, và khoảng mỗi phút khi đang làm (tệp đã đổi, bước gần nhất, câu cuối). Mở lại app thì bấm **Làm tiếp** ở thẻ hiện ra, nhân viên đọc phần đó rồi làm tiếp. App không tự chạy khi bạn chưa bấm.
+- **Quay lại một việc:** bấm **Quay lại** trong cửa sổ chat của nhân viên hoặc ở Bảng việc, chọn mốc. Tệp về đúng lúc đó, nhân viên dừng và được báo là bạn bỏ hướng vừa làm. Bạn nhắn hướng mới.
+- **Quay lại dự án chính:** Bảng việc, nút **Quay lại mốc cũ**. Mỗi lần đưa một việc vào dự án là một mốc.
+- Bản trước khi quay lại cũng được giữ. Mỗi việc giữ 40 mốc gần nhất; việc đóng thì xóa mốc của việc đó. Tệp Git bỏ qua (như `.venv`) không nằm trong mốc.
+
+## Chọn model cho từng người
+- Trong cửa sổ chat của từng người, bấm nút tên model (ban đầu ghi "Model mặc định") rồi chọn model và mức suy nghĩ. Trong ⚙ cũng chọn được.
+- Có hiệu lực từ lượt sau. Đổi model thì app mở phiên mới kèm bản bàn giao; chỉ đổi mức suy nghĩ thì giữ phiên.
+- Antigravity có hai hạn mức riêng: một cho Gemini (gồm Orchestrator), một cho Claude và GPT. Mỗi người tính theo model đang chọn, nên Gemini hết lượt thì có thể đổi sang Claude trong Antigravity để làm tiếp.
+- Việc sửa 2 lần chưa hết lỗi thì app tự cho sửa bằng model mạnh nhất (Claude Opus, Gemini Carbon, GPT-6-Luna), nút model trong cửa sổ chat hiện dấu ↑. Việc xong thì về model cũ.
+- **Fable** của Claude đòi mua thêm lượt ngoài gói, nên app không tự chuyển sang.
+- **Orchestrator** của Antigravity dùng một model lập kế hoạch, model khác làm. Chậm hơn, hợp với việc khó.
+
 ## Các nút hay dùng
 - **Lập kế hoạch:** bật lại chế độ lập kế hoạch của trưởng nhóm.
 - **Nhờ phân vai:** trưởng nhóm đề xuất cách sắp đội, bạn bấm áp dụng.
 - **⚙ trong cửa sổ chat:** đổi tên, vai, AI, model, ngưỡng token riêng, hoặc bỏ người đó khỏi đội.
-- **⏹ trong cửa sổ chat:** dừng lượt đang chạy. **"Dừng cả nhóm"** ở đầu trang dừng mọi người.
+- **⏹ trong cửa sổ chat:** dừng lượt đang chạy. **"Dừng cả nhóm"** ở đầu trang (nút ô vuông khi không ai đang chạy) dừng mọi người.
 - **"Kết nối lại":** dùng khi AI mất kết nối hoặc bị treo.
 - **Bảng việc:** việc xếp theo giai đoạn. Mỗi việc có nút Chi tiết, Kẹt, Hủy.
 - **Bộ nhớ:**
   - bộ nhớ chung và sổ tay riêng;
   - bài học tầng 1 (sửa được);
   - bộ bài thử, nút "Đề xuất cải tiến…" (tự nâng cấp tầng 2, chỉ chạy khi bạn bấm).
-- **Kỹ năng:** gán kỹ năng cho từng người, thêm kỹ năng từ một thư mục.
+- **Kỹ năng:** trưởng nhóm tự chọn 0–3 kỹ năng cho mỗi việc; bạn đánh dấu cột "Chung" cho kỹ năng ai cũng cần, gán riêng cho từng người, hoặc thêm kỹ năng từ một thư mục. Việc chưa bắt đầu thì sửa kỹ năng được ở Bảng việc.
 - **Tài khoản:** đăng nhập, thêm tài khoản Claude, chọn tài khoản cho dự án, tải AI.
-- **Cài đặt dự án:** lệnh test, lệnh kiểm lỗi, lệnh build (nút "Chạy build"), quyền sửa code của trưởng nhóm.
+- **Cài đặt dự án:** mục đích, tài liệu tham khảo, các AI được dùng, lệnh test, lệnh kiểm lỗi, lệnh build (nút "Chạy build"), quyền sửa code của trưởng nhóm.
 
 ## Nơi lưu
-- **Cài đặt của app:** `du-lieu\cai-dat.json`.
+- **Cài đặt của app:** `du-lieu\cai-dat.json`. **Chức danh theo ngành đã nhớ:** `du-lieu\nganh-nghe.json`.
 - **Dữ liệu của mỗi dự án:** `<dự án>\.van-phong-ai\`. Git được dặn bỏ qua thư mục này. Trong đó gồm:
   - `van-phong.db`: đội, việc, tin;
   - `viec\`: thư mục riêng của từng việc;

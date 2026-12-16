@@ -34,28 +34,37 @@ CONG_CU = {
     "giao_viec": _o(
         "Giao một việc cho một nhân viên. App tạo thư mục riêng (git worktree) và nhánh riêng cho việc. "
         "pham_vi là danh sách tệp hoặc mẫu tệp nhân viên được sửa (ví dụ src/auth/**); các việc đang mở không được "
-        "có phạm vi chồng nhau. giai_doan: số thứ tự giai đoạn (việc cùng giai đoạn chạy song song, giai đoạn sau chỉ mở "
-        "khi giai đoạn trước xong). bi_chan_boi: mã các việc phải xong trước.",
+        "có phạm vi chồng nhau. giai_doan: số thứ tự giai đoạn, khớp với cac_buoc đã trình (việc cùng giai đoạn chạy song song, giai đoạn sau chỉ mở "
+        "khi giai đoạn trước xong). bi_chan_boi: mã các việc phải xong trước. "
+        "ky_nang: 0-3 tên kỹ năng trong kho thật sự cần cho việc này, không cần thì bỏ trống.",
         {"nguoi": {**S, "description": "mã nhân viên, ví dụ laptrinh1"}, "tieu_de": S, "muc_tieu": S,
          "tieu_chi_xong": DS, "pham_vi": DS, "giai_doan": {"type": "integer"},
-         "bi_chan_boi": {"type": "array", "items": {"type": "integer"}}, "linh_vuc": S},
+         "bi_chan_boi": {"type": "array", "items": {"type": "integer"}}, "linh_vuc": S, "ky_nang": DS},
         ("nguoi", "tieu_de", "muc_tieu", "tieu_chi_xong", "pham_vi")),
     "tra_loi_nhan_vien": _o("Trả lời câu hỏi của nhân viên về một việc. Việc được mở lại cho nhân viên làm tiếp.",
                             {"ma_viec": {"type": "integer"}, "quyet_dinh": S, "ly_do": S}, ("ma_viec", "quyet_dinh")),
     "tra_lai_viec": _o("Rà soát xong mà còn lỗi: trả việc cho nhân viên sửa trên cùng nhánh, kèm danh sách lỗi cụ thể.",
                        {"ma_viec": {"type": "integer"}, "loi": DS, "can_kiem_lai": DS, "goi_y": S}, ("ma_viec", "loi")),
     "de_xuat_gop": _o("Rà soát xong, hết lỗi: đề xuất đưa việc vào dự án chính. Người dùng bấm duyệt mới gộp.",
-                      {"ma_viec": {"type": "integer"}, "tom_tat": S, "canh_bao": DS}, ("ma_viec", "tom_tat")),
+                      {"ma_viec": {"type": "integer"}, "canh_bao": DS,
+                       "tom_tat": {**S, "description": "ba dòng, lời thường: Bạn được gì / Thử thế nào / Rủi ro"}}, ("ma_viec", "tom_tat")),
     "hoi_nguoi_dung": _o(
         "Hỏi người dùng bằng thẻ chọn. Mỗi câu có 2-4 lựa chọn, lựa chọn nên dùng đánh dấu khuyen_dung. "
         "Câu trả lời đến ở lượt sau; gọi xong thì kết thúc lượt.",
         {"tieu_de": S, "cau_hoi": CAU_HOI}, ("cau_hoi",)),
+    "trinh_ke_hoach": _o(
+        "Trình kế hoạch cho người dùng duyệt một lần trước khi giao_viec. Người dùng không biết lập trình: viết lời thường. "
+        "Gọi xong thì kết thúc lượt.",
+        {"tieu_de": S, "ban_se_co": {**S, "description": "người dùng sẽ có gì, dùng thế nào"},
+         "khong_lam": DS, "tu_quyet": {**DS, "description": "những điều trưởng nhóm tự chọn, kèm lý do ngắn"},
+         "rui_ro": DS, "cac_buoc": {**DS, "description": "các giai đoạn, mỗi giai đoạn một dòng"}},
+        ("tieu_de", "ban_se_co", "cac_buoc")),
     "xem_bang_viec": _o("Xem danh sách việc và trạng thái.", {}),
     "ghi_bai_hoc": _o("Ghi một bài học rút ra từ lỗi (việc bị trả lại, cổng kiểm tra trượt...).",
                       {"linh_vuc": S, "trieu_chung": S, "nguyen_nhan": S, "quy_tac": S, "ma_viec": {"type": "integer"}},
                       ("trieu_chung", "quy_tac")),
     "phan_vai": _o("Đề xuất cách sắp đội. Mỗi người: ma (bỏ trống nếu là người mới), ten, vai, nhiem_vu, ai "
-                   "(claude hoặc antigravity).",
+                   "(claude, antigravity hoặc codex).",
                    {"doi": {"type": "array", "items": {"type": "object", "properties": {
                        "ma": S, "ten": S, "vai": S, "nhiem_vu": S, "ai": S}, "required": ["ten", "vai"]}}, "ly_do": S},
                    ("doi",)),
@@ -65,6 +74,9 @@ CONG_CU = {
                       {"ten": S, "muc_tieu": S, "pham_vi": DS, "lenh_kiem": {**S, "description": "lệnh đạt thì thoát 0"},
                        "tep_mau": {"type": "object", "description": "tệp tạo sẵn trước khi làm: {đường dẫn: nội dung}"}},
                       ("ten", "muc_tieu", "lenh_kiem")),
+    "doc_tai_lieu": _o("Mở một tài liệu tham khảo và lấy phần chữ. nguon là link (trang web, kho GitHub, tệp trong kho) hoặc đường dẫn đầy đủ "
+                       "tới thư mục, tệp. Thư mục và kho GitHub thì trả danh sách tệp. Link người dùng chưa ghi thì app hỏi họ trước.",
+                       {"nguon": S, "tu": {"type": "integer", "description": "đọc tiếp từ chữ thứ mấy, mặc định 0"}}, ("nguon",)),
     # ----- nhân viên -----
     "nhan_viec": _o("Xem việc đang được giao cho bạn (mục tiêu, phạm vi tệp, tiêu chí xong, bài học kèm theo).", {}),
     "bao_cao_xong": _o(
@@ -82,9 +94,10 @@ CONG_CU = {
 }
 
 THEO_VAI = {
-    "truong_nhom": ["giao_viec", "tra_loi_nhan_vien", "tra_lai_viec", "de_xuat_gop", "hoi_nguoi_dung", "xem_bang_viec",
-                    "ghi_bai_hoc", "phan_vai", "de_xuat_ky_nang", "ghi_bai_thu", "tim_lich_su", "ghi_bo_nho"],
-    "nhan_vien": ["nhan_viec", "bao_cao_xong", "hoi_truong_nhom", "tim_lich_su", "ghi_bo_nho"],
+    "truong_nhom": ["giao_viec", "tra_loi_nhan_vien", "tra_lai_viec", "de_xuat_gop", "hoi_nguoi_dung",
+                    "trinh_ke_hoach", "xem_bang_viec",
+                    "ghi_bai_hoc", "phan_vai", "de_xuat_ky_nang", "ghi_bai_thu", "tim_lich_su", "ghi_bo_nho", "doc_tai_lieu"],
+    "nhan_vien": ["nhan_viec", "bao_cao_xong", "hoi_truong_nhom", "tim_lich_su", "ghi_bo_nho", "doc_tai_lieu"],
     "ra_soat": [],
 }
 
