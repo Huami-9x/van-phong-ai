@@ -151,6 +151,7 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
 - Vai có sẵn nằm ở `kho_vai.CO_SAN`, tên vai phải khớp `nganh_nghe.py` (có bài kiểm tra). Người dùng sửa thì bản trong `du-lieu/phan-vai.json` thắng.
 - Đã loại: `ad-creative`, `product-description-generator` (bảo cài thêm gói ngoài), `reproduce-bug-report` (cần dịch vụ đám mây), `webapp-testing`, `generating-python-installer` (dài, nửa tiếng Trung), `keyword-research` (cần công cụ trả tiền).
 - Sửa `_mo_ta_ky_nang`: đọc được mô tả nhiều dòng (`>-`).
+- Đã thử thật: Claude, Codex, Antigravity đều mở được kỹ năng khi được nhắc. Không nhắc: sửa lỗi dễ thì không AI nào mở; viết kịch bản video thì Claude và Codex tự mở `short-form-video-script` (Antigravity chưa thử bài này).
 
 ## Cấu trúc
 - **`vanphong/loi.py`**: lớp `VanPhong`, ghép từ các phần dưới đây. Lệnh của giao diện là các hàm `lenh_<tên>`, xử lý thẻ là các hàm `the_<loại>`, công cụ MCP là các hàm `cc_<tên>`.
