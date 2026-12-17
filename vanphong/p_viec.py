@@ -121,7 +121,7 @@ class PhanViec:
 
     # ---------- tạo việc ----------
     def tao_viec(self, nguoi: str, tieu_de: str, muc_tieu: str, tieu_chi: list, pham_vi: list, giai_doan: int = 1,
-                 bi_chan_boi: list | None = None, linh_vuc: str = "", giao_thang: bool = False, ky_nang: list | None = None) -> int:
+                 bi_chan_boi: list | None = None, linh_vuc: str = "", giao_thang: bool = False) -> int:
         t = self.tv(nguoi)
         if not t or t["la_truong_nhom"]:
             raise LoiDuAn(f"Không có nhân viên mã {nguoi}. Đội: " + ", ".join(x["ma"] for x in self.ds_tv() if not x["la_truong_nhom"]))
@@ -139,43 +139,20 @@ class PhanViec:
         for m in chan:
             if not self.viec(m):
                 raise LoiDuAn(f"Không có việc #{m} để chờ.")
-        ky_nang = self.kiem_ky_nang(ky_nang or [])
         bay_gio = time.time()
         ma = self.db.them("viec", {"tieu_de": tieu_de.strip()[:200], "muc_tieu": (muc_tieu or "").strip()[:4000],
                                    "tieu_chi": [str(x)[:300] for x in tieu_chi or []][:20], "pham_vi": pham_vi[:40],
                                    "linh_vuc": (linh_vuc or "").strip()[:60], "nguoi": nguoi, "giai_doan": max(1, int(giai_doan or 1)),
-                                   "bi_chan_boi": chan, "trang_thai": "cho_lam", "giao_thang": int(giao_thang), "ky_nang": ky_nang,
+                                   "bi_chan_boi": chan, "trang_thai": "cho_lam", "giao_thang": int(giao_thang),
                                    "luc_tao": bay_gio, "luc_cap_nhat": bay_gio})
         loi_dan.ghi_ban_giao(self.du_an["duong_dan"], f"viec-{ma}", {
             "Mục tiêu": muc_tieu, "Tiêu chí xong": "\n".join(f"- {x}" for x in tieu_chi or []) or "(theo yêu cầu)"})
         self.phat_phan("viec", "doi")
         return ma
 
-    # ---------- kỹ năng theo việc: chỉ nạp cái cần để đỡ tốn token ----------
-    def kho_cho_viec(self) -> str:
-        """Tên và mô tả ngắn cho trưởng nhóm chọn. Kỹ năng chung ai cũng có nên không liệt kê."""
-        chung = self.db.lay_cd("ky_nang_chung", [])
-        return "\n".join(f"- {k['ten']}: {k['mo_ta'][:160]}" for k in kien_thuc.ds_ky_nang() if k["ten"] not in chung)
-
-    def kiem_ky_nang(self, ds: list) -> list[str]:
-        chung, kho = self.db.lay_cd("ky_nang_chung", []), [k["ten"] for k in kien_thuc.ds_ky_nang()]
-        ds = [x for x in dict.fromkeys(str(x).strip() for x in ds) if x and x not in chung]
-        la = [x for x in ds if x not in kho]
-        if la:
-            raise LoiDuAn(f"Kho không có kỹ năng {', '.join(la)}. Đang có: {', '.join(kho)}.")
-        if len(ds) > 3:
-            raise LoiDuAn("Mỗi việc chỉ chọn tối đa 3 kỹ năng (không tính kỹ năng chung).")
-        return ds
-
     def ky_nang_nap(self, t: dict, v: dict | None) -> list[str]:
+        """Của cả đội, của người này, và của việc (việc giao từ trước khi có kho theo vai)."""
         return list(dict.fromkeys(self.db.lay_cd("ky_nang_chung", []) + (t["ky_nang"] or []) + (v["ky_nang"] if v else [])))
-
-    def lenh_sua_ky_nang_viec(self, d):
-        self.can_du_an()
-        ds = self.kiem_ky_nang(d.get("ky_nang") or [])
-        if not self.db.chay("UPDATE viec SET ky_nang=? WHERE ma=? AND trang_thai='cho_lam'", (ds, int(d.get("ma") or 0))).rowcount:
-            raise LoiDuAn("Việc đã bắt đầu nên không đổi kỹ năng được nữa.")
-        self.phat_phan("viec")
 
     def giao_thang(self, t: dict, noi: str, anh: list | None = None):
         """Người dùng nhắn thẳng cho nhân viên (mục 11). Đang có việc thì tin vào việc đó; rảnh thì tạo việc giao thẳng."""

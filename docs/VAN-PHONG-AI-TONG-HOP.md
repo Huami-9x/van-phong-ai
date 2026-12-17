@@ -46,7 +46,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 **Cập nhật 15/12/2026 tối:** người dùng duyệt bốn thay đổi:
 - tạo dự án mới theo mục đích, trưởng nhóm gợi ý đội theo ngành, app nhớ chức danh (mục 3.1);
 - AI dự phòng cho từng người, thay quy tắc "đúng hai nút" khi hết lượt (mục 9);
-- trưởng nhóm chọn 0–3 kỹ năng cho từng việc, cộng kỹ năng chung (mục 10);
+- mục lục kỹ năng theo vai của người đó, cộng kỹ năng của cả đội; AI tự mở cái cần (mục 10);
 - hàng đội nằm cố định dưới đáy trang, chat nổi ngay trên hàng đó (mục 2.1).
 
 ---
@@ -68,7 +68,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 
 ### 2.1 Bố cục
 - **Thanh bên trái** giống Antigravity: danh sách dự án gần đây, nút "Mở thư mục", nút "Dự án mới" (tạo thư mục, `git init`, commit đầu tiên), các mục menu.
-  - Các trang Văn phòng, Bảng việc, Kỹ năng, Bộ nhớ nằm thụt vào dưới tên dự án đang mở (đổi 16/12). Chỉ trang đang xem được tô sáng; dự án đang mở có ô chữ cái màu. Tài khoản và Cài đặt là của cả app nên ở đáy.
+  - Các trang Văn phòng, Bảng việc, Kỹ năng, Bộ nhớ nằm thụt vào dưới tên dự án đang mở (đổi 16/12). Chỉ trang đang xem được tô sáng; dự án đang mở có ô chữ cái màu. Kho kỹ năng, Tài khoản và Cài đặt là của cả app nên ở đáy.
   - Thu nhỏ thành dải biểu tượng như giao diện Claude (đổi 16/12): nút khung có vạch dọc luôn nằm ở góc trên bên trái. Di chuột vào biểu tượng thì hiện tên. App nhớ trạng thái này. Cửa sổ rất hẹp (dưới 760px) thì ẩn hẳn.
   - Logo app: bàn họp có trưởng nhóm màu cam và hai nhân viên (`giao_dien/logo.svg`, `logo.ico`).
   - Mở một dự án thì các trang của nó bung ra ngay tại chỗ, dự án không nhảy lên đầu (đổi 16/12). Dự án mới thêm đứng đầu.
@@ -408,11 +408,12 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 - Lịch sử trò chuyện và nhật ký lượt chạy lưu đầy đủ trên máy nhưng không nạp cho AI. Khi bản bàn giao và bộ nhớ không đủ, AI dùng `tim_lich_su` để tìm theo từ khóa, việc hoặc ngày, có giới hạn độ dài.
 - **Kỹ năng** (dạng thư mục có SKILL.md):
   - Có kho kỹ năng của app, kèm vài kỹ năng có sẵn (ví dụ "hỏi trước làm sau", "review git diff").
-  - **Theo việc** (duyệt tối 15/12/2026): trưởng nhóm chỉ thấy tên và mô tả ngắn của kho. Khi giao việc, trưởng nhóm chọn 0–3 kỹ năng hợp với việc đó, app chỉ nạp đầy đủ các kỹ năng này. Không cần duyệt. Tên kỹ năng hiện trên Bảng việc, người dùng sửa được khi việc chưa bắt đầu.
-  - **Kỹ năng chung** do người dùng đánh dấu ở trang Kỹ năng: ai cũng có ở mọi việc, không tính vào 0–3.
-  - Mỗi thành viên được gán kỹ năng riêng trong từng dự án, cũng không tính vào 0–3.
+  - **Theo vai** (người dùng chọn 18/12/2026, thay cách trưởng nhóm chọn 0–3 kỹ năng cho mỗi việc): mỗi vai có bộ kỹ năng riêng, nhớ ở `du-lieu/phan-vai.json`, dùng cho mọi dự án. Mỗi người chỉ được nạp tên và mô tả kỹ năng của vai mình, cần cái nào thì mở bằng `doc_ky_nang`. Trưởng nhóm chỉ thấy kỹ năng của trưởng nhóm. Xin mở kỹ năng của vai khác thì app từ chối.
+  - **Tự chia:** lập đội, thêm người hay đổi vai thì app chia theo vai, không tốn lượt. Vai mới, hoặc kỹ năng chưa gắn vai nào, thì trưởng nhóm chọn một lần (một lượt) rồi app nhớ. Người dùng đã gỡ thì AI không tự gắn lại. Dự án cũ giữ nguyên, có nút “Chia theo vai”, chỉ thêm chứ không gỡ.
+  - **Kỹ năng của cả đội:** đánh dấu trong từng dự án, hoặc gắn cho vai “Cả đội” trong kho.
+  - **Hai trang:** Kho kỹ năng là của cả app, nằm ở đáy cạnh Tài khoản. Trang Kỹ năng trong dự án chỉ hiện kỹ năng của đội đó; người dùng thêm, bỏ cho từng người.
   - Thêm kỹ năng từ một thư mục trên máy.
-  - Trưởng nhóm viết kỹ năng mới cho kho của app. Người dùng xem trước rồi bấm "Lưu vào kho" hoặc "Bỏ".
+  - Trưởng nhóm viết kỹ năng mới cho kho của app, kèm vai nên dùng. Người dùng xem trước rồi bấm "Lưu vào kho" hoặc "Bỏ".
   - **Kho riêng từng người** (người dùng yêu cầu 17/12/2026): ai cũng tự đúc kết kỹ năng bằng `ghi_ky_nang`, không cần duyệt, lưu ở `.van-phong-ai/ky-nang/<mã>/`. Chỉ người đó, trong dự án đó dùng; người khác mở thì app từ chối. App chỉ nạp mục lục, AI tự mở tệp khi cần. Tối đa 30 kỹ năng mỗi người. Người dùng xem và bỏ được ở trang Kỹ năng.
 
 ### 10.1 Bài học (tự nâng cấp tầng 1, tự động, không tốn thêm lượt; làm ở bước 7)

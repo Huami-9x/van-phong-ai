@@ -494,7 +494,8 @@ class BuocBayToiMuoi(NenLuong):
         self.lenh("sua_thanh_vien", ma="laptrinh1", ky_nang=["ra-soat-git-diff"])
         from vanphong import loi_dan
         ld = loi_dan.loi_dan_nhan_vien(str(self.da), self.vp.tv("laptrinh1"), self.vp.ds_tv(), False)
-        self.assertIn("## Kỹ năng: ra-soat-git-diff", ld)
+        self.assertIn("- ra-soat-git-diff: ", ld)
+        self.assertNotIn("Đọc lại mục tiêu", ld, "chỉ nạp mục lục")
 
 
 class PhienVaBanGiao(NenLuong):

@@ -275,22 +275,6 @@ export function HopHanMuc({ tt, ma, lenh, dong, mo_hop }) {
   </${Hop}>`;
 }
 
-export function HopKyNangViec({ tt, ma, lenh, dong }) {
-  const v = tt.viec.find((x) => x.ma === ma);
-  const [kho, dat_kho] = useState(null);
-  const [chon, dat] = useState(v.ky_nang);
-  useEffect(() => { lenh("ky_nang").then((kq) => dat_kho((kq.kho || []).filter((k) => !tt.du_an.ky_nang_chung.includes(k.ten)))); }, []);
-  const luu = async () => { if ((await lenh("sua_ky_nang_viec", { ma, ky_nang: chon })).ok) dong(); };
-  return html`<${Hop} tieu_de=${`Kỹ năng cho việc #${ma}`} dong=${dong}>
-    <p class="ghi-chu">Chọn tối đa 3. Kỹ năng chung đã tự có, không tính vào đây.</p>
-    ${!kho ? html`<p>Đang tải…</p>` : kho.map((k) => html`<label class="cong-tac" key=${k.ten}>
-      <input type="checkbox" checked=${chon.includes(k.ten)} disabled=${!chon.includes(k.ten) && chon.length >= 3}
-        onChange=${(e) => dat(e.target.checked ? [...chon, k.ten] : chon.filter((x) => x !== k.ten))} />
-      <span><b>${k.ten}</b><br /><span class="ghi-chu">${k.mo_ta}</span></span></label>`)}
-    <div class="nhom-nut" style="justify-content: flex-end"><button class="nut chinh" onClick=${luu}>Lưu</button></div>
-  </${Hop}>`;
-}
-
 export function HopXacNhan({ chu, tra_loi }) {
   return html`<${Hop} tieu_de="Xác nhận" dong=${() => tra_loi(false)}>
     <p>${chu}</p>

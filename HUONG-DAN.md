@@ -57,7 +57,7 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
 - Tên thư mục dự án (và thư mục chứa nó) không dùng dấu phẩy hay dấu chấm phẩy, vì app làm ra dễ bị lỗi "no Qt platform plugin". Tạo dự án mới thì app tự đặt thư mục không dấu, ví dụ "Lọc âm, mic" thành `loc-am-mic`. Mở thư mục có sẵn mà có hai dấu đó thì app nhắc bạn đổi tên trước.
 - Bấm tên dự án để mở, các trang của nó bung ra ngay bên dưới. Thứ tự dự án giữ nguyên.
 - Di chuột vào tên dự án để **ghim** lên đầu hoặc bỏ khỏi danh sách. Nút ba vạch cạnh chữ DỰ ÁN để sắp xếp.
-- Văn phòng, Bảng việc, Bộ nhớ là riêng từng dự án. Kho kỹ năng dùng chung cho mọi dự án, còn việc gán kỹ năng cho ai thì riêng từng dự án.
+- Văn phòng, Bảng việc, Kỹ năng, Bộ nhớ là riêng từng dự án. **Kho kỹ năng**, Tài khoản, Cài đặt ở cuối thanh bên là của cả app.
 
 ## Trưởng nhóm làm việc với bạn thế nào
 1. Bạn nói ý muốn, nói sơ cũng được. Trưởng nhóm hỏi lại bằng thẻ chọn, bằng lời thường. Câu nào không biết thì bấm **Bỏ qua câu này**, trưởng nhóm tự chọn.
@@ -113,7 +113,8 @@ Trong cửa sổ chat của từng người: bấm nút ảnh, dán bằng Ctrl+
   - bộ nhớ chung và sổ tay riêng;
   - bài học tầng 1 (sửa được);
   - bộ bài thử, nút "Đề xuất cải tiến…" (tự nâng cấp tầng 2, chỉ chạy khi bạn bấm).
-- **Kỹ năng:** trưởng nhóm tự chọn 0–3 kỹ năng cho mỗi việc; bạn đánh dấu cột "Chung" cho kỹ năng ai cũng cần, gán riêng cho từng người, hoặc thêm kỹ năng từ một thư mục. Việc chưa bắt đầu thì sửa kỹ năng được ở Bảng việc. Phía dưới là **kỹ năng riêng từng người**: mỗi người tự đúc kết khi làm, chỉ người đó dùng trong dự án này; bạn xem và bỏ được.
+- **Kho kỹ năng** (cuối thanh bên, chung cho mọi dự án): thêm kỹ năng từ một thư mục, gắn cho vai nào dùng. Gõ tên vai mới vào ô “Thêm vai…” là có vai đó. Lập dự án hay thêm người thì app tự chia theo vai. Vai mới, hoặc kỹ năng chưa gắn vai nào, thì trưởng nhóm chọn một lần (tốn một lượt) rồi app nhớ.
+- **Kỹ năng** (trong dự án): chỉ hiện kỹ năng của đội này. Mỗi người chỉ thấy tên kỹ năng của mình, cần mới mở. Thêm, bỏ cho từng người ở đây. Dự án cũ thì bấm **Chia theo vai**. Phía dưới là **kỹ năng riêng từng người**: mỗi người tự đúc kết khi làm, chỉ người đó dùng trong dự án này; bạn xem và bỏ được.
 - **Tài khoản:** đăng nhập, thêm tài khoản Claude, chọn tài khoản cho dự án, tải AI.
 - **Cài đặt dự án:** mục đích, tài liệu tham khảo, các AI được dùng, lệnh test, lệnh kiểm lỗi, lệnh build (nút "Chạy build"), quyền sửa code của trưởng nhóm.
 

@@ -381,9 +381,8 @@ class PhanKetNoi:
               "tai_lieu": tai_lieu, "ky_nang_rieng": kien_thuc.muc_luc_ky_nang_rieng(du_an, t["ma"])}
         tl_bam = {**tl, "ky_nang_rieng": ""}  # vừa tự ghi kỹ năng thì không phải mở phiên mới
         if t["la_truong_nhom"]:
-            kho = self.kho_cho_viec()
-            ld = loi_dan.loi_dan_truong_nhom(du_an, tl, doi, bool(self.db.lay_cd("truong_nhom_sua_code", False)), khong_mcp, kho)
-            bam = loi_dan.bam(loi_dan.loi_dan_truong_nhom(du_an, tl_bam, doi, False, khong_mcp, kho))
+            ld = loi_dan.loi_dan_truong_nhom(du_an, tl, doi, bool(self.db.lay_cd("truong_nhom_sua_code", False)), khong_mcp)
+            bam = loi_dan.bam(loi_dan.loi_dan_truong_nhom(du_an, tl_bam, doi, False, khong_mcp))
         else:
             ld = loi_dan.loi_dan_nhan_vien(du_an, tl, doi, khong_mcp)
             bam = loi_dan.bam(loi_dan.loi_dan_nhan_vien(du_an, tl_bam, doi, khong_mcp))

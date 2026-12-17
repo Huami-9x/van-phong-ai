@@ -9,7 +9,7 @@ Trong dự án: <dự án>/.van-phong-ai/
   kien-thuc/loi-dan-them.json        phần lời dặn thêm đã duyệt (tầng 2 đề xuất sửa phần này)
   kien-thuc/nang-cap.jsonl           lịch sử các lần tự nâng cấp
   ky-nang/<mã>/<tên>/SKILL.md        kỹ năng mỗi người tự đúc kết, chỉ người đó dùng
-Kho kỹ năng của app: <app>/ky-nang/<tên>/SKILL.md
+Kho kỹ năng của app: <app>/ky-nang/<tên>/SKILL.md (vai nào dùng kỹ năng nào: xem kho_vai.py)
 """
 
 import json
@@ -268,9 +268,19 @@ def ds_ky_nang(kho: Path | None = None) -> list[dict]:
     return kq
 
 
-def doc_ky_nang(ten: str) -> str:
-    f = KHO_KY_NANG / slug(ten) / "SKILL.md"
-    return f.read_text("utf-8", errors="replace") if f.exists() else ""
+def muc_luc_ky_nang(ds_ten: list[str]) -> str:
+    return "\n".join(f"- {k['ten']}: {k['mo_ta'][:200]}" for k in ds_ky_nang() if k["ten"] in ds_ten)
+
+
+def doc_ky_nang(ten: str, tep: str = "") -> str:
+    """SKILL.md (kèm danh sách tệp phụ), hoặc một tệp phụ trong thư mục của kỹ năng đó."""
+    d = (KHO_KY_NANG / slug(ten)).resolve()
+    f = (d / (tep or "SKILL.md")).resolve()
+    if not f.is_relative_to(d) or not f.is_file():
+        return ""
+    nd = f.read_text("utf-8", errors="replace")
+    phu = [] if tep else [x.relative_to(d).as_posix() for x in sorted(d.rglob("*")) if x.is_file() and x != f]
+    return nd + ("\n\nTệp kèm theo (thêm tham số tep để mở): " + ", ".join(phu[:40]) if phu else "")
 
 
 def luu_ky_nang(ten: str, mo_ta: str, noi_dung: str, kho: Path | None = None) -> str:

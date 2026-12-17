@@ -94,11 +94,10 @@ class PhanMCP:
         ma = self.tao_viec(str(ts.get("nguoi", "")).strip(), str(ts.get("tieu_de", "")), str(ts.get("muc_tieu", "")),
                            _ds(ts.get("tieu_chi_xong")), _ds(ts.get("pham_vi")), int(ts.get("giai_doan") or 1),
                            [int(x) for x in ts.get("bi_chan_boi") or [] if str(x).strip().lstrip("#").isdigit()],
-                           str(ts.get("linh_vuc") or ""), ky_nang=_ds(ts.get("ky_nang")))
+                           str(ts.get("linh_vuc") or ""))
         v = self.viec(ma)
         nv = self.tv(v["nguoi"])
         self.them_tin("giao_viec", t["ma"], f"{v['tieu_de']}\n{v['muc_tieu']}\nPhạm vi: {', '.join(v['pham_vi'])}"
-                      + (f"\nKỹ năng: {', '.join(v['ky_nang'])}" if v["ky_nang"] else "")
                       + (f"\nGiai đoạn {v['giai_doan']}" if v["giai_doan"] > 1 else ""), den=v["nguoi"], ma_viec=ma)
         self.phan_viec()
         mo = self._ly_do_chua_mo(v, self.db.nhieu("SELECT * FROM viec"))
@@ -189,13 +188,14 @@ class PhanMCP:
 
     def cc_de_xuat_ky_nang(self, kn, t, ts):
         self.them_the("ky_nang", {"nguoi": t["ma"], "ten": str(ts.get("ten", ""))[:60], "mo_ta": str(ts.get("mo_ta", ""))[:300],
-                                  "noi_dung": str(ts.get("noi_dung", ""))[:20000]})
+                                  "noi_dung": str(ts.get("noi_dung", ""))[:20000], "vai": _ds(ts.get("vai"))[:6]})
         return "Đã gửi kỹ năng cho người dùng xem. Người dùng bấm “Lưu vào kho” thì mới lưu."
 
     def the_ky_nang(self, the: dict, d: dict):
         if d.get("chon") == "luu":
             s = kien_thuc.luu_ky_nang(the["ten"], the["mo_ta"], the["noi_dung"])
-            self.he_thong(f"Đã lưu kỹ năng “{s}” vào kho. Gán cho thành viên ở trang Kỹ năng.")
+            nguoi = self.phat_ky_nang(s, the.get("vai") or [])
+            self.he_thong(f"Đã lưu kỹ năng “{s}” vào Kho kỹ năng" + (f", gắn cho {', '.join(nguoi)}." if nguoi else ". Chưa gắn vai nào."))
         return True
 
     def cc_ghi_bai_thu(self, kn, t, ts):
@@ -249,6 +249,16 @@ class PhanMCP:
                 break
             kq.append(dong)
         return "\n".join(kq)
+
+    def cc_doc_ky_nang(self, kn, t, ts):
+        ten = kien_thuc.slug(str(ts.get("ten") or ""), "")
+        co = self.ky_nang_nap(t, self.viec(kn.ma_viec) if kn.ma_viec else None)
+        if ten not in co:
+            raise LoiDuAn("Kỹ năng này không thuộc vai của bạn. Bạn có: " + (", ".join(co) or "(chưa có)") + ".")
+        nd = kien_thuc.doc_ky_nang(ten, str(ts.get("tep") or ""))
+        if not nd:
+            raise LoiDuAn("Không có tệp này trong kỹ năng.")
+        return nd[:30000]
 
     def cc_ghi_ky_nang(self, kn, t, ts):
         ten, mo_ta, nd = (str(ts.get(k) or "").strip() for k in ("ten", "mo_ta", "noi_dung"))

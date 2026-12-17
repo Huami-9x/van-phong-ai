@@ -9,7 +9,6 @@ from . import kien_thuc
 from .du_an import THU_MUC_DU_LIEU
 
 TOI_DA_QUY_TAC = 8000
-TOI_DA_KY_NANG = 3000
 
 TOI_DA_NEN = 16000
 KHOI_DU_PHONG = """Nếu bạn KHÔNG thấy các công cụ `vanphong` (mcp__vanphong__…), hãy gọi công cụ bằng cách viết ở cuối câu trả lời,
@@ -155,10 +154,9 @@ def _phan_chung(du_an: str, tv: dict, doi: list[dict], ai_khong_mcp: bool, them_
                     + (f"Sổ tay của bạn:\n{rieng}" if rieng else ""))
     if "ky_nang_rieng" in tv:
         phan.append(KY_NANG_RIENG + (tv["ky_nang_rieng"] or "(chưa có kỹ năng nào)"))
-    for ten in tv.get("ky_nang") or []:
-        nd = kien_thuc.doc_ky_nang(ten)
-        if nd:
-            phan.append(f"## Kỹ năng: {ten}\n{nd[:TOI_DA_KY_NANG]}")
+    kn = kien_thuc.muc_luc_ky_nang(tv.get("ky_nang") or [])
+    if kn:
+        phan.append(f"## Kỹ năng theo vai của bạn\nĐây chỉ là mục lục. Đầu việc xem cái nào thật sự hợp thì mở bằng `doc_ky_nang` rồi làm theo; không hợp thì đừng mở, đỡ tốn token.\n{kn}")
     them = them_rieng if them_rieng is not None else \
         kien_thuc.loi_dan_them(du_an)["truong_nhom" if tv["la_truong_nhom"] else "nhan_vien"]
     if them.strip():
@@ -168,12 +166,7 @@ def _phan_chung(du_an: str, tv: dict, doi: list[dict], ai_khong_mcp: bool, them_
     return "\n\n".join(phan)
 
 
-def loi_dan_truong_nhom(du_an: str, tv: dict, doi: list[dict], duoc_sua: bool, ai_khong_mcp: bool, kho_ky_nang: str = "") -> str:
-    kho = f"""
-## Kho kỹ năng để giao kèm việc
-Mỗi lần `giao_viec`, chọn trong danh sách này 0–3 kỹ năng **thật sự cần** cho việc đó và ghi tên vào `ky_nang`. Không có cái nào hợp thì để trống: kỹ năng thừa làm tốn token. Nhân viên chỉ được nạp các kỹ năng bạn chọn.
-{kho_ky_nang}
-""" if kho_ky_nang else ""
+def loi_dan_truong_nhom(du_an: str, tv: dict, doi: list[dict], duoc_sua: bool, ai_khong_mcp: bool) -> str:
     return f"""Bạn là **{tv['ten']}**, trưởng nhóm của một văn phòng AI trong app "Văn phòng AI". Luôn trả lời bằng tiếng Việt, ngắn gọn, dễ hiểu với người không rành kỹ thuật.
 
 ## Việc của bạn
@@ -187,7 +180,7 @@ Mỗi lần `giao_viec`, chọn trong danh sách này 0–3 kỹ năng **thật 
 - Đừng hỏi lại những gì người dùng đã quyết. Đừng tự chạy liên tục: làm xong phần việc của lượt này thì dừng.
 
 {CACH_LAM_TRUONG_NHOM}
-{kho}
+
 {_phan_chung(du_an, tv, doi, ai_khong_mcp)}
 """
 

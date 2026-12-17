@@ -3,11 +3,11 @@ import { html, render, useEffect, useRef, useState } from "../thu-vien/preact-ht
 import { goi, nghe_su_kien } from "./api.js";
 import { ap_dung } from "./chu-de.js";
 import { BangViec } from "./bang-viec.js";
-import { Hop, HopCaiDat, HopCaiDatDuAn, HopDiff, HopDuAnMoi, HopHanMuc, HopKyNangViec, HopMoThuMuc, HopNhatKy, HopQuayLai, HopThanhVien, HopXacNhan } from "./hop.js";
+import { Hop, HopCaiDat, HopCaiDatDuAn, HopDiff, HopDuAnMoi, HopHanMuc, HopMoThuMuc, HopNhatKy, HopQuayLai, HopThanhVien, HopXacNhan } from "./hop.js";
 import { KhuPopup } from "./popup.js";
 import { ThanhBen } from "./thanh-ben.js";
 import { KhuQuyen } from "./the.js";
-import { TrangBoNho, TrangKyNang, TrangTaiKhoan } from "./trang-them.js";
+import { TrangBoNho, TrangKhoKyNang, TrangKyNang, TrangTaiKhoan } from "./trang-them.js";
 import { VanPhong } from "./van-phong.js";
 import { ten_nguoi } from "./tien-ich.js";
 
@@ -100,7 +100,8 @@ function App() {
   if (!tt) return html`<p class="dang-tai">Đang mở Văn phòng AI…</p>`;
   const p = { tt, lenh, bao, mo_hop, xac_nhan };
   let noi_dung;
-  if (!tt.du_an) {
+  if (trang === "kho_ky_nang") noi_dung = html`<${TrangKhoKyNang} ...${p} />`;  // của cả app, không cần mở dự án
+  else if (!tt.du_an) {
     noi_dung = html`<main class="trang" id="noi-dung"><div class="chao">
       <h1>Chào bạn, mở một dự án để bắt đầu</h1>
       <p>Mỗi dự án là một thư mục trên máy. Trưởng nhóm và các nhân viên AI làm việc trong đó; mỗi việc có thư mục riêng, chỉ khi bạn duyệt thì thay đổi mới vào dự án chính.</p>
@@ -135,7 +136,6 @@ function App() {
     ${hop && hop.loai === "cai_dat_du_an" && html`<${HopCaiDatDuAn} ...${p} dong=${dong_hop} />`}
     ${hop && hop.loai === "thanh_vien" && html`<${HopThanhVien} ...${p} ma=${hop.ma} dong=${dong_hop} />`}
     ${hop && hop.loai === "han_muc" && html`<${HopHanMuc} ...${p} ma=${hop.ma} dong=${dong_hop} />`}
-    ${hop && hop.loai === "ky_nang_viec" && html`<${HopKyNangViec} ...${p} ma=${hop.ma} dong=${dong_hop} />`}
     ${hop && hop.loai === "diff" && html`<${HopDiff} ma=${hop.ma} tieu_de=${hop.tieu_de} dong=${dong_hop} />`}
     ${hop && hop.loai === "nhat_ky_viec" && html`<${HopNhatKy} tt=${tt} ma=${hop.ma} tieu_de=${hop.tieu_de} dong=${dong_hop} />`}
     ${hop && hop.loai === "quay_lai" && html`<${HopQuayLai} tt=${tt} ma=${hop.ma} lenh=${lenh} dong=${dong_hop} />`}

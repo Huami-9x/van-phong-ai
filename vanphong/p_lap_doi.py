@@ -82,6 +82,7 @@ class PhanLapDoi:
         self.mo_du_an(du_an.tao_du_an_moi(d.get("thu_muc_cha", ""), d.get("ten", "")))
         self.db.dat_cd("tai_lieu", tai_lieu)
         if not muc_dich:
+            self.chia_ky_nang()
             return  # không mô tả: đội mặc định như mở dự án thường
         self.db.dat_cd("muc_dich", muc_dich)
         self.db.dat_cd("ai_dung", ai_dung)
@@ -166,8 +167,10 @@ class PhanLapDoi:
             raise LoiDuAn("Đội tối đa 12 người.")
         for p in chon:  # kiểm hết trước khi thêm, để không thêm nửa chừng
             p["ai"], p["ai_du_phong"] = self._kiem_ai(p["ai"]), self._kiem_du_phong(p["ai_du_phong"], p["ai"])
+        moi = []
         for p in chon:
-            self.db.them("thanh_vien", {"ma": self._ma_moi(p["vai"]), **{k: p[k] for k in ("ten", "vai", "nhiem_vu", "ai", "ai_du_phong")},
+            moi.append(self._ma_moi(p["vai"]))
+            self.db.them("thanh_vien", {"ma": moi[-1], **{k: p[k] for k in ("ten", "vai", "nhiem_vu", "ai", "ai_du_phong")},
                                         "la_truong_nhom": 0, "ky_nang": [], "thu_tu": len(self.ds_tv()), "nguoi_dung_tao": 1,
                                         "luc_tao": time.time()})
         n = nganh_nghe.ds(self._tep_nganh).get(the.get("nganh"))
@@ -175,8 +178,15 @@ class PhanLapDoi:
             nganh_nghe.nho(self._tep_nganh, the["nganh"], n["ten"], n["tu_khoa"], doi)
         self.he_thong(f"Đã lập đội {len(chon)} nhân viên" + (f" theo ngành {the['ten_nganh']}. Chức danh đã được nhớ cho lần sau." if n else "."))
         self.phat_phan("doi")
-        if not self.db.mot("SELECT 1 AS c FROM tin WHERE nguoi='nguoi_dung'"):  # dự án mới: bấm Lập đội là bắt đầu luôn
-            doc = "đọc tài liệu tham khảo và làm theo điều mình dặn ở từng tài liệu, " if self.db.lay_cd("tai_lieu", []) else ""
-            self.lenh_gui_tin({"den": "truong_nhom", "noi_dung":
-                               f"Bắt đầu dự án: {doc}hỏi lại mình những chỗ chưa rõ, rồi trình kế hoạch cho mình duyệt."})
+        if self.db.mot("SELECT 1 AS c FROM tin WHERE nguoi='nguoi_dung'"):
+            if moi:
+                self.chia_ky_nang(moi)
+        else:
+            self.chia_ky_nang(xong=self._bat_dau)  # chia xong mới bắt đầu, để trưởng nhóm không phải mở phiên lại
         return True
+
+    def _bat_dau(self):
+        """Dự án mới: bấm Lập đội là bắt đầu luôn."""
+        doc = "đọc tài liệu tham khảo và làm theo điều mình dặn ở từng tài liệu, " if self.db.lay_cd("tai_lieu", []) else ""
+        self.lenh_gui_tin({"den": "truong_nhom", "noi_dung":
+                           f"Bắt đầu dự án: {doc}hỏi lại mình những chỗ chưa rõ, rồi trình kế hoạch cho mình duyệt."})

@@ -25,7 +25,6 @@ function Phieu({ tt, v, lenh, mo_hop }) {
     </span>
     <span class="nhom-nut">
       <button class="nut trong nho" onClick=${() => mo_hop({ loai: "nhat_ky_viec", ma: v.ma, tieu_de: `Việc #${v.ma}: ${v.tieu_de}` })}>Chi tiết</button>
-      ${v.trang_thai === "cho_lam" && html`<button class="nut trong nho" onClick=${() => mo_hop({ loai: "ky_nang_viec", ma: v.ma })}>Kỹ năng</button>`}
       ${mo && v.thu_muc && html`<button class="nut trong nho" onClick=${() => mo_hop({ loai: "quay_lai", ma: v.ma })} title="Đưa tệp của việc này về một mốc trước đó">Quay lại</button>`}
       ${mo && !v.ket && html`<button class="nut trong nho" onClick=${() => lenh("danh_dau_ket", { ma: v.ma })} title="Giữ việc ở trạng thái bị chặn; giai đoạn này dừng lại">Kẹt</button>`}
       ${mo && html`<button class="nut trong nho nguy" onClick=${() => lenh("huy_viec", { ma: v.ma })}>Hủy</button>`}

@@ -8,7 +8,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import cong_kiem, deepseek, git_viec, kien_thuc, loi_dan, tai_khoan
+from . import cong_kiem, deepseek, git_viec, kho_vai, kien_thuc, loi_dan, tai_khoan
 from .cai_dat import THU_MUC_DU_LIEU as DL_APP
 from .du_an import TEN_GIT, THU_MUC_DU_LIEU, LoiDuAn, git
 from .ket_noi import tao_ket_noi
@@ -16,6 +16,7 @@ from .p_ket_noi import FILE_MCP, NgheDuAn, _python_cho_mcp, trong
 from .tim_lenh import lenh_cho_ai
 
 DE_XUAT = re.compile(r"<<<DE_XUAT\s*(\{.*?\})\s*DE_XUAT>>>", re.S)
+KHOI_VAI = re.compile(r"<<<KY_NANG\s*(\{.*\})\s*KY_NANG>>>", re.S)
 THOI_HAN_MOT_LUOT = 900
 
 
@@ -159,6 +160,99 @@ class PhanThem:
         rieng = [{**k, "ma_tv": t["ma"]} for t in self.ds_tv()
                  for k in kien_thuc.ds_ky_nang(kien_thuc.kho_rieng(self.du_an["duong_dan"], t["ma"]))] if self.db else []
         return {"kho": kien_thuc.ds_ky_nang(), "rieng": rieng}
+
+    @property
+    def _tep_vai(self):
+        return DL_APP / "phan-vai.json"
+
+    def lenh_kho_ky_nang(self, d):
+        """Trang Kho kỹ năng của cả app, mở được khi chưa có dự án."""
+        vai = {k: {"khoa": k, "ten": v["ten"], "ky_nang": v["ky_nang"], "co_san": k in kho_vai.CO_SAN} for k, v in kho_vai.ds(self._tep_vai).items()}
+        for t in self.ds_tv():
+            if (k := kho_vai.khoa(t)) and k not in vai:
+                vai[k] = {"khoa": k, "ten": t["vai"], "ky_nang": [], "co_san": True}  # chưa có gì để quên
+        return {"kho": kien_thuc.ds_ky_nang(), "vai": list(vai.values())}
+
+    def lenh_gan_vai(self, d):
+        ten_vai, ten = " ".join(str(d.get("vai") or "").split()), str(d.get("ten") or "")
+        k = kien_thuc.slug(ten_vai, "")
+        if not k:
+            raise LoiDuAn("Hãy ghi tên vai.")
+        if ten not in {x["ten"] for x in kien_thuc.ds_ky_nang()}:
+            raise LoiDuAn("Kho không có kỹ năng này.")
+        kho_vai.gan(self._tep_vai, k, ten_vai, ten, bool(d.get("co", True)))
+
+    def lenh_quen_vai(self, d):
+        kho_vai.quen(self._tep_vai, str(d.get("khoa") or ""))
+
+    def lenh_chia_ky_nang(self, d):
+        self.can_du_an()
+        return {"chu": "Đã chia kỹ năng theo vai." if self.chia_ky_nang() else "Có vai hoặc kỹ năng mới, trưởng nhóm đang chọn (một lượt)."}
+
+    def chia_ky_nang(self, ma: list[str] | None = None, xong=None) -> bool:
+        """Chia kỹ năng trong kho theo vai, chỉ thêm, không gỡ (ma: chỉ những người này). Vai hay kỹ năng chưa xét thì nhờ
+        trưởng nhóm chọn một lần rồi nhớ: trả False, chọn xong mới gọi xong()."""
+        self._gan_theo_vai(ma)
+        kho = [k["ten"] for k in kien_thuc.ds_ky_nang()]
+        hoi = {}
+        for t in self.ds_tv():
+            k = kho_vai.khoa(t)
+            if k and (ma is None or t["ma"] in ma) and (xet := kho_vai.can_xet(self._tep_vai, k, kho)):
+                hoi[k] = {"ten": "Trưởng nhóm" if t["la_truong_nhom"] else t["vai"], "nhiem_vu": t["nhiem_vu"], "xet": xet}
+        if hoi:
+            self.he_thong("Trưởng nhóm đang chọn kỹ năng trong kho cho: " + ", ".join(v["ten"] for v in hoi.values()) + ".")
+            self._nen(self._hoi_ky_nang, hoi, ma, xong)
+        elif xong:
+            xong()
+        return not hoi
+
+    def _hoi_ky_nang(self, hoi: dict, ma: list[str] | None, xong):
+        try:
+            tn, goc = self.truong_nhom(), self.du_an["duong_dan"]
+            can = {x for v in hoi.values() for x in v["xet"]}
+            tin = ("Chọn kỹ năng cho từng vai trong đội. Chỉ chọn cái vai đó thật sự dùng khi làm việc, tối đa 8 mỗi vai, không có thì để []. "
+                   "Trưởng nhóm chỉ điều phối và rà soát, không làm phần chuyên môn của nhân viên.\n\nCác vai:\n"
+                   + "\n".join(f"- {k}: {v['ten']}. {v['nhiem_vu']}" for k, v in hoi.items())
+                   + "\n\nKỹ năng:\n" + kien_thuc.muc_luc_ky_nang(list(can))
+                   + '\n\nChỉ trả lời đúng một khối, đủ mọi vai:\n<<<KY_NANG\n{"mã-vai": ["tên-kỹ-năng"]}\nKY_NANG>>>')
+            kq = self._mot_luot(tn["ai"], goc, "Bạn phân công kỹ năng cho đội. Không cần đọc tệp nào.", tin, "chi_doc",
+                                self._chinh_sach_chi_doc(goc), mo_hinh=tn["mo_hinh"] or "", muc_nghi=tn["muc_nghi"])
+            m = KHOI_VAI.search(kq.get("van_ban") or "")
+            try:
+                r = json.loads(m.group(1)) if m else {}
+            except ValueError:
+                r = {}
+            duoc = {k: r[k] for k in hoi if isinstance(r.get(k), list)}
+            for k, chon in duoc.items():
+                kho_vai.nho(self._tep_vai, k, hoi[k]["ten"], hoi[k]["xet"], [x for x in hoi[k]["xet"] if x in chon][:8])
+            self._gan_theo_vai(ma)
+            chu = "; ".join(f"{hoi[k]['ten']}: {', '.join(kho_vai.cua(self._tep_vai, k)) or 'không có cái nào hợp'}" for k in duoc)
+            self.he_thong(f"Đã chia kỹ năng và nhớ cho lần sau. {chu}." if duoc else
+                          "Chưa chọn được kỹ năng cho vai mới. Vào trang Kỹ năng bấm “Chia theo vai” để thử lại. " + str(kq.get("loi") or "")[:200])
+        finally:
+            if xong:
+                xong()
+
+    def _gan_theo_vai(self, ma: list[str] | None = None):
+        kho, tep = {k["ten"] for k in kien_thuc.ds_ky_nang()}, self._tep_vai
+        if ma is None:
+            self.db.dat_cd("ky_nang_chung", list(dict.fromkeys(self.db.lay_cd("ky_nang_chung", []) + [x for x in kho_vai.cua(tep, kho_vai.CA_DOI) if x in kho])))
+        for t in self.ds_tv():
+            them = [x for x in kho_vai.cua(tep, kho_vai.khoa(t)) if x in kho and x not in (t["ky_nang"] or [])]
+            if them and (ma is None or t["ma"] in ma):
+                self.db.sua("thanh_vien", "ma", t["ma"], {"ky_nang": (t["ky_nang"] or []) + them})
+        self.phat_phan("doi", "du_an")
+
+    def phat_ky_nang(self, ten: str, vai: list[str]) -> list[str]:
+        """Gắn một kỹ năng vừa lưu cho các vai có trong đội, trả tên những người nhận."""
+        nhan, vai = [], {kien_thuc.slug(v, "") for v in vai}
+        for t in self.ds_tv():
+            k = kho_vai.khoa(t)
+            if k and k in vai:
+                kho_vai.gan(self._tep_vai, k, t["vai"], ten)
+                self._gan_theo_vai([t["ma"]])
+                nhan.append(t["ten"])
+        return nhan
 
     def lenh_xoa_ky_nang_rieng(self, d):
         self.can_du_an()
@@ -327,7 +421,7 @@ class PhanThem:
             git(tm, "add", "-A")
             git(tm, *TEN_GIT, "commit", "--no-verify", "--allow-empty", "-m", "Tệp mẫu của bài thử")
             gia = {"ma": "bai_thu", "ten": "Nhân viên thử", "vai": nv["vai"] or "Lập trình", "nhiem_vu": nv["nhiem_vu"],
-                   "la_truong_nhom": 0, "ky_nang": nv.get("ky_nang") or []}
+                   "la_truong_nhom": 0, "ky_nang": []}  # bài thử không có công cụ mở kỹ năng
             ld = loi_dan.loi_dan_nhan_vien(du_an, gia, self.ds_tv(), False, them_rieng=them)
             tin = (f"Đây là bài thử (không có công cụ vanphong, không cần báo cáo). Làm xong thì trả lời 'XONG' và dừng.\n"
                    f"Mục tiêu: {b['muc_tieu']}\nPhạm vi tệp được sửa:\n"

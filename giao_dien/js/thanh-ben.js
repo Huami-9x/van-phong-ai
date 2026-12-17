@@ -8,7 +8,7 @@ const MENU = [
   { id: "bo_nho", ten: "Bộ nhớ", bt: BT.bo_nho },
 ];
 const SAP_XEP = [["co_dinh", "Giữ nguyên thứ tự"], ["moi_nhat", "Làm việc mới nhất"], ["a_z", "Tên A–Z"]];
-const CHAN = [{ id: "tai_khoan", ten: "Tài khoản", bt: BT.tai_khoan }];
+const CHAN = [{ id: "kho_ky_nang", ten: "Kho kỹ năng", bt: BT.kho }, { id: "tai_khoan", ten: "Tài khoản", bt: BT.tai_khoan }];
 
 export function ThanhBen({ tt, trang, chon_trang, mo_hop, lenh }) {
   const thu_gon = tt.giao_dien.thu_gon_thanh_ben;

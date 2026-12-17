@@ -286,6 +286,9 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px
 .mau-thu span { flex: 1; }
 .hang-so { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .hang-so input { width: 110px; }
+.nhan-ky-nang { display: inline-flex; align-items: center; gap: 4px; white-space: normal; }
+.nhan-ky-nang button { border: 0; background: none; color: inherit; cursor: pointer; min-width: 24px; min-height: 24px; font-size: 15px; line-height: 1; border-radius: 6px; }
+.nhan-ky-nang button:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
 
 /* ---------- bảng việc ---------- */
 .cot-viec { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start; }

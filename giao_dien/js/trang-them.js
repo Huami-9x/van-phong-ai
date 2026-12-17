@@ -10,40 +10,29 @@ function dung_du_lieu(lenh, ten, d = {}) {
 }
 
 // ---------------- Kỹ năng ----------------
+const NhanBo = ({ chu, nhan_bo, bo }) => html`<span class="nhan-nho xam nhan-ky-nang">${chu}
+  <button aria-label=${nhan_bo} title=${nhan_bo} onClick=${bo}>×</button></span>`;
+
+// Trang của dự án: chỉ kỹ năng của đội này, và kỹ năng riêng từng người tự ghi.
 export function TrangKyNang({ tt, lenh, bao }) {
   const [kq, tai] = dung_du_lieu(lenh, "ky_nang");
-  const [duong, dat_duong] = useState("");
-  const [xem, dat_xem] = useState("");
   if (!kq) return html`<main class="trang"><p class="dang-tai">Đang tải…</p></main>`;
+  const mo_ta = Object.fromEntries(kq.kho.map((k) => [k.ten, k.mo_ta]));
   const chung = tt.du_an.ky_nang_chung;
-  const gan = (t, ten, co) => lenh("sua_thanh_vien", { ma: t.ma, ky_nang: co ? [...t.ky_nang, ten] : t.ky_nang.filter((x) => x !== ten) });
-  const them = async () => {
-    const r = await lenh("them_ky_nang", { duong_dan: duong });
-    if (r.ok) { bao(`Đã thêm kỹ năng ${r.ten}.`); dat_duong(""); tai(); }
-  };
+  const hang = (ma, ten, vai, ds, luu) => html`<tr key=${ma}>
+    <td><b>${ten}</b><div class="ghi-chu">${vai}</div></td>
+    <td><div class="hang-so">${ds.filter((x) => x in mo_ta).map((x) => html`<span key=${x} title=${mo_ta[x]}><${NhanBo} chu=${x} nhan_bo=${`Bỏ ${x} khỏi ${ten}`} bo=${() => luu(ds.filter((y) => y !== x))} /></span>`)}
+      <select class="o-chu" style="width: auto" aria-label=${`Thêm kỹ năng cho ${ten}`} value="" onChange=${(e) => { const x = e.target.value; e.target.value = ""; if (x) luu([...ds, x]); }}>
+        <option value="">+ Thêm…</option>${kq.kho.filter((k) => !ds.includes(k.ten) && !chung.includes(k.ten)).map((k) => html`<option key=${k.ten} value=${k.ten}>${k.ten}</option>`)}</select>
+    </div></td></tr>`;
   return html`<main class="trang" id="noi-dung">
-    <div class="dau-trang"><h1>Kỹ năng</h1><span class="phu">Kho của app · cài cho dự án này</span></div>
-    <section class="phong">
-      <b>Thêm kỹ năng từ một thư mục trên máy</b>
-      <p class="ghi-chu">Thư mục phải có tệp SKILL.md. App chép thư mục vào kho kỹ năng của app.</p>
-      <div class="hang-so" style="flex-wrap: nowrap">
-        <label class="an-chu" for="kn-duong">Thư mục kỹ năng</label>
-        <input id="kn-duong" class="o-chu" style="width: auto; flex: 1" placeholder="Ví dụ: C:\\ky-nang\\viet-test" value=${duong} onInput=${(e) => dat_duong(e.target.value)} />
-        <button class="nut" onClick=${async () => { const d = await chon_thu_muc(); if (d) dat_duong(d); }}>Chọn…</button>
-        <button class="nut chinh" onClick=${them}>Thêm</button>
-      </div>
-    </section>
-    <section class="phong" aria-label="Kho kỹ năng">
-      <table class="bang"><thead><tr><th>Kỹ năng</th><th title="Ai cũng có, ở mọi việc">Chung</th>${tt.doi.map((t) => html`<th>${t.ten}</th>`)}</tr></thead>
-        <tbody>${kq.kho.map((k) => html`<tr key=${k.ten}>
-          <td><button class="nut trong nho" aria-expanded=${xem === k.ten} onClick=${() => dat_xem(xem === k.ten ? "" : k.ten)}><b>${k.ten}</b></button>
-            <div class="ghi-chu">${k.mo_ta}</div>${xem === k.ten && html`<pre class="ds-tep">${k.noi_dung}</pre>`}</td>
-          <td><input type="checkbox" aria-label=${`${k.ten} là kỹ năng chung`} checked=${chung.includes(k.ten)}
-            onChange=${(e) => lenh("du_an_cai_dat", { ky_nang_chung: e.target.checked ? [...chung, k.ten] : chung.filter((x) => x !== k.ten) })} /></td>
-          ${tt.doi.map((t) => html`<td><input type="checkbox" aria-label=${`Gán ${k.ten} cho ${t.ten}`} checked=${t.ky_nang.includes(k.ten)}
-            onChange=${(e) => gan(t, k.ten, e.target.checked)} /></td>`)}</tr>`)}</tbody></table>
-      ${!kq.kho.length && html`<p class="trong-rong">Kho chưa có kỹ năng.</p>`}
-      <p class="ghi-chu">Khi giao việc, trưởng nhóm tự chọn 0–3 kỹ năng hợp với việc đó, các kỹ năng khác không nạp nên đỡ tốn token. Cột “Chung” và cột tên người là phần bạn muốn luôn có sẵn, không tính vào 0–3. Trưởng nhóm cũng có thể đề xuất kỹ năng mới; bạn xem rồi bấm “Lưu vào kho”.</p>
+    <div class="dau-trang"><h1>Kỹ năng</h1><span class="phu">Của đội trong dự án này</span><span class="gian"></span>
+      <button class="nut" onClick=${() => lenh("chia_ky_nang")}>Chia theo vai</button></div>
+    <section class="phong" aria-label="Kỹ năng theo vai">
+      <p class="ghi-chu">Mỗi người chỉ thấy tên kỹ năng của mình, cần cái nào mới mở cái đó nên đỡ tốn token. “Chia theo vai” thêm kỹ năng từ Kho kỹ năng của app cho đúng vai, không gỡ gì.</p>
+      <table class="bang"><thead><tr><th>Người</th><th>Kỹ năng</th></tr></thead><tbody>
+        ${hang("", "Cả đội", "Ai cũng có", chung, (ds) => lenh("du_an_cai_dat", { ky_nang_chung: ds }))}
+        ${tt.doi.map((t) => hang(t.ma, t.ten, t.vai, t.ky_nang, (ds) => lenh("sua_thanh_vien", { ma: t.ma, ky_nang: ds })))}</tbody></table>
     </section>
     <section class="phong" aria-label="Kỹ năng riêng">
       <b>Kỹ năng riêng từng người</b>
@@ -55,6 +44,51 @@ export function TrangKyNang({ tt, lenh, bao }) {
           <pre class="ds-tep">${k.noi_dung}</pre>
           <button class="nut nho" onClick=${async () => { if ((await lenh("xoa_ky_nang_rieng", { ma_tv: t.ma, ten: k.ten })).ok) { bao(`Đã bỏ ${k.ten}, bản cũ nằm trong lưu trữ.`); tai(); } }}>Bỏ kỹ năng này</button>
         </details>`)}</div>`)}
+    </section>
+  </main>`;
+}
+
+// Trang của cả app: kho dùng cho mọi dự án, vai nào dùng kỹ năng nào.
+export function TrangKhoKyNang({ lenh, bao }) {
+  const [kq, tai] = dung_du_lieu(lenh, "kho_ky_nang");
+  const [duong, dat_duong] = useState("");
+  const [loc, dat_loc] = useState("");
+  if (!kq) return html`<main class="trang"><p class="dang-tai">Đang tải…</p></main>`;
+  const them = async () => {
+    const r = await lenh("them_ky_nang", { duong_dan: duong });
+    if (r.ok) { bao(`Đã thêm kỹ năng ${r.ten}.`); dat_duong(""); tai(); }
+  };
+  const gan = async (ten, vai, co) => { if ((await lenh("gan_vai", { ten, vai, co })).ok) tai(); };
+  const cua = (ten) => kq.vai.filter((v) => v.ky_nang.includes(ten));
+  const chon = kq.vai.find((v) => v.khoa === loc);
+  const ds = kq.kho.filter((k) => !loc || (loc === "?" ? !cua(k.ten).length : cua(k.ten).some((v) => v.khoa === loc)));
+  return html`<main class="trang" id="noi-dung">
+    <div class="dau-trang"><h1>Kho kỹ năng</h1><span class="phu">Của cả app, mọi dự án dùng chung</span></div>
+    <section class="phong">
+      <b>Thêm kỹ năng từ một thư mục trên máy</b>
+      <p class="ghi-chu">Thư mục phải có tệp SKILL.md. App chép thư mục vào kho.</p>
+      <div class="hang-so" style="flex-wrap: nowrap">
+        <label class="an-chu" for="kn-duong">Thư mục kỹ năng</label>
+        <input id="kn-duong" class="o-chu" style="width: auto; flex: 1" placeholder="Ví dụ: C:\\ky-nang\\viet-test" value=${duong} onInput=${(e) => dat_duong(e.target.value)} />
+        <button class="nut" onClick=${async () => { const d = await chon_thu_muc(); if (d) dat_duong(d); }}>Chọn…</button>
+        <button class="nut chinh" onClick=${them}>Thêm</button>
+      </div>
+    </section>
+    <section class="phong" aria-label="Kho kỹ năng">
+      <div class="hang-so"><label>Xem theo vai <select class="o-chu" style="width: auto" value=${loc} onChange=${(e) => dat_loc(e.target.value)}>
+          <option value="">Tất cả (${kq.kho.length})</option><option value="?">Chưa gắn vai nào</option>
+          ${kq.vai.map((v) => html`<option key=${v.khoa} value=${v.khoa}>${v.ten} (${v.ky_nang.length})</option>`)}</select></label>
+        ${chon && !chon.co_san && html`<button class="nut nho" onClick=${async () => { if ((await lenh("quen_vai", { khoa: loc })).ok) { bao(`Đã quên vai ${chon.ten}.`); dat_loc(""); tai(); } }}>Quên vai này</button>`}</div>
+      <p class="ghi-chu">Lập dự án hay thêm người thì app chia kỹ năng theo vai ở đây, không tốn lượt. Vai mới, hoặc kỹ năng chưa gắn vai nào, thì trưởng nhóm chọn một lần rồi app nhớ.</p>
+      <datalist id="ds-vai">${kq.vai.map((v) => html`<option key=${v.khoa} value=${v.ten} />`)}</datalist>
+      <table class="bang"><thead><tr><th>Kỹ năng</th><th>Vai được dùng</th></tr></thead>
+        <tbody>${ds.map((k) => html`<tr key=${k.ten}>
+          <td><details><summary><b>${k.ten}</b><div class="ghi-chu">${k.mo_ta}</div></summary><pre class="ds-tep">${k.noi_dung}</pre></details></td>
+          <td><div class="hang-so">${cua(k.ten).map((v) => html`<${NhanBo} key=${v.khoa} chu=${v.ten} nhan_bo=${`Bỏ ${k.ten} khỏi vai ${v.ten}`} bo=${() => gan(k.ten, v.ten, false)} />`)}
+            <form class="hang-so" style="flex-wrap: nowrap" onSubmit=${(e) => { e.preventDefault(); const o = e.target.elements.vai; if (o.value.trim()) gan(k.ten, o.value, true); o.value = ""; }}>
+              <input name="vai" list="ds-vai" class="o-chu" maxlength="40" placeholder="Thêm vai…" aria-label=${`Thêm vai cho ${k.ten}`} /><button class="nut nho" type="submit">Gắn</button></form>
+          </div></td></tr>`)}</tbody></table>
+      ${!ds.length && html`<p class="trong-rong">Không có kỹ năng nào.</p>`}
     </section>
   </main>`;
 }

@@ -35,11 +35,10 @@ CONG_CU = {
         "Giao một việc cho một nhân viên. App tạo thư mục riêng (git worktree) và nhánh riêng cho việc. "
         "pham_vi là danh sách tệp hoặc mẫu tệp nhân viên được sửa (ví dụ src/auth/**); các việc đang mở không được "
         "có phạm vi chồng nhau. giai_doan: số thứ tự giai đoạn, khớp với cac_buoc đã trình (việc cùng giai đoạn chạy song song, giai đoạn sau chỉ mở "
-        "khi giai đoạn trước xong). bi_chan_boi: mã các việc phải xong trước. "
-        "ky_nang: 0-3 tên kỹ năng trong kho thật sự cần cho việc này, không cần thì bỏ trống.",
+        "khi giai đoạn trước xong). bi_chan_boi: mã các việc phải xong trước.",
         {"nguoi": {**S, "description": "mã nhân viên, ví dụ laptrinh1"}, "tieu_de": S, "muc_tieu": S,
          "tieu_chi_xong": DS, "pham_vi": DS, "giai_doan": {"type": "integer"},
-         "bi_chan_boi": {"type": "array", "items": {"type": "integer"}}, "linh_vuc": S, "ky_nang": DS},
+         "bi_chan_boi": {"type": "array", "items": {"type": "integer"}}, "linh_vuc": S},
         ("nguoi", "tieu_de", "muc_tieu", "tieu_chi_xong", "pham_vi")),
     "tra_loi_nhan_vien": _o("Trả lời câu hỏi của nhân viên về một việc. Việc được mở lại cho nhân viên làm tiếp.",
                             {"ma_viec": {"type": "integer"}, "quyet_dinh": S, "ly_do": S}, ("ma_viec", "quyet_dinh")),
@@ -69,7 +68,7 @@ CONG_CU = {
                        "ma": S, "ten": S, "vai": S, "nhiem_vu": S, "ai": S}, "required": ["ten", "vai"]}}, "ly_do": S},
                    ("doi",)),
     "de_xuat_ky_nang": _o("Đề xuất một kỹ năng mới (nội dung SKILL.md). Người dùng xem rồi mới lưu vào kho.",
-                          {"ten": S, "mo_ta": S, "noi_dung": S}, ("ten", "mo_ta", "noi_dung")),
+                          {"ten": S, "mo_ta": S, "noi_dung": S, "vai": {**DS, "description": "vai trong đội nên dùng, ví dụ Lập trình"}}, ("ten", "mo_ta", "noi_dung")),
     "ghi_bai_thu": _o("Ghi một bài thử cho bộ kiểm định tự nâng cấp: một việc mẫu nhỏ dựng từ lỗi từng gặp.",
                       {"ten": S, "muc_tieu": S, "pham_vi": DS, "lenh_kiem": {**S, "description": "lệnh đạt thì thoát 0"},
                        "tep_mau": {"type": "object", "description": "tệp tạo sẵn trước khi làm: {đường dẫn: nội dung}"}},
@@ -86,6 +85,8 @@ CONG_CU = {
     "hoi_truong_nhom": _o("Chưa rõ việc thì hỏi trưởng nhóm trước khi làm. Gọi xong thì kết thúc lượt và chờ trả lời.",
                           {"tom_tat": S, "chi_tiet": S, "lua_chon": DS, "chan": {"type": "boolean"}}, ("tom_tat",)),
     # ----- chung -----
+    "doc_ky_nang": _o("Mở một kỹ năng theo vai của bạn (tên trong mục lục ở lời dặn). tep: mở tệp kèm theo của kỹ năng đó.",
+                      {"ten": S, "tep": S}, ("ten",)),
     "ghi_ky_nang": _o("Ghi một cách làm đáng dùng lại vào kho kỹ năng riêng của bạn trong dự án này (chỉ bạn thấy). Trùng tên thì ghi đè bản cũ.",
                       {"ten": {**S, "description": "ngắn, không dấu, ví dụ dong-goi-exe"}, "mo_ta": {**S, "description": "một câu: gặp việc gì thì dùng"},
                        "noi_dung": {**S, "description": "các bước, lệnh chạy được, chỗ dễ sai, cách kiểm"}}, ("ten", "mo_ta", "noi_dung")),
@@ -99,8 +100,8 @@ CONG_CU = {
 THEO_VAI = {
     "truong_nhom": ["giao_viec", "tra_loi_nhan_vien", "tra_lai_viec", "de_xuat_gop", "hoi_nguoi_dung",
                     "trinh_ke_hoach", "xem_bang_viec",
-                    "ghi_bai_hoc", "phan_vai", "de_xuat_ky_nang", "ghi_bai_thu", "tim_lich_su", "ghi_bo_nho", "ghi_ky_nang", "doc_tai_lieu"],
-    "nhan_vien": ["nhan_viec", "bao_cao_xong", "hoi_truong_nhom", "tim_lich_su", "ghi_bo_nho", "ghi_ky_nang", "doc_tai_lieu"],
+                    "ghi_bai_hoc", "phan_vai", "de_xuat_ky_nang", "ghi_bai_thu", "tim_lich_su", "ghi_bo_nho", "doc_ky_nang", "ghi_ky_nang", "doc_tai_lieu"],
+    "nhan_vien": ["nhan_viec", "bao_cao_xong", "hoi_truong_nhom", "tim_lich_su", "ghi_bo_nho", "doc_ky_nang", "ghi_ky_nang", "doc_tai_lieu"],
     "ra_soat": [],
 }
 

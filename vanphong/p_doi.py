@@ -3,6 +3,7 @@
 import re
 import time
 
+from . import kho_vai
 from .du_an import LoiDuAn
 from .kien_thuc import slug
 from .mo_hinh import MUC_NGHI
@@ -29,10 +30,11 @@ class PhanDoi:
         bay_gio = time.time()
         self.db.them("thanh_vien", {"ma": "truong_nhom", "ten": "Trưởng nhóm", "ai": "claude", "vai": "Trưởng nhóm",
                                     "nhiem_vu": "Điều phối, lập kế hoạch, giao việc, rà soát", "la_truong_nhom": 1,
-                                    "ky_nang": ["hoi-truoc-lam-sau", "ra-soat-git-diff"], "thu_tu": 0, "luc_tao": bay_gio})
+                                    "ky_nang": [], "thu_tu": 0, "luc_tao": bay_gio})
         self.db.them("thanh_vien", {"ma": "laptrinh1", "ten": "Lập trình 1", "ai": "antigravity", "vai": "Lập trình",
                                     "nhiem_vu": "Viết code theo việc được giao", "la_truong_nhom": 0, "ky_nang": [],
                                     "thu_tu": 1, "luc_tao": bay_gio + 0.001})
+        self._gan_theo_vai()
 
     def _viec_dang_mo_cua(self, ma_tv: str) -> list[dict]:
         return self.db.nhieu("SELECT * FROM viec WHERE nguoi=? AND trang_thai IN "
@@ -179,6 +181,7 @@ class PhanDoi:
                                     "nhiem_vu": (d.get("nhiem_vu") or "").strip()[:400], "la_truong_nhom": 0, **self._kiem_mo_hinh(d),
                                     "ky_nang": [], "thu_tu": len(self.ds_tv()), "nguoi_dung_tao": 1, "luc_tao": time.time()})
         self.he_thong(f"Đã thêm {ten} ({vai or 'chưa có vai'}).")
+        self.chia_ky_nang([ma])
         self.phat_phan("doi")
         return {"ma": ma}
 
@@ -206,7 +209,13 @@ class PhanDoi:
         if "ai_du_phong" in d:
             thay["ai_du_phong"] = self._kiem_du_phong(d["ai_du_phong"], d.get("ai") or t["ai"])
         thay["nguoi_dung_tao"] = 1
+        doi_vai = kho_vai.khoa({**t, **thay}) != kho_vai.khoa(t)
+        if doi_vai:  # bỏ bộ kỹ năng của vai cũ, giữ cái người dùng tự thêm
+            cu = kho_vai.cua(self._tep_vai, kho_vai.khoa(t))
+            thay["ky_nang"] = [x for x in thay.get("ky_nang", t["ky_nang"] or []) if x not in cu]
         self.db.sua("thanh_vien", "ma", t["ma"], thay)
+        if doi_vai:
+            self.chia_ky_nang([t["ma"]])
         moi = {**t, **thay}
         if self.khoa_luot_tv(moi) != self.khoa_luot_tv(t):  # sang hạn mức khác: thẻ báo hết lượt cũ không còn đúng
             self.xoa_the_loai("het_luot", nguoi=t["ma"])
@@ -234,7 +243,7 @@ class PhanDoi:
 
     def ap_dung_phan_vai(self, doi_moi: list[dict]) -> list[str]:
         """Áp dụng phương án phân vai. Người do người dùng tự sắp thì giữ nguyên."""
-        thay = []
+        thay, doi_vai = [], []
         hien = {t["ma"]: t for t in self.ds_tv()}
         for p in doi_moi[:12]:
             ma = (p.get("ma") or "").strip()
@@ -250,6 +259,10 @@ class PhanDoi:
                     self.db.sua("thanh_vien", "ma", ma, {"ai": ai, "ai_goc": "", "mo_hinh": "", "mo_hinh_goc": "", "muc_nghi": "", "muc_nghi_goc": ""})
                     self.doi_ai_tv(ma, ai)
                 thay.append(f"sửa {p.get('ten') or t['ten']}")
+                if kho_vai.khoa(self.tv(ma)) != kho_vai.khoa(t):
+                    cu = kho_vai.cua(self._tep_vai, kho_vai.khoa(t))
+                    self.db.sua("thanh_vien", "ma", ma, {"ky_nang": [x for x in t["ky_nang"] or [] if x not in cu]})
+                    doi_vai.append(ma)
             elif len(self.ds_tv()) < 12:
                 moi = self._ma_moi(p.get("vai", ""))
                 self.db.them("thanh_vien", {"ma": moi, "ten": str(p.get("ten") or moi)[:40], "ai": ai,
@@ -257,5 +270,8 @@ class PhanDoi:
                                             "la_truong_nhom": 0, "ky_nang": [], "thu_tu": len(self.ds_tv()),
                                             "luc_tao": time.time()})
                 thay.append(f"thêm {p.get('ten') or moi} ({moi})")
+                doi_vai.append(moi)
+        if doi_vai:
+            self.chia_ky_nang(doi_vai)
         self.phat_phan("doi")
         return thay

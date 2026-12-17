@@ -113,32 +113,80 @@ class DuPhong(NenLuong):
 
 
 class KyNang(NenLuong):
-    def test_chi_nap_ky_nang_cua_viec_va_ky_nang_chung(self):
-        self.giao(ky_nang=["khong-co"])
-        self.cho(lambda: any("Kho không có kỹ năng" in t["noi_dung"] for t in self.vp.db.nhieu("SELECT noi_dung FROM tin")),
-                 mo_ta="báo tên sai")
+    def setUp(self):
+        super().setUp()
+        self._kho = kien_thuc.KHO_KY_NANG
+        kien_thuc.KHO_KY_NANG = self.goc / "kho"
+        for ten in ("hoi-truoc-lam-sau", "ra-soat-git-diff", "viet-test"):
+            kien_thuc.luu_ky_nang(ten, f"mô tả {ten}", f"nội dung {ten}")
+        (kien_thuc.KHO_KY_NANG / "viet-test" / "mau.txt").write_text("mẫu", "utf-8")
+        self.goi = []
+        self.tra = {"lap-trinh": ["viet-test", "bia"], "truong-nhom": []}
+        self.vp._mot_luot = lambda *a, **k: (self.goi.append(a[3]), {"van_ban": f"<<<KY_NANG\n{json.dumps(self.tra)}\nKY_NANG>>>"})[1]
+
+    def tearDown(self):
+        super().tearDown()
+        kien_thuc.KHO_KY_NANG = self._kho
+
+    def cua(self, ma):
+        return self.vp.tv(ma)["ky_nang"]
+
+    def test_vai_moi_hoi_mot_lan_roi_nho(self):
+        self.assertEqual(self.cua("truong_nhom"), ["hoi-truoc-lam-sau", "ra-soat-git-diff"])
+        self.assertEqual(self.goi, [], "mở dự án thường không tốn lượt")
+        self.lenh("chia_ky_nang")
+        self.cho(lambda: self.cua("laptrinh1") == ["viet-test"], mo_ta="chia xong")
+        self.cho(lambda: any("Đã chia kỹ năng" in t["noi_dung"] for t in self.vp.db.nhieu("SELECT noi_dung FROM tin")))
+        self.assertEqual(len(self.goi), 1)
+        self.assertNotIn("ra-soat-git-diff", self.goi[0], "kỹ năng riêng của trưởng nhóm không đưa ra chọn")
+        ma = self.lenh("them_thanh_vien", ten="Lập trình 2", vai="Lập trình", ai="claude")["ma"]
+        self.assertEqual((self.cua(ma), len(self.goi)), (["viet-test"], 1), "vai đã nhớ thì chia ngay")
+        self.lenh("chia_ky_nang")
+        self.assertEqual(len(self.goi), 1, "không có gì mới thì không hỏi nữa")
+        self.assertNotIn("viet-test", self.cua("truong_nhom"))
+        # đổi vai: bỏ bộ của vai cũ, giữ cái tự thêm
+        self.lenh("gan_vai", ten="hoi-truoc-lam-sau", vai="Biên kịch")
+        self.lenh("sua_thanh_vien", ma=ma, ky_nang=["viet-test", "ra-soat-git-diff"])
+        self.lenh("sua_thanh_vien", ma=ma, vai="Biên kịch")
+        self.assertEqual(self.cua(ma), ["ra-soat-git-diff", "hoi-truoc-lam-sau"])
+        # người dùng đã gỡ thì AI không tự gắn lại
+        self.lenh("gan_vai", ten="viet-test", vai="Lập trình", co=False)
+        from vanphong import kho_vai
+        self.assertEqual(kho_vai.can_xet(self.vp._tep_vai, "lap-trinh", ["viet-test"]), [])
+
+    def test_tra_loi_hong_thi_khong_nho_va_van_bat_dau(self):
+        self.vp._mot_luot = lambda *a, **k: {"loi": "hết lượt"}
+        xong = []
+        self.assertFalse(self.vp.chia_ky_nang(xong=lambda: xong.append(1)))
+        self.cho(lambda: xong, mo_ta="vẫn bắt đầu")
+        self.assertNotIn("lap-trinh", {v["khoa"] for v in self.lenh("kho_ky_nang")["vai"] if v["ky_nang"]})
+        self.assertFalse(self.vp._tep_vai.exists())
+
+    def test_chi_mo_duoc_ky_nang_cua_minh(self):
         self.lenh("du_an_cai_dat", ky_nang_chung=["hoi-truoc-lam-sau", "la"])
         self.assertEqual(self.vp.thong_tin_du_an()["ky_nang_chung"], ["hoi-truoc-lam-sau"])
-        self.assertNotIn("hoi-truoc-lam-sau", self.vp.kho_cho_viec())
-        self.assertIn("ra-soat-git-diff", self.vp.kho_cho_viec())
-        self.giao(ky_nang=["ra-soat-git-diff", "hoi-truoc-lam-sau"])
-        v = self.cho(lambda: self.viec(1), mo_ta="việc")
-        self.assertEqual(v["ky_nang"], ["ra-soat-git-diff"], "kỹ năng chung không tính vào việc")
-        t = self.vp.tv("laptrinh1")
-        self.assertEqual(self.vp.ky_nang_nap(t, v), ["hoi-truoc-lam-sau", "ra-soat-git-diff"])
-        self.assertEqual(self.vp.ky_nang_nap(t, {**v, "ky_nang": []}), ["hoi-truoc-lam-sau"])
-        self.cho(lambda: self.the("gop", viec=1), mo_ta="xong")
-        nk = list((self.da / ".van-phong-ai" / "luot").rglob("laptrinh1-1-*.jsonl"))
-        chu = "".join(f.read_text("utf-8") for f in nk)
-        self.assertIn("## Kỹ năng: ra-soat-git-diff", chu)
+        self.lenh("sua_thanh_vien", ma="laptrinh1", ky_nang=["viet-test"])
+        kn = type("K", (), {"ma_tv": "laptrinh1", "ma_viec": 0, "goi_cong_cu": set()})()
+        mo = lambda **ts: self.vp.goi_cong_cu(kn, "doc_ky_nang", ts)
+        kq = mo(ten="viet-test")["text"]
+        self.assertIn("nội dung viet-test", kq)
+        self.assertIn("mau.txt", kq)
+        self.assertEqual(mo(ten="viet-test", tep="mau.txt")["text"], "mẫu")
+        self.assertTrue(mo(ten="viet-test", tep="../ra-soat-git-diff/SKILL.md")["loi"])
+        self.assertFalse(mo(ten="hoi-truoc-lam-sau")["loi"], "kỹ năng cả đội")
+        self.assertTrue(mo(ten="ra-soat-git-diff")["loi"], "của trưởng nhóm")
 
-    def test_sua_ky_nang_truoc_khi_bat_dau(self):
-        self.vp.tam_dung = "nguoi_dung"
-        ma = self.vp.tao_viec("laptrinh1", "a", "a", [], ["a.txt"])
-        self.lenh("sua_ky_nang_viec", ma=ma, ky_nang=["ra-soat-git-diff"])
-        self.assertEqual(self.viec(ma)["ky_nang"], ["ra-soat-git-diff"])
-        self.vp.db.chay("UPDATE viec SET trang_thai='dang_lam'")
-        self.assertFalse(self.vp.xu_ly("sua_ky_nang_viec", {"ma": ma, "ky_nang": []})["ok"])
+    def test_luu_de_xuat_thi_gan_dung_vai(self):
+        self.lenh("gui_tin", den="truong_nhom", noi_dung='#GỌI de_xuat_ky_nang {"ten": "don-rac", "mo_ta": "dọn", "noi_dung": "x", "vai": ["Lập trình", "Lạ"]}')
+        the = self.cho(lambda: self.the("ky_nang"), mo_ta="thẻ kỹ năng")
+        self.lenh("tra_loi_the", id=the["id"], chon="luu")
+        self.assertEqual(self.cua("laptrinh1"), ["don-rac"])
+        self.assertNotIn("don-rac", self.cua("truong_nhom"))
+
+    def test_kho_mo_duoc_khi_chua_co_du_an(self):
+        self.vp.dong_du_an(phat=False)
+        self.assertEqual([v["khoa"] for v in self.lenh("kho_ky_nang")["vai"]], ["ca-doi", "truong-nhom"])
+        self.lenh("mo_du_an", duong_dan=str(self.da))
 
 
 class LapDoi(NenLuong):
