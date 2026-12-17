@@ -10,10 +10,15 @@ COT_JSON = {"tieu_chi", "pham_vi", "bi_chan_boi", "tep_doc", "tep_doi", "cong", 
 
 
 class CSDL:
-    def __init__(self, duong: Path):
+    def __init__(self, duong: Path, chi_doc: bool = False):
         self.duong = Path(duong)
-        self.duong.parent.mkdir(parents=True, exist_ok=True)
         self._k = threading.RLock()
+        if chi_doc:  # xem dự án đang đóng: không tạo tệp, không nâng cấp
+            self.cn = sqlite3.connect(self.duong.resolve().as_uri() + "?mode=ro", uri=True, check_same_thread=False,
+                                      isolation_level=None, timeout=3)
+            self.cn.row_factory = sqlite3.Row
+            return
+        self.duong.parent.mkdir(parents=True, exist_ok=True)
         self.cn = sqlite3.connect(str(self.duong), check_same_thread=False, isolation_level=None, timeout=10)
         self.cn.row_factory = sqlite3.Row
         self.cn.execute("PRAGMA journal_mode=WAL")

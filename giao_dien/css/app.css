@@ -355,3 +355,21 @@ select.o-chu { width: auto; }
   .khung { flex-direction: column; } .thanh-ben { position: static; height: auto; width: 100%; }
   .khu-quyen { left: 12px; right: 12px; width: auto; } .popup { width: calc(100vw - 36px); }
 }
+
+/* ---------- trợ lý: trên chat nhân viên (30), dưới thẻ xin quyền (40) và hộp thoại (60) ---------- */
+.bong-tro-ly { position: fixed; left: 0; top: 0; z-index: 35; width: 58px; height: 58px; padding: 0; border-radius: 50%; border: 3px solid var(--mat); background: var(--nhan); color: var(--tren-nhan);
+  box-shadow: var(--bong); display: grid; place-items: center; cursor: grab; touch-action: none; transition: transform .25s cubic-bezier(.2, 1.1, .4, 1); }
+.bong-tro-ly.keo { cursor: grabbing; transition: none; z-index: 45; }
+.bong-tro-ly svg { width: 34px; pointer-events: none; }
+.bong-tro-ly .so-cho { position: absolute; top: -7px; right: -7px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #B91C1C; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.bo-tro-ly { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 44; width: 64px; height: 64px; border-radius: 50%; background: var(--chu); color: var(--nen); display: grid; place-items: center; transition: transform .15s; }
+.bo-tro-ly svg { width: 26px; } .bo-tro-ly.trung { background: #B91C1C; color: #fff; transform: translateX(-50%) scale(1.25); }
+.khung-tro-ly { position: fixed; z-index: 35; max-height: none; }
+.khung-tro-ly .goi { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 12px 0; border-top: 1px solid var(--vien); }
+.khung-tro-ly > .ghi-chu { margin: 0; padding: 6px 12px 10px; }
+.bong-tin.tom-tat { max-width: 100%; white-space: normal; display: flex; flex-direction: column; gap: 12px; }
+.phong-tom-tat { display: flex; flex-direction: column; gap: 3px; font-size: 13px; } .phong-tom-tat + .phong-tom-tat { border-top: 1px solid var(--vien); padding-top: 12px; }
+.phong-tom-tat p { margin: 0; } .phong-tom-tat .phu { color: var(--chu-mo); font-size: 12px; }
+.phong-tom-tat .dong-dau { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .phong-tom-tat .so { margin-left: auto; font-size: 12px; }
+.phong-tom-tat progress { width: 100%; height: 6px; accent-color: var(--nhan); }
+@media (prefers-reduced-motion: reduce) { .bong-tro-ly, .bo-tro-ly { transition: none; } }

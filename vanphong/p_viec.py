@@ -42,14 +42,15 @@ class PhanViec:
             return f"chờ giai đoạn {min(x['giai_doan'] for x in truoc)} xong"
         return ""
 
-    def xem_tien_do(self) -> dict:
+    def xem_tien_do(self, db=None) -> dict:
         """Tiến độ của kế hoạch đang làm (chưa có kế hoạch thì cả dự án). Bước chưa giao tính là một việc chưa xong."""
-        if not self.db:
+        db = db or self.db
+        if not db:
             return {"xong": 0, "mo": 0, "chua_giao": 0, "ket": False}
-        moc = self.db.lay_cd("ke_hoach_duyet")
-        ds = self.db.nhieu("SELECT trang_thai, giai_doan, ket FROM viec WHERE ma>? AND trang_thai!='huy'", (moc or 0,))
+        moc = db.lay_cd("ke_hoach_duyet")
+        ds = db.nhieu("SELECT trang_thai, giai_doan, ket FROM viec WHERE ma>? AND trang_thai!='huy'", (moc or 0,))
         xong = sum(v["trang_thai"] == "xong" for v in ds)
-        buoc = self.db.lay_cd("ke_hoach_buoc", 0) if moc is not None else 0
+        buoc = db.lay_cd("ke_hoach_buoc", 0) if moc is not None else 0
         return {"xong": xong, "mo": len(ds) - xong, "chua_giao": max(0, buoc - len({v["giai_doan"] for v in ds})),
                 "ket": any(v["ket"] and v["trang_thai"] != "xong" for v in ds)}
 

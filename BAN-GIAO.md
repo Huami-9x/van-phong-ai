@@ -10,7 +10,7 @@ Cách làm với người dùng:
 
 ## Trạng thái (15/12/2026, đầu phiên)
 - **Bước 1–10 đã xong** trong đợt làm liền một mạch theo yêu cầu của người dùng. **Bước 11:** đã gắn Codex và DeepSeek, còn Copilot.
-- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, 133 bài, đều đạt (khoảng 6 phút).
+- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, `test_tro_ly.py`, 137 bài, đều đạt (khoảng 6 phút).
   - Chạy với CLI giả lập trong `tests/gia/` (`claude_gia.py` nói stream-json, `agy_gia.py` nói ACP).
   - Chạy trên máy: `chay-thu-tu-dong.bat`.
 - **Chưa thử với CLI thật.** Người dùng cần chạy `thu-cli-that.bat` rồi gửi `thu-cli-that-ket-qua.txt`. Tệp này kiểm:
@@ -139,7 +139,14 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
 - **Đã thử với Antigravity thật:** hỏi thì chỉ trả lời, tự sang giai đoạn 2, nén 44K token rồi vẫn nhớ câu hỏi đầu.
 - **DeepSeek mới thử với Claude Code thật và máy chủ giả:** đúng địa chỉ, đúng model, xin quyền được, lệnh con không thấy key. **Chưa thử** key thật, số dư thật, AI tự ghi kỹ năng trong việc thật, nén với Claude và Codex thật.
 
+## Đang làm: Trợ lý của công ty (18/12/2026)
+- Người dùng đã duyệt `docs/thiet-ke/TRO-LY.md`. Bước 1 (thử 3 AI) xong, kết quả ở mục 9 tệp đó. Codex được dùng kèm cảnh báo (tự mở trang web không hỏi).
+- **Bước 2 xong:** `vanphong/p_tro_ly.py` (`tro_ly_tien_do`: mọi phòng, phòng đóng đọc bằng `CSDL(chi_doc=True)`), `giao_dien/js/tro-ly.js` (bong bóng, cửa sổ), chỗ đặt ở cài đặt `giao_dien.tro_ly`, `tests/test_tro_ly.py`. Đã thử trên trình duyệt: kéo, hít mép, thả vào ✕, hiện lại, phím mũi tên, Esc.
+- Bước tiếp (3): hỏi đáp bằng AI. Cửa sổ chat chưa có ô gõ, đang ghi "sẽ có ở bước sau".
+- **Đầu phiên sau:** hỏi người dùng đã nhờ Antigravity xóa dòng `apply_edits` chưa (xem "Lỗi để sửa sau"), xóa rồi thì thử lại agy; sau đó làm bước 3.
+
 ## Lỗi để sửa sau
+- **Antigravity sửa tệp không qua app** (thấy 18/12/2026, agy 1.6.0). Cài đặt riêng của agy trên máy này luôn cho phép `mcp(agy-fast_fast/apply_edits)`, nên công cụ đó bỏ qua luật phạm vi và lệnh cấm trưởng nhóm sửa code, ghi được cả ra ngoài thư mục của việc. Nhật ký hai dự án: 22 lần gọi, đều nằm trong thư mục của việc. App không chặn được từ ngoài; cần người dùng bỏ dòng đó trong cài đặt của agy, và app nên cảnh báo khi thấy dòng như vậy.
 - **Codex vẽ biểu đồ thất thường** (18/12/2026, người dùng bảo để sau). Việc thử: doanh thu theo tháng và theo sản phẩm, máy không có matplotlib. Đã mở kỹ năng `data-visualization` mà lượt đo cuối (5 lần có mở) vẫn có 1 ảnh PNG không chữ không số và 1 ảnh thiếu phần theo sản phẩm, đều báo xong. Claude và Antigravity vẽ đúng.
   - Nghi do tài khoản Codex đang là gói miễn phí, **chưa kiểm chứng**. Có gói Plus hay Pro thì chạy lại đúng việc này trước khi sửa gì.
   - Vẫn lỗi thì làm mẫu vẽ bằng Pillow có sẵn trong kỹ năng để Codex chỉ điền số.

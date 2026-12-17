@@ -10,7 +10,7 @@ const MENU = [
 const SAP_XEP = [["co_dinh", "Giữ nguyên thứ tự"], ["moi_nhat", "Làm việc mới nhất"], ["a_z", "Tên A–Z"]];
 const CHAN = [{ id: "kho_ky_nang", ten: "Kho kỹ năng", bt: BT.kho }, { id: "tai_khoan", ten: "Tài khoản", bt: BT.tai_khoan }];
 
-export function ThanhBen({ tt, trang, chon_trang, mo_hop, lenh }) {
+export function ThanhBen({ tt, trang, chon_trang, mo_hop, lenh, goi_tro_ly }) {
   const thu_gon = tt.giao_dien.thu_gon_thanh_ben;
   const muc = (m) => html`<button key=${m.id} class=${"muc" + (trang === m.id ? " dang-chon" : "")} title=${thu_gon ? m.ten : undefined}
     aria-current=${trang === m.id ? "page" : undefined} onClick=${() => chon_trang(m.id)}>${m.bt}<span class="chu-muc">${m.ten}</span></button>`;
@@ -52,6 +52,7 @@ export function ThanhBen({ tt, trang, chon_trang, mo_hop, lenh }) {
     </div>
 
     <div class="nhom-muc chan">
+      <button class="muc" title=${thu_gon ? "Trợ lý" : undefined} onClick=${goi_tro_ly}>${BT.tro_ly}<span class="chu-muc">Trợ lý</span></button>
       ${CHAN.map(muc)}
       <button class="muc" title=${thu_gon ? "Cài đặt" : undefined} onClick=${() => mo_hop("cai_dat")}>${BT.cai_dat}<span class="chu-muc">Cài đặt</span></button>
     </div>

@@ -565,4 +565,14 @@ Nội dung từng mục:
 - **Áp dụng.** Chỉ đưa ra cho người dùng duyệt khi bản đề xuất đạt nhiều bài hơn, hoặc đạt bằng nhưng ít lần trả lại hay ít token hơn. Người dùng duyệt thì áp dụng; kém hơn thì bỏ đề xuất.
 - Mọi lần chạy đều ghi lại để xem: điểm cũ, điểm mới, lượt đã tốn.
 
+## 18. Trợ lý của công ty (người dùng duyệt 18/12/2026)
+
+Bản đầy đủ: `docs/thiet-ke/TRO-LY.md`.
+- Người dùng là CEO, mỗi dự án là một phòng, trưởng nhóm là giám đốc phòng. Trợ lý đứng ngoài mọi phòng, hiện là bong bóng chat kéo đi khắp app.
+- **Chỉ xem và trả lời:** tiến độ mọi phòng, kho kỹ năng, chat cũ, tìm trên mạng. Mở một trang web thì hỏi người dùng. Không sửa tệp, không chạy lệnh, không giao việc, không duyệt thay.
+- Nhờ một phòng: trợ lý soạn tin, người dùng bấm mới gửi. Phòng đang đóng thì tin chờ tới khi mở phòng.
+- Chọn AI trong Cài đặt. Bộ nhớ của trợ lý do app giữ, không phụ thuộc AI. Tự nhớ rồi báo lại, có nút Bỏ.
+- Chỉ chạy khi người dùng nhắn, không hẹn giờ.
+- Chỉ cho chọn AI đã qua bài thử "chỉ xem". Ngoại lệ người dùng chọn: Codex tự mở trang web không hỏi, vẫn cho dùng kèm cảnh báo trong Cài đặt.
+
 Điều khoản của từng hãng: xem tài liệu gốc, phần "Lưu ý về điều khoản".

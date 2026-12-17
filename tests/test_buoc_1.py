@@ -49,7 +49,8 @@ class CaiDatTest(NenTang):
         self.cd.cap_nhat_giao_dien({"che_do": "toi", "chu_de_toi": "reu_rung", "thu_gon_thanh_ben": True})
         moi = CaiDat(self.goc / "cai-dat.json")
         self.assertEqual(moi["giao_dien"], {"che_do": "toi", "chu_de_sang": "van_phong_sang",
-                                            "chu_de_toi": "reu_rung", "thu_gon_thanh_ben": True, "sap_xep_du_an": "co_dinh"})
+                                            "chu_de_toi": "reu_rung", "thu_gon_thanh_ben": True, "sap_xep_du_an": "co_dinh",
+                                        "tro_ly": {"an": False, "phai": True, "y": 0.55}})
 
     def test_tu_choi_gia_tri_sai(self):
         gd = self.cd.cap_nhat_giao_dien({"che_do": "tim", "chu_de_sang": "reu_rung", "chu_de_toi": "khong_co",

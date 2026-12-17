@@ -57,6 +57,7 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
 - Tên thư mục dự án (và thư mục chứa nó) không dùng dấu phẩy hay dấu chấm phẩy, vì app làm ra dễ bị lỗi "no Qt platform plugin". Tạo dự án mới thì app tự đặt thư mục không dấu, ví dụ "Lọc âm, mic" thành `loc-am-mic`. Mở thư mục có sẵn mà có hai dấu đó thì app nhắc bạn đổi tên trước.
 - Bấm tên dự án để mở, các trang của nó bung ra ngay bên dưới. Thứ tự dự án giữ nguyên.
 - Di chuột vào tên dự án để **ghim** lên đầu hoặc bỏ khỏi danh sách. Nút ba vạch cạnh chữ DỰ ÁN để sắp xếp.
+- **Trợ lý** là bong bóng tròn nổi trên mọi trang. Kéo đi đâu cũng được, bấm để mở, thả vào dấu ✕ ở đáy để ẩn. Bấm “Trợ lý” ở cuối thanh bên để hiện lại. Nút “Tới đâu rồi?” cho xem việc của mọi dự án, không tốn lượt AI. Số đỏ là số thẻ đang chờ bạn bấm.
 - Văn phòng, Bảng việc, Kỹ năng, Bộ nhớ là riêng từng dự án. **Kho kỹ năng**, Tài khoản, Cài đặt ở cuối thanh bên là của cả app.
 
 ## Trưởng nhóm làm việc với bạn thế nào

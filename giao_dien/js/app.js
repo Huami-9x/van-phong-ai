@@ -8,6 +8,7 @@ import { KhuPopup } from "./popup.js";
 import { ThanhBen } from "./thanh-ben.js";
 import { KhuQuyen } from "./the.js";
 import { TrangBoNho, TrangKhoKyNang, TrangKyNang, TrangTaiKhoan } from "./trang-them.js";
+import { TroLy } from "./tro-ly.js";
 import { VanPhong } from "./van-phong.js";
 import { ten_nguoi } from "./tien-ich.js";
 
@@ -20,6 +21,7 @@ function App() {
   const [hoi_xn, dat_hoi_xn] = useState(null);
   const [popup, dat_popup] = useState([]);
   const [thu_nho, dat_tn] = useState([]);
+  const [mo_tro_ly, dat_mtl] = useState(false);
   const [bao_ds, dat_bao] = useState([]);
   const ref_popup = useRef(popup);
   ref_popup.current = popup;
@@ -122,10 +124,12 @@ function App() {
 
   const co_doi = tt.du_an && tt.doi.length > 0;
   return html`<div class="khung">
-    <${ThanhBen} tt=${tt} trang=${trang} chon_trang=${dat_trang} mo_hop=${mo_hop} lenh=${lenh} />
+    <${ThanhBen} tt=${tt} trang=${trang} chon_trang=${dat_trang} mo_hop=${mo_hop} lenh=${lenh}
+      goi_tro_ly=${async () => { if (tt.giao_dien.tro_ly.an) await lenh("giao_dien", { tro_ly: { an: false } }); dat_mtl(true); }} />
     ${noi_dung}
     ${co_doi && html`<${KhuQuyen} the=${tt.the} lenh=${lenh} />`}
     ${co_doi && html`<${KhuPopup} ...${p} popup=${popup} thu_nho=${thu_nho} dat_thu_nho=${dat_thu_nho} dong=${dong_popup} />`}
+    <${TroLy} tt=${tt} lenh=${lenh} bao=${bao} mo=${mo_tro_ly} dat_mo=${dat_mtl} />
     <div class="khu-bao" aria-live="polite">
       ${bao_ds.map((b) => html`<button key=${b.id} class=${"bao" + (b.loai ? " " + b.loai : "")}
         onClick=${() => { dat_bao((ds) => ds.filter((x) => x.id !== b.id)); if (b.mo && !popup.includes(b.mo)) bat_tat(b.mo); }}>${b.noi_dung}</button>`)}

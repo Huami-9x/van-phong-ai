@@ -7,6 +7,7 @@ Chia thành các phần (mixin):
 - p_viec.py     phiếu việc, worktree, cổng kiểm tra, gộp, báo việc bị ảnh hưởng, giai đoạn
 - p_mcp.py      công cụ MCP `vanphong` mà AI gọi
 - p_them.py     bộ nhớ, kỹ năng, bài học, tài khoản, rà soát độc lập, tự nâng cấp tầng 2
+- p_tro_ly.py   trợ lý ngoài mọi dự án: xem tiến độ các phòng
 """
 
 import itertools
@@ -29,6 +30,7 @@ from .p_ket_noi import PhanKetNoi
 from .p_mcp import PhanMCP
 from .p_moc import PhanMoc
 from .p_them import PhanThem
+from .p_tro_ly import PhanTroLy
 from .p_viec import PhanViec
 from .tim_lenh import phien_ban
 from .tien_ich import doc_json, ghi_json
@@ -46,7 +48,7 @@ class DuAnDaDong(Exception):
     """Luồng nền của dự án cũ chạm vào dữ liệu sau khi dự án đã đóng."""
 
 
-class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, PhanThem):
+class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, PhanThem, PhanTroLy):
     def __init__(self, cai_dat: CaiDat, url_app: str = ""):
         self.cd = cai_dat
         self.url_app = url_app

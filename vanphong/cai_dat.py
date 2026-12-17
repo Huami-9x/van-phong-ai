@@ -31,7 +31,8 @@ MAC_DINH = {
     "du_an_ghim": [],
     "du_an_luc": {},  # đường dẫn -> lần cuối người dùng nhắn tin trong dự án
     "giao_dien": {"che_do": "he_thong", "chu_de_sang": "van_phong_sang", "chu_de_toi": "van_phong_toi",
-                  "thu_gon_thanh_ben": False, "sap_xep_du_an": "co_dinh"},
+                  "thu_gon_thanh_ben": False, "sap_xep_du_an": "co_dinh",
+                  "tro_ly": {"an": False, "phai": True, "y": 0.55}},  # bong bóng: mép phải hay trái, cao bao nhiêu phần cửa sổ
     # Số lượt gọi tối đa mỗi AI trong 60 phút; AI không có tên ở đây thì không giới hạn
     "gioi_han_moi_gio": {"antigravity": 20},
     # Số tin nội bộ liên tiếp giữa các AI trước khi tạm dừng chờ người dùng
@@ -92,6 +93,11 @@ class CaiDat:
             gd["thu_gon_thanh_ben"] = thay["thu_gon_thanh_ben"]
         if thay.get("sap_xep_du_an") in SAP_XEP_DU_AN:
             gd["sap_xep_du_an"] = thay["sap_xep_du_an"]
+        tl = thay.get("tro_ly")
+        if isinstance(tl, dict):
+            gd["tro_ly"] = {**gd["tro_ly"], **{k: tl[k] for k in ("an", "phai") if isinstance(tl.get(k), bool)}}
+            if type(tl.get("y")) in (int, float) and 0 <= tl["y"] <= 1:
+                gd["tro_ly"]["y"] = tl["y"]
         self.dat("giao_dien", gd)
         return gd
 
