@@ -139,6 +139,11 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
 - **Đã thử với Antigravity thật:** hỏi thì chỉ trả lời, tự sang giai đoạn 2, nén 44K token rồi vẫn nhớ câu hỏi đầu.
 - **DeepSeek mới thử với Claude Code thật và máy chủ giả:** đúng địa chỉ, đúng model, xin quyền được, lệnh con không thấy key. **Chưa thử** key thật, số dư thật, AI tự ghi kỹ năng trong việc thật, nén với Claude và Codex thật.
 
+## Lỗi để sửa sau
+- **Codex vẽ biểu đồ thất thường** (18/12/2026, người dùng bảo để sau). Việc thử: doanh thu theo tháng và theo sản phẩm, máy không có matplotlib. Đã mở kỹ năng `data-visualization` mà lượt đo cuối (5 lần có mở) vẫn có 1 ảnh PNG không chữ không số và 1 ảnh thiếu phần theo sản phẩm, đều báo xong. Claude và Antigravity vẽ đúng.
+  - Nghi do tài khoản Codex đang là gói miễn phí, **chưa kiểm chứng**. Có gói Plus hay Pro thì chạy lại đúng việc này trước khi sửa gì.
+  - Vẫn lỗi thì làm mẫu vẽ bằng Pillow có sẵn trong kỹ năng để Codex chỉ điền số.
+
 ## Đợt 18/12/2026: kho kỹ năng theo vai
 - **`kho_vai.py`:** vai nào dùng kỹ năng nào, `du-lieu/phan-vai.json`. `can_xet` quyết định có phải nhờ AI không: vai mới thì xét cả kho (trừ phần chỉ của trưởng nhóm), vai đã biết thì chỉ xét kỹ năng chưa gắn cho ai và chưa xét (`da_xem`).
 - **`p_them.chia_ky_nang`:** chỉ thêm, không gỡ. Trả False là đang nhờ AI ở nền; `xong` được gọi kể cả khi AI hỏng, nên lập đội xong vẫn bắt đầu được.
@@ -153,6 +158,7 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
 - Sửa `_mo_ta_ky_nang`: đọc được mô tả nhiều dòng (`>-`).
 - Đã thử thật: Claude, Codex, Antigravity đều mở được kỹ năng khi được nhắc. Không nhắc: sửa lỗi dễ thì không AI nào mở; viết kịch bản video thì Claude và Codex tự mở `short-form-video-script` (Antigravity chưa thử bài này).
 - Đã thử nốt 16 kỹ năng còn lại (mỗi cái một việc nhỏ, một AI): 14 cái AI tự mở khi không nhắc. Hai cái không tự mở: `test-driven-development` (Claude, code vẫn đúng) và `data-visualization` (Codex, biểu đồ không chữ không số; nhắc tên kỹ năng thì ra biểu đồ dùng được). Muốn chắc thì ghi tên kỹ năng vào việc.
+- Đã sửa để AI tự mở `data-visualization`: đổi mô tả, thêm mục "Bắt buộc với mọi biểu đồ" ở đầu SKILL.md, và đổi câu dặn chung trong `loi_dan.py` (so việc với mục lục trước khi làm, đúng thì mở kể cả khi tự làm được). Codex tự mở: trước 2/5, sau 15/16; Claude 2/2, Antigravity 2/2; việc đổi chữ đơn giản thì Codex và Claude không mở thừa (4/4). Còn lại: Codex thỉnh thoảng vẫn ra ảnh PNG thiếu chữ dù đã mở kỹ năng.
 
 ## Cấu trúc
 - **`vanphong/loi.py`**: lớp `VanPhong`, ghép từ các phần dưới đây. Lệnh của giao diện là các hàm `lenh_<tên>`, xử lý thẻ là các hàm `the_<loại>`, công cụ MCP là các hàm `cc_<tên>`.

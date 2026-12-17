@@ -589,8 +589,8 @@ class PhienVaBanGiao(NenLuong):
             self.lenh("gui_tin", den="truong_nhom", noi_dung=noi)
             self.cho(lambda: self.vp.db.mot("SELECT COUNT(*) n FROM luot WHERE trang_thai='xong'")["n"] >= i
                      and not self.vp.co_dang_cho("truong_nhom") and not self.vp.kn_dang_chay("truong_nhom"), mo_ta=f"lượt {i}")
+            self.cho(lambda: self.vp.db.mot("SELECT tong_token n FROM phien")["n"], mo_ta="ghi số ngữ cảnh")
             if i == 1:
-                self.cho(lambda: self.vp.db.mot("SELECT tong_token n FROM phien")["n"], mo_ta="ghi số ngữ cảnh")
                 cu = self.vp.db.mot("SELECT ma_phien FROM phien")["ma_phien"]
                 giua()
         return cu, self.vp.db.mot("SELECT ma_phien FROM phien")["ma_phien"]

@@ -156,7 +156,7 @@ def _phan_chung(du_an: str, tv: dict, doi: list[dict], ai_khong_mcp: bool, them_
         phan.append(KY_NANG_RIENG + (tv["ky_nang_rieng"] or "(chưa có kỹ năng nào)"))
     kn = kien_thuc.muc_luc_ky_nang(tv.get("ky_nang") or [])
     if kn:
-        phan.append(f"## Kỹ năng theo vai của bạn\nĐây chỉ là mục lục. Đầu việc xem cái nào thật sự hợp thì mở bằng `doc_ky_nang` rồi làm theo; không hợp thì đừng mở, đỡ tốn token.\n{kn}")
+        phan.append(f"## Kỹ năng theo vai của bạn\nĐây chỉ là mục lục. Nhận việc thì so với mục lục trước khi làm: mô tả nào đúng thứ bạn sắp làm thì mở bằng `doc_ky_nang` rồi làm theo, kể cả khi bạn tự làm được. Không cái nào đúng thì đừng mở, đỡ tốn token.\n{kn}")
     them = them_rieng if them_rieng is not None else \
         kien_thuc.loi_dan_them(du_an)["truong_nhom" if tv["la_truong_nhom"] else "nhan_vien"]
     if them.strip():

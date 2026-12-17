@@ -1,6 +1,6 @@
 # Nguồn các kỹ năng lấy từ mạng (18/12/2026)
 
-Đã đổi: mô tả viết lại bằng tiếng Việt, thêm ghi chú của app ở đầu SKILL.md, bỏ thư mục `evals` và `agents`. Giấy phép gốc ở `giay-phep/` (frontend-design: tệp LICENSE.txt trong thư mục của nó).
+Đã đổi: mô tả viết lại bằng tiếng Việt, thêm ghi chú của app ở đầu SKILL.md, bỏ thư mục `evals` và `agents`. `data-visualization` thêm mục "Bắt buộc với mọi biểu đồ". Giấy phép gốc ở `giay-phep/` (frontend-design: tệp LICENSE.txt trong thư mục của nó).
 
 | Kỹ năng | Nguồn | Bản |
 |---|---|---|
