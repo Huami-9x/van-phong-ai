@@ -152,6 +152,7 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
 - Đã loại: `ad-creative`, `product-description-generator` (bảo cài thêm gói ngoài), `reproduce-bug-report` (cần dịch vụ đám mây), `webapp-testing`, `generating-python-installer` (dài, nửa tiếng Trung), `keyword-research` (cần công cụ trả tiền).
 - Sửa `_mo_ta_ky_nang`: đọc được mô tả nhiều dòng (`>-`).
 - Đã thử thật: Claude, Codex, Antigravity đều mở được kỹ năng khi được nhắc. Không nhắc: sửa lỗi dễ thì không AI nào mở; viết kịch bản video thì Claude và Codex tự mở `short-form-video-script` (Antigravity chưa thử bài này).
+- Đã thử nốt 16 kỹ năng còn lại (mỗi cái một việc nhỏ, một AI): 14 cái AI tự mở khi không nhắc. Hai cái không tự mở: `test-driven-development` (Claude, code vẫn đúng) và `data-visualization` (Codex, biểu đồ không chữ không số; nhắc tên kỹ năng thì ra biểu đồ dùng được). Muốn chắc thì ghi tên kỹ năng vào việc.
 
 ## Cấu trúc
 - **`vanphong/loi.py`**: lớp `VanPhong`, ghép từ các phần dưới đây. Lệnh của giao diện là các hàm `lenh_<tên>`, xử lý thẻ là các hàm `the_<loại>`, công cụ MCP là các hàm `cc_<tên>`.
