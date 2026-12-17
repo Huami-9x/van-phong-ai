@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from test_luong import NenLuong, git  # noqa: E402
 
-from vanphong import deepseek, p_ket_noi, kien_thuc, loi_dan, nganh_nghe, tai_lieu  # noqa: E402
+from vanphong import deepseek, kho_vai, p_ket_noi, kien_thuc, loi_dan, nganh_nghe, tai_lieu  # noqa: E402
 from vanphong.du_an import LoiDuAn  # noqa: E402
 from vanphong.ket_noi import phan_loai_loi  # noqa: E402
 from vanphong.mo_hinh import manh_nhat  # noqa: E402
@@ -120,13 +120,16 @@ class KyNang(NenLuong):
         for ten in ("hoi-truoc-lam-sau", "ra-soat-git-diff", "viet-test"):
             kien_thuc.luu_ky_nang(ten, f"mô tả {ten}", f"nội dung {ten}")
         (kien_thuc.KHO_KY_NANG / "viet-test" / "mau.txt").write_text("mẫu", "utf-8")
+        self._co_san = kho_vai.CO_SAN  # chỉ giữ hai vai đầu, để Lập trình là vai chưa biết
+        kho_vai.CO_SAN = {k: self._co_san[k] for k in (kho_vai.CA_DOI, kho_vai.TRUONG_NHOM)}
+        self.vp.db.sua("thanh_vien", "ma", "laptrinh1", {"ky_nang": []})
         self.goi = []
         self.tra = {"lap-trinh": ["viet-test", "bia"], "truong-nhom": []}
         self.vp._mot_luot = lambda *a, **k: (self.goi.append(a[3]), {"van_ban": f"<<<KY_NANG\n{json.dumps(self.tra)}\nKY_NANG>>>"})[1]
 
     def tearDown(self):
         super().tearDown()
-        kien_thuc.KHO_KY_NANG = self._kho
+        kien_thuc.KHO_KY_NANG, kho_vai.CO_SAN = self._kho, self._co_san
 
     def cua(self, ma):
         return self.vp.tv(ma)["ky_nang"]
@@ -151,7 +154,6 @@ class KyNang(NenLuong):
         self.assertEqual(self.cua(ma), ["ra-soat-git-diff", "hoi-truoc-lam-sau"])
         # người dùng đã gỡ thì AI không tự gắn lại
         self.lenh("gan_vai", ten="viet-test", vai="Lập trình", co=False)
-        from vanphong import kho_vai
         self.assertEqual(kho_vai.can_xet(self.vp._tep_vai, "lap-trinh", ["viet-test"]), [])
 
     def test_tra_loi_hong_thi_khong_nho_va_van_bat_dau(self):
@@ -182,6 +184,20 @@ class KyNang(NenLuong):
         self.lenh("tra_loi_the", id=the["id"], chon="luu")
         self.assertEqual(self.cua("laptrinh1"), ["don-rac"])
         self.assertNotIn("don-rac", self.cua("truong_nhom"))
+
+    def test_vai_co_san_khop_kho_va_nganh_nghe(self):
+        ten = {k["ten"] for k in kien_thuc.ds_ky_nang(self._kho)}
+        vai_nganh = {kien_thuc.slug(p["vai"]) for n in nganh_nghe.CO_SAN.values() for p in n["doi"]} | {"ca-doi", "truong-nhom", "thiet-ke"}
+        for k, v in self._co_san.items():
+            self.assertLessEqual(set(v["ky_nang"]), ten, k)
+            self.assertIn(k, vai_nganh)
+        self.assertEqual(ten, {x for v in self._co_san.values() for x in v["ky_nang"]}, "kỹ năng nào cũng có vai dùng")
+
+    def test_mo_ta_nhieu_dong(self):
+        doc = lambda x: kien_thuc._mo_ta_ky_nang(f"---\nname: a\ndescription:{x}\nlicense: MIT\n---\n# A")
+        self.assertEqual(doc(" >-\n  một\n  hai"), "một hai")
+        self.assertEqual(doc(' "có ngoặc"'), "có ngoặc")
+        self.assertEqual(doc(" một dòng"), "một dòng")
 
     def test_kho_mo_duoc_khi_chua_co_du_an(self):
         self.vp.dong_du_an(phat=False)
@@ -214,7 +230,8 @@ class LapDoi(NenLuong):
         self.assertFalse(self.vp.xu_ly("tra_loi_the", {"id": the["id"], "chon": "lap", "doi": sai})["ok"])
         self.lenh("tra_loi_the", id=the["id"], chon="lap", doi=doi)
         dau = lambda: [x["noi_dung"] for x in self.vp.db.nhieu("SELECT noi_dung FROM tin WHERE nguoi='nguoi_dung'")]
-        self.assertEqual(len(dau()), 1, "lập đội xong thì trưởng nhóm tự bắt đầu")
+        self.cho(dau, mo_ta="chọn xong kỹ năng cho vai lạ (Trưởng từ khóa) thì trưởng nhóm tự bắt đầu")
+        self.assertEqual(len(dau()), 1)
         self.assertNotIn("tài liệu", dau()[0])
         self.cho(lambda: self.vp.db.mot("SELECT 1 AS c FROM tin WHERE nguoi='truong_nhom'"), mo_ta="trưởng nhóm trả lời")
         self.vp._the_lap_doi("seo", nganh_nghe.ds(self.vp._tep_nganh)["seo"])
@@ -956,6 +973,7 @@ class ChonMoHinh(NenLuong):
 
     def test_sua_2_lan_chua_het_thi_nang_model(self):
         os.environ["GIA_TN"] = "cho"
+        self.vp.cd.du_lieu["toi_da_luot_noi_bo"] = 100  # bài này có khoảng 8 lượt nội bộ, đừng để app tự tạm dừng
         self.lenh("sua_thanh_vien", ma="laptrinh1", ai="claude", mo_hinh="haiku", muc_nghi="")
         self.vp.tao_viec("laptrinh1", "Việc khó", "x", [], ["a.txt"])
         self.vp.phan_viec()

@@ -9,8 +9,30 @@ from .kien_thuc import slug
 from .tien_ich import doc_json, ghi_json
 
 TRUONG_NHOM, CA_DOI = "truong-nhom", "ca-doi"
-CO_SAN = {CA_DOI: {"ten": "Cả đội", "ky_nang": [], "da_xem": []},
-          TRUONG_NHOM: {"ten": "Trưởng nhóm", "ky_nang": ["hoi-truoc-lam-sau", "ra-soat-git-diff"], "da_xem": []}}
+CO_SAN = {slug(ten): {"ten": ten, "ky_nang": ky_nang.split(), "da_xem": []} for ten, ky_nang in (  # tên vai khớp nganh_nghe.py
+    ("Cả đội", ""),
+    ("Trưởng nhóm", "hoi-truoc-lam-sau ra-soat-git-diff"),
+    ("Lập trình", "test-driven-development systematic-debugging"),
+    ("Kiểm thử", "exploratory-testing test-planning systematic-debugging"),
+    ("Thiết kế giao diện", "frontend-design better-accessibility"),
+    ("Thiết kế", "frontend-design better-accessibility"),
+    ("Biên tập ý tưởng", "content-pillars content-calendar"),
+    ("Biên kịch", "short-form-video-script scripting-and-storyboarding"),
+    ("Chỉ đạo hình ảnh", "thumbnail-design scripting-and-storyboarding"),
+    ("Nghiên cứu từ khóa", "content-strategy"),
+    ("Biên tập nội dung SEO", "copywriting content-strategy"),
+    ("Chuyên viên SEO kỹ thuật", "seo-audit"),
+    ("Phân tích số liệu", "explore-data data-visualization validate-data"),
+    ("Chuyên viên chiến lược marketing", "content-strategy content-pillars"),
+    ("Copywriter", "copywriting"),
+    ("Chuyên viên quảng cáo", "copywriting"),
+    ("Phân tích hiệu quả", "explore-data data-visualization validate-data"),
+    ("Chuyên viên sản phẩm", "copywriting"),
+    ("Chăm sóc khách hàng", "draft-response"),
+    ("Thu thập dữ liệu", "explore-data"),
+    ("Phân tích dữ liệu", "explore-data data-visualization validate-data"),
+    ("Viết báo cáo", "data-visualization validate-data"),
+)}
 _KHOA = threading.Lock()
 
 

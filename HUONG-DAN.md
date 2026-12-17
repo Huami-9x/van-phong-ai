@@ -113,7 +113,7 @@ Trong cửa sổ chat của từng người: bấm nút ảnh, dán bằng Ctrl+
   - bộ nhớ chung và sổ tay riêng;
   - bài học tầng 1 (sửa được);
   - bộ bài thử, nút "Đề xuất cải tiến…" (tự nâng cấp tầng 2, chỉ chạy khi bạn bấm).
-- **Kho kỹ năng** (cuối thanh bên, chung cho mọi dự án): thêm kỹ năng từ một thư mục, gắn cho vai nào dùng. Gõ tên vai mới vào ô “Thêm vai…” là có vai đó. Lập dự án hay thêm người thì app tự chia theo vai. Vai mới, hoặc kỹ năng chưa gắn vai nào, thì trưởng nhóm chọn một lần (tốn một lượt) rồi app nhớ.
+- **Kho kỹ năng** (cuối thanh bên, chung cho mọi dự án, có sẵn 20 kỹ năng): thêm kỹ năng từ một thư mục, gắn cho vai nào dùng. Gõ tên vai mới vào ô “Thêm vai…” là có vai đó. Lập dự án hay thêm người thì app tự chia theo vai. Vai mới, hoặc kỹ năng chưa gắn vai nào, thì trưởng nhóm chọn một lần (tốn một lượt) rồi app nhớ.
 - **Kỹ năng** (trong dự án): chỉ hiện kỹ năng của đội này. Mỗi người chỉ thấy tên kỹ năng của mình, cần mới mở. Thêm, bỏ cho từng người ở đây. Dự án cũ thì bấm **Chia theo vai**. Phía dưới là **kỹ năng riêng từng người**: mỗi người tự đúc kết khi làm, chỉ người đó dùng trong dự án này; bạn xem và bỏ được.
 - **Tài khoản:** đăng nhập, thêm tài khoản Claude, chọn tài khoản cho dự án, tải AI.
 - **Cài đặt dự án:** mục đích, tài liệu tham khảo, các AI được dùng, lệnh test, lệnh kiểm lỗi, lệnh build (nút "Chạy build"), quyền sửa code của trưởng nhóm.

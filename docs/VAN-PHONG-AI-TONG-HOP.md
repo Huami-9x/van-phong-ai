@@ -407,7 +407,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
   - Mỗi bộ nhớ có tệp mục lục ngắn, mỗi dòng gồm tên tệp và nội dung tệp đó. App chỉ nạp mục lục, AI tự mở tệp liên quan.
 - Lịch sử trò chuyện và nhật ký lượt chạy lưu đầy đủ trên máy nhưng không nạp cho AI. Khi bản bàn giao và bộ nhớ không đủ, AI dùng `tim_lich_su` để tìm theo từ khóa, việc hoặc ngày, có giới hạn độ dài.
 - **Kỹ năng** (dạng thư mục có SKILL.md):
-  - Có kho kỹ năng của app, kèm vài kỹ năng có sẵn (ví dụ "hỏi trước làm sau", "review git diff").
+  - Có kho kỹ năng của app, kèm 20 kỹ năng có sẵn, đã gắn vai: 2 của trưởng nhóm, 18 lấy từ mạng cho nhân viên phần mềm, nội dung, marketing, bán hàng, dữ liệu (người dùng chọn 18/12/2026; nguồn và giấy phép ở `ky-nang/NGUON.md`).
   - **Theo vai** (người dùng chọn 18/12/2026, thay cách trưởng nhóm chọn 0–3 kỹ năng cho mỗi việc): mỗi vai có bộ kỹ năng riêng, nhớ ở `du-lieu/phan-vai.json`, dùng cho mọi dự án. Mỗi người chỉ được nạp tên và mô tả kỹ năng của vai mình, cần cái nào thì mở bằng `doc_ky_nang`. Trưởng nhóm chỉ thấy kỹ năng của trưởng nhóm. Xin mở kỹ năng của vai khác thì app từ chối.
   - **Tự chia:** lập đội, thêm người hay đổi vai thì app chia theo vai, không tốn lượt. Vai mới, hoặc kỹ năng chưa gắn vai nào, thì trưởng nhóm chọn một lần (một lượt) rồi app nhớ. Người dùng đã gỡ thì AI không tự gắn lại. Dự án cũ giữ nguyên, có nút “Chia theo vai”, chỉ thêm chứ không gỡ.
   - **Kỹ năng của cả đội:** đánh dấu trong từng dự án, hoặc gắn cho vai “Cả đội” trong kho.

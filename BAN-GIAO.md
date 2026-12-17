@@ -10,7 +10,7 @@ Cách làm với người dùng:
 
 ## Trạng thái (15/12/2026, đầu phiên)
 - **Bước 1–10 đã xong** trong đợt làm liền một mạch theo yêu cầu của người dùng. **Bước 11:** đã gắn Codex và DeepSeek, còn Copilot.
-- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, 131 bài, đều đạt (khoảng 6 phút).
+- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, 133 bài, đều đạt (khoảng 6 phút).
   - Chạy với CLI giả lập trong `tests/gia/` (`claude_gia.py` nói stream-json, `agy_gia.py` nói ACP).
   - Chạy trên máy: `chay-thu-tu-dong.bat`.
 - **Chưa thử với CLI thật.** Người dùng cần chạy `thu-cli-that.bat` rồi gửi `thu-cli-that-ket-qua.txt`. Tệp này kiểm:
@@ -145,6 +145,12 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
 - **Lời dặn** chỉ có mục lục; toàn văn mở bằng công cụ `doc_ky_nang` (chặn kỹ năng của vai khác, chặn đường dẫn ra ngoài). Đã bỏ: trưởng nhóm chọn 0–3 kỹ năng, nút Kỹ năng ở Bảng việc. Cột `viec.ky_nang` còn để đọc việc cũ.
 - **Giao diện:** `TrangKhoKyNang` (cả app, mở được khi chưa có dự án), `TrangKyNang` (của đội).
 - **Đã thử với Antigravity thật:** chia đúng vai trong 12 giây, nhân viên tự mở kỹ năng và làm theo, trưởng nhóm không thấy kỹ năng của nhân viên. Chưa thử với Claude và Codex thật.
+
+## Đợt 18/12/2026: 18 kỹ năng cho nhân viên
+- Lấy từ 7 kho trên GitHub, người dùng đã chọn. Nguồn, mã bản và phần đã đổi: `ky-nang/NGUON.md`. Mô tả viết lại bằng tiếng Việt; đầu mỗi SKILL.md có ghi chú "quy tắc của app đứng trên".
+- Vai có sẵn nằm ở `kho_vai.CO_SAN`, tên vai phải khớp `nganh_nghe.py` (có bài kiểm tra). Người dùng sửa thì bản trong `du-lieu/phan-vai.json` thắng.
+- Đã loại: `ad-creative`, `product-description-generator` (bảo cài thêm gói ngoài), `reproduce-bug-report` (cần dịch vụ đám mây), `webapp-testing`, `generating-python-installer` (dài, nửa tiếng Trung), `keyword-research` (cần công cụ trả tiền).
+- Sửa `_mo_ta_ky_nang`: đọc được mô tả nhiều dòng (`>-`).
 
 ## Cấu trúc
 - **`vanphong/loi.py`**: lớp `VanPhong`, ghép từ các phần dưới đây. Lệnh của giao diện là các hàm `lenh_<tên>`, xử lý thẻ là các hàm `the_<loại>`, công cụ MCP là các hàm `cc_<tên>`.

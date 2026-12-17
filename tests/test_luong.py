@@ -490,7 +490,7 @@ class BuocBayToiMuoi(NenLuong):
         self.assertTrue(kq["claude"][0]["da_dang_nhap"])
         self.assertIn("ban@vi-du.vn", kq["claude"][0]["mo_ta"])
         kn = self.lenh("ky_nang")
-        self.assertEqual({k["ten"] for k in kn["kho"]}, {"hoi-truoc-lam-sau", "ra-soat-git-diff"})
+        self.assertLessEqual({"hoi-truoc-lam-sau", "ra-soat-git-diff"}, {k["ten"] for k in kn["kho"]})
         self.lenh("sua_thanh_vien", ma="laptrinh1", ky_nang=["ra-soat-git-diff"])
         from vanphong import loi_dan
         ld = loi_dan.loi_dan_nhan_vien(str(self.da), self.vp.tv("laptrinh1"), self.vp.ds_tv(), False)

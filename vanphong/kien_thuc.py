@@ -247,9 +247,9 @@ def lich_su_nang_cap(du_an: str) -> list[dict]:
 
 # ---------------- kho kỹ năng ----------------
 def _mo_ta_ky_nang(noi_dung: str) -> str:
-    m = re.search(r"^description:\s*(.+)$", noi_dung, re.M)
-    if m:
-        return m.group(1).strip()
+    m = re.search(r"^description:[ \t]*(.*(?:\n[ \t]+\S.*)*)", noi_dung, re.M)
+    if m:  # mô tả có thể viết nhiều dòng (>- hoặc |) hay nằm trong ngoặc kép
+        return re.sub(r"^[>|][+-]?\s+", "", " ".join(m.group(1).split())).strip("\"'")
     for dong in noi_dung.splitlines():
         if dong.strip() and not dong.startswith(("---", "#", "name:")):
             return dong.strip()[:200]
