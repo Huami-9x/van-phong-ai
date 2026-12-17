@@ -8,6 +8,7 @@ Trong dự án: <dự án>/.van-phong-ai/
   kien-thuc/bai-thu/*.json           bộ bài thử (tầng 2)
   kien-thuc/loi-dan-them.json        phần lời dặn thêm đã duyệt (tầng 2 đề xuất sửa phần này)
   kien-thuc/nang-cap.jsonl           lịch sử các lần tự nâng cấp
+  ky-nang/<mã>/<tên>/SKILL.md        kỹ năng mỗi người tự đúc kết, chỉ người đó dùng
 Kho kỹ năng của app: <app>/ky-nang/<tên>/SKILL.md
 """
 
@@ -255,9 +256,13 @@ def _mo_ta_ky_nang(noi_dung: str) -> str:
     return ""
 
 
-def ds_ky_nang() -> list[dict]:
+def kho_rieng(du_an: str, ma_tv: str) -> Path:
+    return thu_muc_dl(du_an) / "ky-nang" / slug(ma_tv, "rieng")
+
+
+def ds_ky_nang(kho: Path | None = None) -> list[dict]:
     kq = []
-    for d in sorted(KHO_KY_NANG.glob("*/SKILL.md")):
+    for d in sorted((kho or KHO_KY_NANG).glob("*/SKILL.md")):
         nd = d.read_text("utf-8", errors="replace")
         kq.append({"ten": d.parent.name, "mo_ta": _mo_ta_ky_nang(nd), "noi_dung": nd})
     return kq
@@ -268,14 +273,29 @@ def doc_ky_nang(ten: str) -> str:
     return f.read_text("utf-8", errors="replace") if f.exists() else ""
 
 
-def luu_ky_nang(ten: str, mo_ta: str, noi_dung: str) -> str:
+def luu_ky_nang(ten: str, mo_ta: str, noi_dung: str, kho: Path | None = None) -> str:
     s = slug(ten, "ky-nang")
-    d = KHO_KY_NANG / s
+    d = (kho or KHO_KY_NANG) / s
     d.mkdir(parents=True, exist_ok=True)
     if not noi_dung.lstrip().startswith("---"):
         noi_dung = f"---\nname: {s}\ndescription: {' '.join(mo_ta.split())}\n---\n\n{noi_dung.strip()}\n"
     (d / "SKILL.md").write_text(noi_dung, "utf-8")
     return s
+
+
+def muc_luc_ky_nang_rieng(du_an: str, ma_tv: str) -> str:
+    kho = kho_rieng(du_an, ma_tv)
+    ds = ds_ky_nang(kho)
+    return f"(mở tệp {kho}\\<tên>\\SKILL.md)\n" + "\n".join(f"- {k['ten']}: {k['mo_ta'][:200]}" for k in ds) if ds else ""
+
+
+def xoa_ky_nang_rieng(du_an: str, ma_tv: str, ten: str):
+    """Chuyển sang lưu trữ, không xóa hẳn."""
+    d = kho_rieng(du_an, ma_tv) / slug(ten, "ky-nang")
+    if d.is_dir():
+        luu = thu_muc_dl(du_an) / "bo-nho" / "luu-tru"
+        luu.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(d), str(luu / f"{time.strftime('%Y%m%d-%H%M%S')}-{d.name}"))
 
 
 def them_ky_nang_tu_thu_muc(duong: str) -> str:

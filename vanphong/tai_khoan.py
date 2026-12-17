@@ -3,6 +3,7 @@
 - Claude: mỗi tài khoản một thư mục CLAUDE_CONFIG_DIR do app tạo; người dùng đăng nhập bằng
   `claude auth login` trong cửa sổ dòng lệnh. App chỉ đọc kết quả của `claude auth status`.
 - Codex: thư mục CODEX_HOME riêng của app, tách khỏi app Codex; đăng nhập bằng `codex login`.
+- DeepSeek: key người dùng dán, Windows mã hóa (xem deepseek.py).
 - Antigravity: cả máy dùng chung một đăng nhập; đổi bằng `agy logout` rồi `agy login`.
 """
 
@@ -14,6 +15,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
+from . import deepseek
 from .kien_thuc import slug
 from .tien_ich import TREN_WINDOWS, chay_lenh
 from .tim_lenh import lenh_cho_ai
@@ -31,9 +33,11 @@ def env_tai_khoan(goc_du_lieu: Path, ten: str) -> dict:
 
 
 def env_ai(goc_du_lieu: Path, ai: str, tk_claude: str = "") -> dict:
-    """Biến môi trường chỉ thư mục đăng nhập của từng AI."""
+    """Biến môi trường chỉ thư mục đăng nhập của từng AI (DeepSeek: kèm key)."""
     if ai == "codex":
         return {"CODEX_HOME": str(Path(goc_du_lieu) / "tai-khoan-codex")}
+    if ai == "deepseek":
+        return deepseek.env(Path(goc_du_lieu))
     return env_tai_khoan(goc_du_lieu, tk_claude) if ai == "claude" else {}
 
 

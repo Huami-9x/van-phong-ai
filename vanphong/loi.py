@@ -33,10 +33,10 @@ from .p_viec import PhanViec
 from .tim_lenh import phien_ban
 from .tien_ich import doc_json, ghi_json
 
-TEN_AI = {"claude": "Claude", "antigravity": "Antigravity", "codex": "Codex"}
+TEN_AI = {"claude": "Claude", "antigravity": "Antigravity", "codex": "Codex", "deepseek": "DeepSeek"}
 TRANG_THAI = {
     "chua_ket_noi": ("Chưa kết nối", "xam"), "ranh": ("Rảnh", "xanh"), "dang_lam": ("Đang làm", "xanh-duong"),
-    "dang_sua_lai": ("Đang sửa lại", "vang"), "bi_chan": ("Bị chặn", "vang"), "cho_duyet": ("Chờ duyệt", "xanh-duong"),
+    "dang_sua_lai": ("Đang sửa lại", "vang"), "bi_chan": ("Bị chặn", "vang"), "cho_duyet": ("Chờ bạn duyệt", "xanh-duong"), "cho_ra_soat": ("Chờ rà soát", "xanh-duong"),
     "xin_quyen": ("Xin quyền", "vang"), "loi": ("Lỗi", "do"), "mat_ket_noi": ("Mất kết nối", "do"),
     "dang_ra_soat": ("Đang rà soát", "xanh"), "tam_dung": ("Tạm dừng", "xam"),
 }
@@ -225,7 +225,7 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
         if self.db:
             d.update({"lenh_kiem": self.db.lay_cd("lenh_kiem", {}), "lenh_build": self.db.lay_cd("lenh_build", ""),
                       "truong_nhom_sua_code": bool(self.db.lay_cd("truong_nhom_sua_code", False)),
-                      "tu_phan_vai": bool(self.db.lay_cd("tu_phan_vai", False)),
+                      "tu_duyet": bool(self.db.lay_cd("tu_duyet", False)), "tu_phan_vai": bool(self.db.lay_cd("tu_phan_vai", False)),
                       "tai_khoan_claude": self.db.lay_cd("tai_khoan_claude", ""),
                       "muc_dich": self.db.lay_cd("muc_dich", ""), "tai_lieu": self.db.lay_cd("tai_lieu", []), "ai_dung": self.ai_dung(),
                       "ky_nang_chung": self.db.lay_cd("ky_nang_chung", []),
@@ -276,7 +276,7 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
         """Ghi phiên bản từng CLI khi mở app; đổi so với lần trước thì báo một dòng và vẫn chạy (mục 5.1)."""
         tep = THU_MUC_DU_LIEU / "phien-ban-cli.json"
         cu = doc_json(tep, {}) or {}
-        moi = {ai: phien_ban(ai, self.cd["lenh_ai"]) for ai in TEN_AI}
+        moi = {ai: phien_ban(ai, self.cd["lenh_ai"]) for ai in TEN_AI if ai != "deepseek"}
         self.phien_ban_cli = moi
         doi = [f"{TEN_AI[ai]} {cu.get(ai) or '?'} → {v}" for ai, v in moi.items() if v and cu.get(ai) and cu[ai] != v]
         try:
@@ -435,6 +435,8 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
             self.db.dat_cd("ky_nang_chung", [x for x in kho if x in (d["ky_nang_chung"] or [])])
         if "tu_phan_vai" in d:
             self.db.dat_cd("tu_phan_vai", bool(d["tu_phan_vai"]))
+        if "tu_duyet" in d:
+            self.dat_tu_duyet(bool(d["tu_duyet"]))
         if "tai_khoan_claude" in d:
             self.chon_tai_khoan_du_an(str(d["tai_khoan_claude"] or ""))
         self.phat_phan("du_an")

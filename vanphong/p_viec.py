@@ -90,6 +90,8 @@ class PhanViec:
         bg = loi_dan.doc_ban_giao(self.du_an["duong_dan"], f"viec-{v['ma']}") if moi else {}
         if bg.get("Việc đã làm gần nhất", "(chưa có)") not in ("", "(chưa có)") or bg.get(loi_dan.TIEN_DO):
             dong.append("Việc này đã làm dở ở phiên trước, tệp vẫn còn trong thư mục. Xem lại phần đã làm rồi làm tiếp từ đó. Bản bàn giao:\n" + loi_dan.chu_ban_giao(self.du_an["duong_dan"], f"viec-{v['ma']}"))
+        if moi and (nen := loi_dan.chu_nen(self.du_an["duong_dan"], f"viec-{v['ma']}")):
+            dong.append(nen)
         lenh = self.lenh_da_duyet()
         if lenh:
             dong.append("Lệnh kiểm tra đã được duyệt sẵn (chạy đúng nguyên văn thì không phải xin phép):\n"
@@ -311,8 +313,15 @@ class PhanViec:
         if v["giao_thang"]:
             self._de_xuat_gop(ma, v["tom_tat"] or v["tieu_de"], [], tu_nhan_vien=True)
             return
-        tn = self.truong_nhom()
-        if not tep:
+        self.dem_ra_soat.pop(ma, None)  # chưa gửi yêu cầu rà soát thì chưa nhắc
+        self.xep_ra_soat(ma)
+        self.phat_phan("viec", "doi")
+
+    def xep_ra_soat(self, ma: int, day: bool = True):
+        """Gửi trưởng nhóm đủ thông tin để rà soát một việc đã qua cổng kiểm tra."""
+        v, du_an = self.viec(ma), self.du_an["duong_dan"]
+        kq, tn = v["cong"], self.truong_nhom()
+        if not git_viec.tep_doi(du_an, self.nhanh_chinh(), v["nhanh"]):
             noi_dung_doi = "(Nhân viên không đổi tệp nào.)"
         else:
             tk = git_viec.thong_ke(du_an, self.nhanh_chinh(), v["nhanh"])
@@ -322,8 +331,33 @@ class PhanViec:
             f"Việc #{ma} «{v['tieu_de']}» của {v['nguoi']} đã qua cổng kiểm tra tự động.\n"
             f"Mục tiêu: {v['muc_tieu']}\nTiêu chí xong:\n" + "\n".join(f"- {x}" for x in v["tieu_chi"]) +
             f"\nBáo cáo của nhân viên: {v['tom_tat']}\nKết quả cổng:\n{cong_kiem.tom_tat(kq)}\n\n{noi_dung_doi}\n\n"
-            "Hãy rà soát. Còn lỗi thì tra_lai_viec (danh sách lỗi cụ thể). Hết lỗi thì de_xuat_gop."))
-        self.phat_phan("viec", "doi")
+            "Hãy rà soát. Còn lỗi thì tra_lai_viec (danh sách lỗi cụ thể). Hết lỗi thì de_xuat_gop."), day=day)
+        self.dem_ra_soat.setdefault(ma, 0)
+
+    def _cho_ra_soat(self) -> list[dict]:
+        """Việc đã báo xong, qua cổng, mà trưởng nhóm chưa kết luận: chưa có thẻ duyệt cho người dùng."""
+        co_the = {x.get("viec") for x in self.ds_the() if x["loai"] == "gop"}
+        return [v for v in self.db.nhieu("SELECT * FROM viec WHERE trang_thai='cho_duyet' AND giao_thang=0 AND ket=0 ORDER BY ma")
+                if v["ma"] not in co_the and isinstance(v["cong"], dict) and v["cong"].get("dat")]
+
+    def nhac_ra_soat(self):
+        """Trưởng nhóm xong lượt mà việc vẫn treo ở "chờ rà soát": nhắc 1 lần, rồi đưa thẻ cho người dùng quyết. Không để việc đứng im."""
+        tn = self.truong_nhom()["ma"]
+        if (self.tam_dung or tn in self.tv_dung or self.co_dang_cho(tn) or any(x.is_alive() for x in self._luong_gop)
+                or any(x["loai"] == "hoi" for x in self.ds_the())):
+            return
+        nhac = []
+        for v in self._cho_ra_soat():
+            if v["ma"] not in self.dem_ra_soat:
+                continue
+            self.dem_ra_soat[v["ma"]] = n = self.dem_ra_soat[v["ma"]] + 1
+            if n == 1:
+                nhac.append(f"- #{v['ma']} «{v['tieu_de']}», nhánh {v['nhanh']}, thư mục {v['thu_muc']}")
+            else:
+                self._de_xuat_gop(v["ma"], v["tom_tat"] or v["tieu_de"], ["Trưởng nhóm CHƯA rà soát xong việc này. Nên bấm Trả lại hoặc nhờ rà soát độc lập trước khi đưa vào."])
+        if nhac:
+            self.xep_hang(tn, 0, "Các việc này vẫn chờ bạn rà soát, app chưa nhận được kết luận:\n" + "\n".join(nhac)
+                          + "\nRà từng việc, rồi gọi de_xuat_gop (hết lỗi) hoặc tra_lai_viec (còn lỗi).", day=False)
 
     def tra_lai(self, ma: int, tu: str, loi: list, can_kiem: list, goi_y: str, quy_tac: str = ""):
         """Trả lại việc cho nhân viên sửa trên cùng nhánh. Quá 3 lần thì báo người dùng và giữ việc ở trạng thái kẹt."""
@@ -369,13 +403,13 @@ class PhanViec:
         return True
 
     # ---------- đề xuất gộp, gộp ----------
-    def _de_xuat_gop(self, ma: int, tom_tat: str, canh_bao: list, tu_nhan_vien: bool = False):
+    def _de_xuat_gop(self, ma: int, tom_tat: str, canh_bao: list, tu_nhan_vien: bool = False, da_ra_soat: bool = False) -> bool:
         v = self.viec(ma)
         du_an = self.du_an["duong_dan"]
         tk = git_viec.thong_ke(du_an, self.nhanh_chinh(), v["nhanh"])
         if not tk:
             self._xong_viec(ma, None, "Không có tệp nào đổi, không cần gộp.")
-            return
+            return False
         cb = list(canh_bao or [])
         ngoai = git_viec.ngoai_pham_vi([x["ten"] for x in tk], v["pham_vi"])
         if ngoai:
@@ -388,11 +422,26 @@ class PhanViec:
         cung_gd = self.db.nhieu("SELECT trang_thai FROM viec WHERE giai_doan=? AND ma!=?", (v["giai_doan"], ma))
         het_gd = all(x["trang_thai"] in ("xong", "huy") for x in cung_gd)
         self.xoa_the_loai("gop", viec=ma)
-        self.them_the("gop", {"viec": ma, "tieu_de": v["tieu_de"], "nguoi": v["nguoi"], "nhanh": v["nhanh"],
+        the = self.them_the("gop", {"viec": ma, "tieu_de": v["tieu_de"], "nguoi": v["nguoi"], "nhanh": v["nhanh"],
                               "tom_tat": tom_tat, "tep": tk, "canh_bao": cb, "giao_thang": bool(v["giao_thang"]),
-                              "cong": cong_kiem.tom_tat(v["cong"]) if isinstance(v["cong"], dict) else "",
+                              "da_ra_soat": da_ra_soat, "cong": cong_kiem.tom_tat(v["cong"]) if isinstance(v["cong"], dict) else "",
                               "goi_y_ra_soat": len(tk) >= GOI_Y_RA_SOAT_TU or het_gd})
+        if self.db.lay_cd("tu_duyet", False) and self.tu_gop(the):
+            return True
         self._ghi_nhat_ky_viec(ma, f"Việc #{ma} chờ bạn duyệt để đưa vào dự án chính.")
+        return False
+
+    def tu_gop(self, the: dict) -> bool:
+        """Nút gạt "Tự duyệt": trưởng nhóm đã rà soát và không có cảnh báo nào thì tự đưa vào dự án chính."""
+        if not the.get("da_ra_soat") or the["canh_bao"]:
+            return False
+        try:
+            self.the_gop(the, {"chon": "dua_vao"})
+        except LoiDuAn as e:
+            self.he_thong(f"Chưa tự đưa việc #{the['viec']} vào được: {e}", ma_viec=the["viec"])
+            return False
+        self._ghi_nhat_ky_viec(the["viec"], f"Tự duyệt: đang đưa việc #{the['viec']} vào dự án chính.")
+        return True
 
     def de_xuat_gop(self, ma: int, tom_tat: str, canh_bao: list) -> str:
         v = self.viec(ma)
@@ -400,7 +449,8 @@ class PhanViec:
             raise LoiDuAn(f"Việc #{ma} không ở trạng thái chờ duyệt.")
         if not (isinstance(v["cong"], dict) and v["cong"].get("dat")):
             raise LoiDuAn(f"Việc #{ma} chưa qua cổng kiểm tra.")
-        self._de_xuat_gop(ma, tom_tat, canh_bao)
+        if self._de_xuat_gop(ma, tom_tat, canh_bao, da_ra_soat=True):
+            return f"Người dùng đã bật Tự duyệt: app đang đưa việc #{ma} vào dự án chính. Kết thúc lượt; app sẽ báo kết quả."
         return f"Đã đưa việc #{ma} cho người dùng duyệt. Người dùng bấm “Đưa vào dự án chính” thì app mới gộp."
 
     def lenh_xem_diff(self, d):
@@ -502,6 +552,11 @@ class PhanViec:
         if all(x["trang_thai"] in ("xong", "huy") for x in cung):
             con = self.db.mot("SELECT MIN(giai_doan) AS g FROM viec WHERE trang_thai NOT IN ('xong','huy')")
             self.he_thong(f"Giai đoạn {v['giai_doan']} xong." + (f" Mở giai đoạn {con['g']}." if con and con["g"] else ""))
+            if not (con and con["g"]) and self.ke_hoach_da_duyet() and not v["giao_thang"]:
+                self.xep_hang(self.truong_nhom()["ma"], 0, f"Giai đoạn {v['giai_doan']} xong, không còn việc nào đang mở. Đối chiếu với kế hoạch người dùng đã duyệt:\n"
+                              "- Còn bước chưa làm: giao ngay các việc của giai đoạn kế bằng giao_viec, không hỏi lại và không chờ người dùng nhắn.\n"
+                              "- Kết quả vừa rồi làm kế hoạch phải đổi: hỏi người dùng bằng hoi_nguoi_dung, kèm phương án bạn khuyên.\n"
+                              "- Hết bước: tổng kết ngắn cho người dùng, không tự thêm việc ngoài kế hoạch.")
         if commit:
             self._bao_anh_huong(ma, commit)
         self.phat_phan("viec", "doi")
@@ -608,6 +663,12 @@ class PhanViec:
             if not self.db.mot("SELECT id FROM hang_doi WHERE ma_viec=?", (v["ma"],)):
                 self.xep_hang(v["nguoi"], v["ma"], f"Làm tiếp việc #{v['ma']} từ chỗ đang dở. Xem phần đã làm trong thư mục, xong thì gọi bao_cao_xong.",
                               day=False)
+        dang_cho = self.co_dang_cho(self.truong_nhom()["ma"])
+        for v in self._cho_ra_soat():
+            if dang_cho:
+                self.dem_ra_soat.setdefault(v["ma"], 0)  # tin cũ còn đó; gửi xong mà chưa kết luận thì sẽ nhắc
+            else:
+                self.xep_ra_soat(v["ma"], day=False)
 
     def lenh_huy_viec(self, d):
         self.can_du_an()

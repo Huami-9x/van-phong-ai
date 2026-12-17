@@ -18,10 +18,12 @@ ENV_CLAUDE = {"DISABLE_TELEMETRY": "1", "DISABLE_ERROR_REPORTING": "1", "DISABLE
 def moi_truong(ai: str, them: dict | None = None) -> dict:
     env = dict(os.environ)
     env["PYTHONIOENCODING"] = "utf-8"
-    if ai == "claude":
+    if ai in ("claude", "deepseek"):
         env.update(ENV_CLAUDE)
         # tài khoản do người dùng chọn cho dự án (thư mục CLAUDE_CONFIG_DIR); app không đọc gì trong đó
         env.pop("CLAUDE_CONFIG_DIR", None)
+    if ai == "deepseek":
+        env.pop("ANTHROPIC_API_KEY", None)
     env.update(them or {})
     return env
 

@@ -1,6 +1,6 @@
 # Văn phòng AI 2.0 — hướng dẫn
 
-Bản này được viết lại từ đầu theo `docs/VAN-PHONG-AI-TONG-HOP.md` và đã làm xong các bước 1–10 của lộ trình. Bước 11 đã gắn thêm Codex; Copilot và DeepSeek để làm sau.
+Bản này được viết lại từ đầu theo `docs/VAN-PHONG-AI-TONG-HOP.md` và đã làm xong các bước 1–10 của lộ trình. Bước 11 đã gắn thêm Codex và DeepSeek; Copilot để làm sau.
 
 App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
 
@@ -37,13 +37,14 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
    - Việc giao thẳng không qua trưởng nhóm rà, nhưng vẫn vào dự án chính qua thẻ duyệt.
 
 ## Đọc một ô AI
-- **Vòng quanh ảnh:** lượt 5 giờ **còn lại** (Codex miễn phí: lượt 30 ngày). Còn nguyên thì vòng đầy, dùng tới đâu rút tới đó. **Số bên phải, ví dụ 95% / 43%:** lượt 5 giờ còn lại / lượt tuần còn lại. Ngữ cảnh xem trong cửa sổ chat; đầy thì app tự mở phiên mới kèm bản bàn giao.
+- **Vòng quanh ảnh:** lượt 5 giờ **còn lại** (Codex miễn phí: lượt 30 ngày). Còn nguyên thì vòng đầy, dùng tới đâu rút tới đó. **Số bên phải, ví dụ 95% / 43%:** lượt 5 giờ còn lại / lượt tuần còn lại. Ngữ cảnh xem trong cửa sổ chat hoặc bấm vào số %. Đầy thì AI tự tóm tắt những gì đã bàn (nén) rồi làm tiếp ở phiên mới, tốn thêm một lượt.
 - Xanh là còn trên 50%, vàng từ 50% trở xuống, đỏ từ 20% trở xuống. Bấm ảnh hoặc số % để xem bảng hạn mức.
 - Trong bảng đó, vạch đứng trên thanh tuần là mức nên còn nếu dùng đều mỗi ngày. **Vượt 13%** là đang dùng nhanh hơn mức đó.
 - App tự hỏi lại số mỗi phút khi cửa sổ đang mở, không tốn lượt; nút ↻ để hỏi ngay. Riêng Codex chỉ có số mới khi đang kết nối. Giờ của số nằm ở đầu bảng.
 - **Xem chi tiết và ngữ cảnh** cho biết ngữ cảnh gồm những phần nào (chỉ Claude cho biết từng phần).
 - **Hình chibi** theo chức danh (kính lúp là kiểm thử, tai nghe là lập trình, mũ nồi là thiết kế…), màu nền theo AI. Đổi chức danh thì hình tự đổi; chức danh lạ dùng hình bảng kiểm.
 - **Đang làm gì:** ai đang chạy thì phòng chung và cửa sổ chat có một dòng mờ, ví dụ "Đang chạy lệnh… 6 giây ›". Bấm vào để xem các bước.
+- **Viền sáng chạy quanh ô:** người đó đang làm. Rảnh thì không có.
 - Bấm vào tên để mở chat. Thu nhỏ chat thì còn biểu tượng tròn ở góc phải, bấm vào để mở lại. Lập kế hoạch và Nhờ phân vai nằm trong cửa sổ chat của Trưởng nhóm.
 
 ## Khi AI gần hết hoặc hết lượt
@@ -66,7 +67,22 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
    - chỉ xem thông tin thì app cho qua;
    - lệnh thường (chạy thử, kiểm tra, tải thư viện, đọc hoặc chạy thứ ở ngoài dự án, tệp tạm, xóa tệp trong thư mục riêng của việc) thì Trưởng nhóm đọc rồi duyệt thay bạn. Trước khi xóa, app tự lưu một mốc. Xem lại ở Bảng việc, nút "Chi tiết";
    - lệnh nhạy cảm (xóa hoặc sửa tệp của bạn ở ngoài, cài vào máy, đổi cài đặt Windows, gửi ra mạng, đụng mật khẩu, thu âm…) thì vẫn hỏi bạn, thẻ ghi rõ "Vì sao cần bạn quyết".
-5. Việc xong, thẻ **Đưa vào dự án chính** ghi bạn được gì, thử thế nào, rủi ro gì. Bạn bấm thì mới vào dự án.
+5. Nhân viên báo xong thì ô của họ ghi **Chờ rà soát** (trưởng nhóm đang xem) hoặc **Chờ bạn duyệt** (có thẻ cho bạn bấm). Trưởng nhóm xem mãi không kết luận thì app tự đưa thẻ cho bạn, có ghi "CHƯA rà soát xong": nên bấm Trả lại hoặc nhờ rà soát độc lập trước.
+6. Việc xong, thẻ **Đưa vào dự án chính** ghi bạn được gì, thử thế nào, rủi ro gì. Bạn bấm thì mới vào dự án.
+
+7. Xong một giai đoạn, trưởng nhóm tự giao giai đoạn kế theo kế hoạch bạn đã duyệt. Các AI trao đổi quá số lượt liền đã đặt trong Cài đặt thì app vẫn dừng hỏi bạn.
+
+## Hỏi trưởng nhóm mà chưa muốn làm
+- Cứ hỏi bình thường: trưởng nhóm trả lời, nêu phương án, rồi hỏi bạn có làm không.
+- Muốn chắc chắn thì bấm **Chỉ hỏi** cạnh ô nhập tin. Lượt đó app chặn giao việc và sửa tệp. Gửi xong nút tự tắt.
+
+## Dùng DeepSeek
+1. Máy cần có Claude Code. DeepSeek chạy nhờ nó, nhưng không dùng tới gói Claude của bạn.
+2. Vào **Tài khoản**, phần DeepSeek, dán key rồi bấm **Lưu**. App hỏi số dư để thử key. Đừng gửi key vào chat.
+3. Bấm ⚙ ở người muốn đổi, chọn AI là DeepSeek. Dự án khác thì bật DeepSeek trong Cài đặt dự án trước.
+- DeepSeek **trả tiền theo token**. Số dư hiện khi bấm vào ảnh của người đó. Giới hạn số lượt mỗi giờ đặt trong Cài đặt.
+- Nội dung AI đọc được gửi tới máy chủ DeepSeek. Dự án cần giữ kín thì đừng dùng.
+- **Xóa key** cũng ở trang Tài khoản.
 
 ## Gửi ảnh
 Trong cửa sổ chat của từng người: bấm nút ảnh, dán bằng Ctrl+V, hoặc kéo thả ảnh vào. Mỗi tin tối đa 6 ảnh, gửi mỗi ảnh không cũng được. Bấm ảnh trong tin để xem lớn.
@@ -86,6 +102,7 @@ Trong cửa sổ chat của từng người: bấm nút ảnh, dán bằng Ctrl+
 - **Orchestrator** của Antigravity dùng một model lập kế hoạch, model khác làm. Chậm hơn, hợp với việc khó.
 
 ## Các nút hay dùng
+- **Tự duyệt** (nút gạt ở đầu trang Văn phòng, riêng từng dự án): xanh là bật, đỏ là tắt. Bật thì lệnh trong dự án chạy luôn không hỏi, việc trưởng nhóm đã rà soát tự vào dự án chính. App vẫn hỏi khi AI muốn xóa hoặc sửa tệp ở ngoài, gỡ phần mềm, đổi cài đặt Windows, tắt chương trình khác, thanh toán, đụng mật khẩu, gửi dữ liệu lên mạng hay đọc thư mục riêng (Documents, Desktop…). App chỉ đọc được mặt chữ của lệnh, không hiểu hết việc một script làm, nên chỉ bật ở dự án bạn tin. Muốn bỏ một việc đã tự vào thì dùng **Quay lại mốc cũ** ở Bảng việc.
 - **Lập kế hoạch:** bật lại chế độ lập kế hoạch của trưởng nhóm.
 - **Nhờ phân vai:** trưởng nhóm đề xuất cách sắp đội, bạn bấm áp dụng.
 - **⚙ trong cửa sổ chat:** đổi tên, vai, AI, model, ngưỡng token riêng, hoặc bỏ người đó khỏi đội.
@@ -96,16 +113,17 @@ Trong cửa sổ chat của từng người: bấm nút ảnh, dán bằng Ctrl+
   - bộ nhớ chung và sổ tay riêng;
   - bài học tầng 1 (sửa được);
   - bộ bài thử, nút "Đề xuất cải tiến…" (tự nâng cấp tầng 2, chỉ chạy khi bạn bấm).
-- **Kỹ năng:** trưởng nhóm tự chọn 0–3 kỹ năng cho mỗi việc; bạn đánh dấu cột "Chung" cho kỹ năng ai cũng cần, gán riêng cho từng người, hoặc thêm kỹ năng từ một thư mục. Việc chưa bắt đầu thì sửa kỹ năng được ở Bảng việc.
+- **Kỹ năng:** trưởng nhóm tự chọn 0–3 kỹ năng cho mỗi việc; bạn đánh dấu cột "Chung" cho kỹ năng ai cũng cần, gán riêng cho từng người, hoặc thêm kỹ năng từ một thư mục. Việc chưa bắt đầu thì sửa kỹ năng được ở Bảng việc. Phía dưới là **kỹ năng riêng từng người**: mỗi người tự đúc kết khi làm, chỉ người đó dùng trong dự án này; bạn xem và bỏ được.
 - **Tài khoản:** đăng nhập, thêm tài khoản Claude, chọn tài khoản cho dự án, tải AI.
 - **Cài đặt dự án:** mục đích, tài liệu tham khảo, các AI được dùng, lệnh test, lệnh kiểm lỗi, lệnh build (nút "Chạy build"), quyền sửa code của trưởng nhóm.
 
 ## Nơi lưu
-- **Cài đặt của app:** `du-lieu\cai-dat.json`. **Chức danh theo ngành đã nhớ:** `du-lieu\nganh-nghe.json`.
+- **Cài đặt của app:** `du-lieu\cai-dat.json`. **Key DeepSeek (đã mã hóa):** `du-lieu\deepseek.khoa`. **Chức danh theo ngành đã nhớ:** `du-lieu\nganh-nghe.json`.
 - **Dữ liệu của mỗi dự án:** `<dự án>\.van-phong-ai\`. Git được dặn bỏ qua thư mục này. Trong đó gồm:
   - `van-phong.db`: đội, việc, tin;
   - `viec\`: thư mục riêng của từng việc;
   - `luot\`: nhật ký từng lượt chạy;
   - `bo-nho\`;
+  - `ky-nang\`: kỹ năng riêng của từng người;
   - `kien-thuc\`;
   - `ban-giao\`.

@@ -531,6 +531,7 @@ class PhienVaBanGiao(NenLuong):
         self.giao()
         gop = self.cho(lambda: self.the("gop", viec=1), mo_ta="thẻ gộp")
         self.cho(lambda: not self.vp.kn_dang_chay("truong_nhom"), mo_ta="trưởng nhóm xong lượt")
+        self.vp.ke_hoach_da_duyet = lambda: False  # hết kế hoạch thì app không gọi trưởng nhóm dậy, ghi chú nằm chờ
         self.lenh("tra_loi_the", id=gop["id"], chon="dua_vao")
         self.cho(lambda: self.viec(1)["trang_thai"] == "xong", mo_ta="việc xong")
         self.cho(lambda: any("đã vào dự án chính" in x for x in self.vp.xem_nhac("tn")), mo_ta="ghi chú")
@@ -585,8 +586,8 @@ class PhienVaBanGiao(NenLuong):
     def _hai_luot_khong_tat_app(self, giua=lambda: None):
         for i, noi in enumerate(("một", "hai"), 1):
             self.lenh("gui_tin", den="truong_nhom", noi_dung=noi)
-            self.cho(lambda: self.vp.db.mot("SELECT COUNT(*) n FROM luot WHERE trang_thai='xong'")["n"] == i
-                     and not self.vp.kn_dang_chay("truong_nhom"), mo_ta=f"lượt {i}")
+            self.cho(lambda: self.vp.db.mot("SELECT COUNT(*) n FROM luot WHERE trang_thai='xong'")["n"] >= i
+                     and not self.vp.co_dang_cho("truong_nhom") and not self.vp.kn_dang_chay("truong_nhom"), mo_ta=f"lượt {i}")
             if i == 1:
                 self.cho(lambda: self.vp.db.mot("SELECT tong_token n FROM phien")["n"], mo_ta="ghi số ngữ cảnh")
                 cu = self.vp.db.mot("SELECT ma_phien FROM phien")["ma_phien"]
@@ -602,7 +603,7 @@ class PhienVaBanGiao(NenLuong):
                 cu, moi = self._hai_luot_khong_tat_app()
                 self.assertEqual(self.vp.db.mot("SELECT tong_token n FROM phien")["n"], so)
                 self.assertNotEqual(cu, moi)
-                self.assertTrue(self.vp.db.mot("SELECT id FROM tin WHERE noi_dung LIKE 'Mở phiên mới%vượt ngưỡng%'"))
+                self.assertTrue(self.vp.db.mot("SELECT id FROM tin WHERE noi_dung LIKE '%đã nén ngữ cảnh%'"))
 
     def test_chua_vuot_nguong_thi_giu_phien(self):
         cu, moi = self._hai_luot_khong_tat_app()
@@ -623,7 +624,7 @@ class PhienVaBanGiao(NenLuong):
         self.vp.dong_ket_noi_tv("truong_nhom")
         time.sleep(0.5)
         self.lenh("gui_tin", den="truong_nhom", noi_dung="hai")
-        self.cho(lambda: self.vp.db.mot("SELECT id FROM tin WHERE noi_dung LIKE 'Mở phiên mới%vượt ngưỡng%'"), mo_ta="phiên mới")
+        self.cho(lambda: self.vp.db.mot("SELECT id FROM tin WHERE noi_dung LIKE '%đã nén ngữ cảnh%'"), mo_ta="phiên mới")
         from vanphong import loi_dan
         self.assertTrue(Path(loi_dan.tep_ban_giao(str(self.da), "chat-truong_nhom")).exists())
 

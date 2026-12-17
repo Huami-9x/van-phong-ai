@@ -3,6 +3,7 @@
 import tempfile
 from types import SimpleNamespace
 
+from . import deepseek
 from .ket_noi import KetNoiCodex
 from .luot_dung import hoi_claude
 from .tien_ich import chay_lenh
@@ -53,11 +54,13 @@ def _codex(lenh, env):
 
 def ds_mo_hinh(ai: str, lenh: list[str], env: dict) -> list[dict]:
     """[{ma, ten, muc: các mức suy nghĩ model này nhận}]"""
-    return {"claude": _claude, "antigravity": _agy, "codex": _codex}[ai](lenh, env)
+    return {"claude": _claude, "antigravity": _agy, "codex": _codex, "deepseek": lambda *a: deepseek.DS_MO_HINH}[ai](lenh, env)
 
 
 def manh_nhat(ai: str, ds: list[dict], mo_hinh: str, muc_nghi: str) -> dict | None:
     """{mo_hinh, muc_nghi} mạnh hơn cho việc sửa mãi chưa hết lỗi, hoặc None. Đang ở model mạnh nhất thì tăng mức suy nghĩ."""
+    if ai not in HANG:  # DeepSeek trả tiền theo token: không tự chuyển lên model đắt hơn
+        return None
     if "orchestrator" in mo_hinh:  # đã là chế độ cho việc khó, không xếp hạng chung với model thường được
         return None
     # Antigravity: model Claude nằm ở hạn mức riêng, giữ nguyên nhóm đang dùng

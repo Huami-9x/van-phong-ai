@@ -18,8 +18,13 @@ DAU = r"(?:^|[;&|\n({\"'`]|\s/c\s|\bxargs\s|-exec\s|\s-c\s|-command\s|\bsudo\s)\
 XOA = re.compile(DAU + r"(?:rm|del|erase|rd|rmdir|ri|unlink|shred)\b"
                 r"|\b(?:Remove-Item|Clear-Content|Clear-RecycleBin|rmtree|os\.(?:remove|unlink|rmdir))\b"
                 r"|\.unlink\(|\brimraf\b|\s-delete\b", re.I)
+CAI, TAI, MAT_KHAU = "cài phần mềm vào máy", "tải dữ liệu từ mạng", "đụng tới mật khẩu hoặc tài khoản"
+# hai loại này nút gạt "Tự duyệt" cho qua; gỡ phần mềm thì vẫn hỏi
+GO = re.compile(r"\b(?:uninstall|remove|purge)\b", re.I)
 NHAY_CAM = [(ly_do, re.compile(mau, re.I)) for ly_do, mau in (
-    ("cài phần mềm vào máy", r"\b(?:winget|choco|scoop|msiexec|pipx|apt|apt-get|brew)\b|\bInstall-(?:Module|Package|Script)\b"
+    ("thanh toán hoặc chuyển tiền", r"\bsk_live_|\b(?:api\.stripe|paypal|vnpay|momo|zalopay|payos|checkout\.stripe)\.(?:com|vn)\b"
+                                   r"|\bstripe\s+(?:\w+\s+)?(?:charges|payment_intents|payouts|refunds|transfers|subscriptions|trigger)\b"),
+    (CAI, r"\b(?:winget|choco|scoop|msiexec|pipx|apt|apt-get|brew)\b|\bInstall-(?:Module|Package|Script)\b"
                              r"|\buv\s+(?:tool|python)\s+install\b|\s--(?:system|user|break-system-packages)\b"
                              r"|\b(?:npm|pnpm|yarn|bun)\b[^;&|\n]*\s(?:-g|--global|global)\b|\b(?:cargo|go|gem)\s+install\b"),
     ("đổi cài đặt máy hoặc tắt chương trình khác",
@@ -31,7 +36,7 @@ NHAY_CAM = [(ly_do, re.compile(mau, re.I)) for ly_do, mau in (
     ("gửi hoặc tải dữ liệu qua mạng",
      r"\b(?:ssh|scp|sftp|ftp|rsync|twine|ncat|Start-BitsTransfer|certutil|bitsadmin)\b|\b(?:npm|yarn|pnpm|uv|cargo)\s+publish\b"
      r"|\bdocker\s+push\b|" + DAU + r"gh\s|\b(?:requests|httpx)\.(?:post|put|patch|delete)\b|\bupload_(?:file|folder)\b|\bwebhook\b"),
-    ("đụng tới mật khẩu hoặc tài khoản",
+    (MAT_KHAU,
      r"(?<!\w)\.env\b|(?<![$\w{])env:|\.(?:ssh|aws|npmrc|netrc|pypirc|claude|codex|gemini(?![\\/]+antigravity-cli[\\/]+brain[\\/]))\b|\bid_(?:rsa|ed25519)\b"
      r"|\b(?:passwords?|credentials?|secrets?|api[_-]?keys?|cmdkey|keyring|auth\.json)\b"),
     ("lệnh bị che nội dung",
@@ -50,8 +55,12 @@ GHI = re.compile(r">|\b(?:Set-Content|Add-Content|Out-File|Move-Item|Rename-Item
                  r"|write_text|write_bytes)\b|\bopen\([^)]*,\s*['\"][wax]", re.I)
 # đọc riêng tư: không để trưởng nhóm tự quyết
 RIENG_TU = re.compile(r"[\\/](?:Documents|Desktop|Downloads|Pictures|Videos|Music|OneDrive)\b|User Data|[\\/](?:Firefox|Thunderbird|Zalo\w*|Telegram\w*)\b", re.I)
+# bỏ một biến môi trường của riêng lệnh này: không đọc gì, không xóa tệp nào
+BO_BIEN = re.compile(r"\bRemove-Item\s+(?:-(?:Literal)?Path\s+)?[\"']?Env:\w+[\"']?(?=\s*(?:[;\n]|$|-ErrorAction\b))", re.I)
 PIP = re.compile(r"(?<!\buv )\bpip3?(?:\.exe)?\s+(?:install|uninstall)\b", re.I)
 VENV = re.compile(r"(?:^|[\s\"'])(?:\.[\\/])?\.?(?:venv[\w-]*|env)[\\/]", re.I)
+GUI_WEB = re.compile(r"\s(?:(?-i:-d|-F|-T)|--data[\w-]*|--form[\w-]*|--json|--upload-file|--post-\w+|-Body|-InFile|-Form)\b"
+                     r"|(?:-X|--request|-Method|--method)[\s=:]*[\"']?(?:POST|PUT|PATCH|DELETE)", re.I)
 TAI_WEB = re.compile(r"\b(?:curl|wget|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)\b", re.I)
 HOST = re.compile(r"https?://([^/\s\"':]+)", re.I)
 MANG_CODEX = re.compile(r"^Kết nối mạng: \w+://(\S+)\n")
@@ -64,6 +73,7 @@ PY = r"(?:python3?|py|(?:\.[\\/])?\.?venv[\\/](?:Scripts|bin)[\\/]python)(?:\.ex
 XEM = re.compile(
     rf"(?:{PY}|node|npm|npx|pip|uv|git|java|go|cargo|dotnet|ffmpeg|pytest)(?:\.exe)?\s+(?:--version|-V|-v|version|--list)"
     r"|git\s+(?:status|diff|log|show|check-ignore|ls-files|rev-parse|blame)(?:\s.*)?"
+    r"|git\s+(?:worktree|stash)\s+list(?:\s+--porcelain)?"
     r"|git\s+branch(?:\s+(?:--show-current|--list|-a|-v+|-r))*"
     r"|(?:echo|Write-Output|Write-Host|dir|ls|Get-ChildItem|type|cat|Get-Content|Select-String|findstr|grep|head|tail|wc"
     r"|Get-Command|where\.exe|which|Test-Path|pwd|Get-Location|cd|Set-Location|Select-Object|Measure-Object|Format-Table"
@@ -82,42 +92,64 @@ def _bo_thu_muc(lenh: str, thu_muc: str) -> str:
     return re.sub(mau + r"(?=[\\/\"'\s;)]|$)", ".", lenh, flags=re.I)
 
 
+def dung_mat_khau(chu: str) -> bool:
+    return any(mau.search(chu) for ly_do, mau in NHAY_CAM if ly_do == MAT_KHAU)
+
+
 def xep_loai(lenh: str, thu_muc: str, cwd: str = "") -> tuple[str, str]:
     """("xem" | "thuong" | "nhay_cam", vì sao phải hỏi người dùng)"""
+    loai, vi_sao = xet_het(lenh, thu_muc, cwd)
+    return loai, vi_sao[0] if vi_sao else ""
+
+
+def tu_duyet_duoc(lenh: str, thu_muc: str, cwd: str = "") -> bool:
+    """Người dùng đã gạt "Tự duyệt": lệnh này chạy luôn được không. Xét hết mọi lý do, không chỉ lý do đầu tiên."""
+    _, vi_sao = xet_het(lenh, thu_muc, cwd)
+    if set(vi_sao) - {CAI, TAI} or (CAI in vi_sao and GO.search(lenh)):
+        return False
+    # xóa theo biến thì không biết nó trỏ đâu: để trưởng nhóm đọc
+    return not any(XOA.search(x) and "$" in TEP_TAM.sub("", x) for x in re.split(r"[;\n]+|&&", lenh))
+
+
+def xet_het(lenh: str, thu_muc: str, cwd: str = "") -> tuple[str, list[str]]:
+    vi_sao = []
     ngoai_san = bool(cwd) and not trong(cwd if os.path.isabs(cwd) else os.path.join(thu_muc, cwd), thu_muc)
     mang = MANG_CODEX.match(lenh)
     if mang:
         if mang.group(1) not in KHO_THU_VIEN:
-            return "nhay_cam", "gửi hoặc tải dữ liệu qua mạng"
+            vi_sao.append(TAI)
         lenh = lenh[mang.end():]
     vo = VO.match(lenh)
     chu = _bo_thu_muc(vo.group(2) if vo else lenh, thu_muc).strip()
+    chu = BO_BIEN.sub("bo_bien", chu)
     if not chu:
-        return "nhay_cam", "không rõ lệnh làm gì"
+        return "nhay_cam", ["không rõ lệnh làm gì"]
     for ly_do, mau in NHAY_CAM:
         if mau.search(chu):
-            return "nhay_cam", ly_do
+            vi_sao.append(ly_do)
     khong_tam = TEP_TAM.sub("tep_tam", chu)
     ngoai = ngoai_san or bool(NGOAI.search(khong_tam))
     if ngoai:
         if RIENG_TU.search(khong_tam):
-            return "nhay_cam", "đọc chỗ có thể chứa tệp riêng của bạn"
+            vi_sao.append("đọc chỗ có thể chứa tệp riêng của bạn")
         # từng câu lệnh (giữ nguyên ống dẫn): câu chỉ đụng tệp tạm thì bỏ qua, câu có biến thì không rõ nó trỏ đâu nên vẫn hỏi
         for x in re.split(r"[;\n]+|&&", khong_tam):
-            ro_rang = re.fullmatch(r"\s*(?:Remove-Item|rm|del|ri)((?:\s*,?\s*[\"']?tep_tam[\"']?)+)(?:\s+-(?:Force|ErrorAction\s+\w+))*\s*", x, re.I)
+            ro_rang = re.fullmatch(r"\s*(?:Remove-Item|rm|del|ri)(?:\s+-(?:Literal)?Path)?((?:\s*,?\s*[\"']?tep_tam[\"']?)+)(?:\s+-(?:Force|ErrorAction\s+\w+))*\s*", x, re.I)
             if XOA.search(x) and not ro_rang:
-                return "nhay_cam", "xóa tệp trong khi có đụng tới chỗ ngoài thư mục của việc"
+                vi_sao.append("xóa tệp trong khi có đụng tới chỗ ngoài thư mục của việc")
             if GHI.search(re.sub(r"\d?>&\d|\d?>\s*(?:\$null|nul|/dev/null)\b", "", x, flags=re.I)) and (ngoai_san or NGOAI.search(x)):
-                return "nhay_cam", "ghi tệp ở ngoài thư mục của việc"
+                vi_sao.append("ghi tệp ở ngoài thư mục của việc")
     doan = [x.strip() for x in re.split(r"[;\n&|]+", chu) if x.strip()]
     for x in doan:
         if PIP.search(x) and not VENV.search(x):
-            return "nhay_cam", "cài phần mềm vào máy"
+            vi_sao.append(CAI)
         if TAI_WEB.search(x) and not (HOST.findall(x) and set(HOST.findall(x)) <= {"localhost", "127.0.0.1"}):
-            return "nhay_cam", "gửi hoặc tải dữ liệu qua mạng"
+            vi_sao.append("gửi dữ liệu lên mạng" if GUI_WEB.search(x) else TAI)
+    if vi_sao:
+        return "nhay_cam", vi_sao
     if not mang and not ngoai and not XOA.search(chu) and not XEM_CAM.search(chu) and all(XEM.fullmatch(x) for x in doan):
-        return "xem", ""
-    return "thuong", ""
+        return "xem", []
+    return "thuong", []
 
 
 def tep_lien_quan(lenh: str, thu_muc: str) -> list[tuple[str, str]]:

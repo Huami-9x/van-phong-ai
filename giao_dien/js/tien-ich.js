@@ -10,6 +10,7 @@ export const ngay_gio = (luc) => {
   return gio(luc) + (d.toDateString() === new Date().toDateString() ? "" : ` ${d.getDate()}/${d.getMonth() + 1}`);
 };
 
+export const gon = (n) => n >= 1000 ? (n / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + "K" : String(n);
 export const so = (n) => (n || 0).toLocaleString("vi-VN");
 
 // Màu theo mức đã dùng (ngữ cảnh: 0% lên 100%).

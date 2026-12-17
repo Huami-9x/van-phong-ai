@@ -64,7 +64,7 @@ CONG_CU = {
                       {"linh_vuc": S, "trieu_chung": S, "nguyen_nhan": S, "quy_tac": S, "ma_viec": {"type": "integer"}},
                       ("trieu_chung", "quy_tac")),
     "phan_vai": _o("Đề xuất cách sắp đội. Mỗi người: ma (bỏ trống nếu là người mới), ten, vai, nhiem_vu, ai "
-                   "(claude, antigravity hoặc codex).",
+                   "(claude, antigravity, codex hoặc deepseek).",
                    {"doi": {"type": "array", "items": {"type": "object", "properties": {
                        "ma": S, "ten": S, "vai": S, "nhiem_vu": S, "ai": S}, "required": ["ten", "vai"]}}, "ly_do": S},
                    ("doi",)),
@@ -86,6 +86,9 @@ CONG_CU = {
     "hoi_truong_nhom": _o("Chưa rõ việc thì hỏi trưởng nhóm trước khi làm. Gọi xong thì kết thúc lượt và chờ trả lời.",
                           {"tom_tat": S, "chi_tiet": S, "lua_chon": DS, "chan": {"type": "boolean"}}, ("tom_tat",)),
     # ----- chung -----
+    "ghi_ky_nang": _o("Ghi một cách làm đáng dùng lại vào kho kỹ năng riêng của bạn trong dự án này (chỉ bạn thấy). Trùng tên thì ghi đè bản cũ.",
+                      {"ten": {**S, "description": "ngắn, không dấu, ví dụ dong-goi-exe"}, "mo_ta": {**S, "description": "một câu: gặp việc gì thì dùng"},
+                       "noi_dung": {**S, "description": "các bước, lệnh chạy được, chỗ dễ sai, cách kiểm"}}, ("ten", "mo_ta", "noi_dung")),
     "tim_lich_su": _o("Tìm trong lịch sử trò chuyện và nhật ký việc theo từ khóa, mã việc hoặc ngày (YYYY-MM-DD).",
                       {"tu_khoa": S, "ma_viec": {"type": "integer"}, "ngay": S}),
     "ghi_bo_nho": _o("Ghi một dữ kiện cần nhớ lâu. pham_vi: chung (cả đội) hoặc rieng (sổ tay của bạn). "
@@ -96,8 +99,8 @@ CONG_CU = {
 THEO_VAI = {
     "truong_nhom": ["giao_viec", "tra_loi_nhan_vien", "tra_lai_viec", "de_xuat_gop", "hoi_nguoi_dung",
                     "trinh_ke_hoach", "xem_bang_viec",
-                    "ghi_bai_hoc", "phan_vai", "de_xuat_ky_nang", "ghi_bai_thu", "tim_lich_su", "ghi_bo_nho", "doc_tai_lieu"],
-    "nhan_vien": ["nhan_viec", "bao_cao_xong", "hoi_truong_nhom", "tim_lich_su", "ghi_bo_nho", "doc_tai_lieu"],
+                    "ghi_bai_hoc", "phan_vai", "de_xuat_ky_nang", "ghi_bai_thu", "tim_lich_su", "ghi_bo_nho", "ghi_ky_nang", "doc_tai_lieu"],
+    "nhan_vien": ["nhan_viec", "bao_cao_xong", "hoi_truong_nhom", "tim_lich_su", "ghi_bo_nho", "ghi_ky_nang", "doc_tai_lieu"],
     "ra_soat": [],
 }
 

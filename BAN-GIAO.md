@@ -9,8 +9,8 @@ Cách làm với người dùng:
 - tài liệu sai hoặc mâu thuẫn với code thì báo người dùng trước.
 
 ## Trạng thái (15/12/2026, đầu phiên)
-- **Bước 1–10 đã xong** trong đợt làm liền một mạch theo yêu cầu của người dùng. **Bước 11** (Codex, Copilot, DeepSeek) để sau.
-- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, 107 bài, đều đạt (khoảng 5 phút).
+- **Bước 1–10 đã xong** trong đợt làm liền một mạch theo yêu cầu của người dùng. **Bước 11:** đã gắn Codex và DeepSeek, còn Copilot.
+- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, 128 bài, đều đạt (khoảng 6 phút).
   - Chạy với CLI giả lập trong `tests/gia/` (`claude_gia.py` nói stream-json, `agy_gia.py` nói ACP).
   - Chạy trên máy: `chay-thu-tu-dong.bat`.
 - **Chưa thử với CLI thật.** Người dùng cần chạy `thu-cli-that.bat` rồi gửi `thu-cli-that-ket-qua.txt`. Tệp này kiểm:
@@ -117,6 +117,9 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
   - `xet_lenh`: ngoài thư mục là "thường", trừ xóa/ghi ngoài và chỗ riêng tư. Antigravity gọi MCP riêng của người dùng khi xét lệnh thì bị từ chối và mất lượt, nên lời dặn kèm sẵn danh sách tệp. Antigravity xét lệnh xóa mất 33–57 giây.
   - Sửa kèm: `chay_lenh` từng cắt dấu cách đầu nên tên tệp đầu của `git status` mất chữ đầu; `git` nay luôn chạy `core.quotepath=false`.
   - Lỗi Qt ở dự án App lọc âm: tên thư mục có dấu phẩy làm Qt tìm sai chỗ `plugins`. Đã thử từng ký tự: chỉ `,` và `;` gây lỗi. `du_an.kiem_tra_duong` từ chối tạo hoặc mở lần đầu thư mục có hai dấu này; dự án đang dở thì vẫn mở, `loi_dan._phan_chung` dặn mọi AI cách chữa (`QT_PLUGIN_PATH`). Dự án mới: thư mục luôn không dấu (`slug`), tên gốc ghi trong README. Dự án App lọc âm đã đổi tên thành `C:\Claude\loc-am-mic` tối 16/12, Qt mở được, test việc #4 đạt 60/61 (kịch bản ngoài kho: sửa gitdir của worktree, `viec.thu_muc`, đường dẫn trong .venv, xóa bảng `phien`).
+- Skill `auto-skillify` (18/12): bản chung ở `~/.agents/skills`, đã sửa để hỏi người dùng trước khi tạo skill. Quy tắc skill theo vai nằm ở `AGENTS.md`; app chưa tự phân skill mới theo vai cho nhân viên.
+- Nút gạt "Tự duyệt" (17/12, chưa commit): cờ `tu_duyet` trong cài đặt dự án. Lõi lọc là `xet_lenh.tu_duyet_duoc` (xét mọi lý do), `p_ket_noi._lenh_tu_duoc`, cờ `tu_duoc` trên thẻ quyền, `dat_tu_duyet`, và `p_viec.tu_gop`. Soi lại 203 lệnh thật của `loc-am-mic`: 192 lệnh chạy luôn trước khi nới thêm hai loại vô hại. Chưa thử với AI thật.
+- Tối 16/12: người dùng báo trưởng nhóm "Rảnh" mà việc treo "Chờ duyệt". Nhật ký `loc-am-mic` cho thấy ba lỗi: (1) `git worktree list` bị `GIT_DOI_KHO` từ chối nhầm và agy bị từ chối là dừng lượt; (2) lượt xét lệnh trừ vào giới hạn 25 lượt/giờ; (3) lệnh và công cụ tìm `agy-fast` của trưởng nhóm phải chờ người dùng. Sửa ở `_noi_luot_bi_chan`, `nhac_ra_soat`, `xep_ra_soat`, `_tim_trong_du_an`, `_xet_lenh`, `trang_thai_tv` (trạng thái mới `cho_ra_soat`). Đã thử agy thật: bị chặn `git stash` rồi vẫn trả lời được. Chưa thử trọn vòng rà soát hai việc thật.
 - **Lỗi quyền đã sửa:** Claude 2.1.347 ở chế độ plan tự duyệt lệnh bằng bộ phân loại "auto", app không được hỏi. Nay truyền `--settings {"useAutoModeDuringPlan":false}`. Claude CLI lên bản mới thì thử lại điểm này.
 - Đã thử thật 16/12 với yêu cầu "làm cho mình cái trang ghi chi tiêu": Claude và Antigravity đều hỏi 3–4 câu dễ hiểu rồi trình kế hoạch. Vòng Claude chạy tới thẻ gộp (khoảng 8 phút). Codex cũng hỏi và trình kế hoạch đúng, nhưng hỏi sơ hơn hai AI kia.
 
@@ -125,6 +128,16 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
 **Chưa thử:** hết lượt thật giữa lượt; quay về AI ban đầu với AI thật (chỉ có bài kiểm tra giả lập). Đã xem trong cửa sổ app thật sáng 16/12/2026: hàng đội, bảng hạn mức, "Xem tất cả" đều đúng, số thật.
 
 **Giới hạn của Codex:** thư mục chỉ cấp quyền cho chủ sở hữu (ví dụ thư mục do `tempfile.mkdtemp` tạo) thì hộp cát của Codex không vào được, lệnh chạy nhầm ở `System32`. Dự án trong `C:\Claude` thì bình thường. Chưa thử dự án nằm trong Documents hoặc Desktop.
+
+## Đợt 17–18/12/2026
+- **Tự sang giai đoạn:** `p_viec._xong_viec` gọi trưởng nhóm dậy khi giai đoạn xong, không còn việc mở và kế hoạch đã duyệt. Trước đó chỉ thêm lời nhắc nên nhóm đứng chờ người dùng.
+- **Chỉ hỏi:** cột `hang_doi.chi_hoi` (`sql/006`), `kn.chi_hoi`; chặn ở `goi_cong_cu` (`KHONG_KHI_HOI`), `_quyet_quyen`, `_xet_lenh`. Không bấm nút thì dựa vào lời dặn `CACH_LAM_TRUONG_NHOM`.
+- **Ngữ cảnh:** agy báo ngay trong lượt (`kn_ngu_canh`); mở lại app lấy từ bảng `phien`. Viền sáng: `.vien-sang` khi `dang_chay`.
+- **Kỹ năng riêng:** công cụ `ghi_ky_nang`, `kien_thuc.kho_rieng`. Mục lục không tính vào `bam` lời dặn, nên ghi kỹ năng không làm mở phiên mới.
+- **Nén ngữ cảnh:** `_gui_nen`, `_nen_xong`, mẫu `loi_dan.NEN`, lưu `ban-giao/nen-<khóa>.md`. Chỉ chạy khi vượt ngưỡng và có tin mới cần gửi; tin chờ trong hàng đợi tới khi nén xong.
+- **DeepSeek:** `deepseek.py`. Không có key thì `env` báo lỗi chứ không trả rỗng, để Claude Code không chạy nhầm bằng gói Claude. `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` giấu key khỏi lệnh AI chạy.
+- **Đã thử với Antigravity thật:** hỏi thì chỉ trả lời, tự sang giai đoạn 2, nén 44K token rồi vẫn nhớ câu hỏi đầu.
+- **DeepSeek mới thử với Claude Code thật và máy chủ giả:** đúng địa chỉ, đúng model, xin quyền được, lệnh con không thấy key. **Chưa thử** key thật, số dư thật, AI tự ghi kỹ năng trong việc thật, nén với Claude và Codex thật.
 
 ## Cấu trúc
 - **`vanphong/loi.py`**: lớp `VanPhong`, ghép từ các phần dưới đây. Lệnh của giao diện là các hàm `lenh_<tên>`, xử lý thẻ là các hàm `the_<loại>`, công cụ MCP là các hàm `cc_<tên>`.

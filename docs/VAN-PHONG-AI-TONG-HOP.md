@@ -188,6 +188,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
   - Trưởng nhóm chia kế hoạch thành các giai đoạn có số thứ tự, và mỗi việc thuộc một giai đoạn.
   - Việc trong cùng giai đoạn chạy song song, miễn phạm vi tệp không chồng nhau (mục 4.4).
   - Giai đoạn sau chỉ mở khi mọi việc của giai đoạn trước đã "xong" hoặc "hủy". Đây là một kiểu quan hệ chặn, app tự thêm, trưởng nhóm không cần khai từng việc.
+  - Xong một giai đoạn mà kế hoạch đã duyệt còn bước, app gọi trưởng nhóm dậy để giao ngay giai đoạn kế, không chờ người dùng nhắn (17/12/2026).
   - Bảng việc nhóm việc theo giai đoạn, kèm tiến độ (ví dụ "Giai đoạn 2: 3/5 việc xong").
   - Một việc kẹt hẳn (bị trả lại quá 3 lần hoặc người dùng bấm "Kẹt") thì giữ trạng thái "bị chặn", không tính là xong. Giai đoạn đó dừng lại và app báo người dùng.
 
@@ -209,7 +210,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
   3. Nhân viên làm trong thư mục của việc rồi gọi `bao_cao_xong` (tin BÁO CÁO). App commit thay đổi vào nhánh của việc. Việc chuyển sang "chờ duyệt" và **chạy cổng kiểm tra (mục 4.6)**. Không qua cổng thì tự trả lại (tin TRẢ LẠI), cộng một lần trả lại.
   4. Qua cổng thì trưởng nhóm rà soát: đọc thay đổi so với nhánh chính (`git diff <chính>...vp/viec-<mã>`). Còn lỗi thì trả lại kèm danh sách lỗi cụ thể, nhân viên sửa trên **cùng nhánh**, rồi quay lại bước 3.
   5. Hết lỗi thì trưởng nhóm đề xuất gộp. App hiện thẻ cho người dùng, gồm: tóm tắt của trưởng nhóm, danh sách tệp, phần code đã đổi, cảnh báo nếu có (tệp ngoài dự kiến, tệp dùng chung). Thẻ có hai nút **"Đưa vào dự án chính"** và **"Trả lại"** (kèm ô ghi lý do).
-  6. Người dùng bấm "Đưa vào dự án chính" thì app `git merge` nhánh đó vào nhánh chính ở thư mục dự án. Thư mục dự án đang có thay đổi chưa commit thì app báo và **không** gộp. **Người dùng chưa bấm thì không có gì vào dự án chính.** Gộp xong app chạy lại lệnh kiểm tra trên nhánh chính. Hỏng thì hoàn tác lần gộp đó (`git revert`), báo người dùng và mở lại việc.
+  6. Người dùng bấm "Đưa vào dự án chính" thì app `git merge` nhánh đó vào nhánh chính ở thư mục dự án. Thư mục dự án đang có thay đổi chưa commit thì app báo và **không** gộp. **Người dùng chưa bấm thì không có gì vào dự án chính**, trừ khi người dùng đã bật nút gạt "Tự duyệt" (mục 7). Gộp xong app chạy lại lệnh kiểm tra trên nhánh chính. Hỏng thì hoàn tác lần gộp đó (`git revert`), báo người dùng và mở lại việc.
   7. Gặp xung đột thì app hủy lần gộp (`git merge --abort`), nên dự án chính không bao giờ bị để dở. Việc được trả cho nhân viên gộp sau: app cập nhật nhánh của người đó theo nhánh chính mới, nhân viên sửa phần xung đột, trưởng nhóm rà lại, rồi quay lại bước 5.
   8. Gộp xong và kiểm tra đạt thì việc chuyển sang "xong" (tin DUYỆT). App dọn worktree của việc (`git worktree remove`) và giữ lại nhánh. Nhân viên về trạng thái "rảnh" để nhận việc kế tiếp trong hàng đợi.
   9. **Báo việc bị ảnh hưởng** (ý tưởng từ jcode). Gộp xong, app so danh sách tệp vừa đổi trên nhánh chính với tệp đã đổi hoặc đã đọc của các việc đang mở. Việc đang mở nào trùng tệp thì:
@@ -294,7 +295,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 - Lưu phiên theo cặp **(AI, việc)**, không theo AI. Phiên hỏng hoặc không còn thì tự mở phiên mới.
 - Phiên mới nhận bản giao việc đầy đủ. Phiên làm tiếp chỉ nhận phần mới.
 - App đọc `usage` sau mỗi lượt và hiện số token, cho cả Claude và agy (agy báo độ dài ngữ cảnh qua `usage_update`). Trước mỗi lượt, kể cả khi app vẫn đang mở, app mở phiên mới kèm `ban-giao.md` khi:
-  - vượt ngưỡng token (mặc định 80 nghìn; có thể đặt riêng cho từng người, xem cuối mục này);
+  - vượt ngưỡng token, sau khi nén (mặc định 80 nghìn; có thể đặt riêng cho từng người, xem cuối mục này);
   - phiên nghỉ quá 1 giờ (5 phút nếu đang dùng lượt mua thêm);
   - đổi model;
   - đổi tài khoản Claude;
@@ -307,7 +308,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 - **Mốc quay lại** (người dùng yêu cầu 16/12/2026): app lưu mốc khi việc bắt đầu, sau mỗi lượt có đổi tệp, khoảng mỗi phút khi đang làm, và trước lệnh xóa. Giữ 40 mốc mỗi việc, không đụng nhánh. Quay lại chỉ trả tệp: nhân viên dừng, vẫn nhớ, được báo người dùng bỏ hướng đó và chờ hướng mới. Dự án chính quay lại bằng commit mới, không xóa lịch sử. Bản trước khi quay lại cũng được giữ.
 - **Ảnh:** tin của người dùng kèm được tối đa 6 ảnh, gửi qua đường chính thức của từng CLI.
 - Đổi trưởng nhóm, ví dụ khi Claude hết lượt: trưởng nhóm mới đọc bản bàn giao rồi làm tiếp. Việc đang dở được giữ lại và gửi sau khi bàn giao xong.
-- Không tóm tắt tự do cả cuộc hội thoại.
+- **Nén ngữ cảnh** (người dùng yêu cầu 17/12/2026, thay câu cũ "không tóm tắt tự do cả cuộc hội thoại"): vượt ngưỡng token thì trước khi mở phiên mới, chính AI đó viết bản tóm tắt theo mẫu chung (người dùng muốn gì, đã chốt, đã làm, lỗi đã gặp, đang dở, bước kế). Phiên mới nhận bản tóm tắt kèm bản bàn giao 6 mục. Dùng chung cho mọi AI, mỗi lần nén tốn một lượt. Nén hỏng thì chỉ còn bản bàn giao như trước.
 - **Ngưỡng token riêng mỗi người** (ý tưởng từ jcode):
   - Cài đặt có một ngưỡng chung (mặc định 80 nghìn).
   - Hộp ⚙ cài đặt thành viên có ô "Ngưỡng riêng"; để trống thì dùng ngưỡng chung.
@@ -338,8 +339,19 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
   - Tệp ngoài thư mục riêng (kể cả dự án chính) thì app tự từ chối (mục 4.5, mục 15).
   - Lệnh Bash nhớ theo **nguyên câu lệnh**, không theo tên công cụ. Lệnh git làm đổi kho luôn bị từ chối (mục 4.4).
 - **agy:** lệnh terminal đi qua nút duyệt (đã thử: bị từ chối thì không chạy). Việc sửa tệp thì agy không hỏi, nhưng agy chỉ sửa được trong thư mục riêng của nó (mục 4.5).
+- Lệnh của chính trưởng nhóm: chỉ xem thì cho qua, lệnh thường thì xét trong một lượt riêng như của nhân viên, có xóa hoặc ghi tệp ở dự án chính thì hỏi người dùng (thêm 16/12/2026).
+- **Nút gạt "Tự duyệt"** ở đầu trang Văn phòng, riêng từng dự án, mặc định tắt (người dùng chọn 16/12/2026). Xanh là bật, đỏ là tắt.
+  - Bật: lệnh thường, xóa và sửa tệp trong thư mục của việc hoặc dự án, cài phần mềm, tải từ mạng, mở trang web đều chạy luôn, trưởng nhóm không phải xét nên không tốn lượt. Xóa trong thư mục của việc vẫn lưu mốc trước.
+  - Vẫn hỏi người dùng: xóa hoặc ghi tệp ở ngoài, gỡ phần mềm, đổi cài đặt Windows hoặc tắt chương trình khác, thanh toán, mật khẩu, gửi dữ liệu lên mạng, đọc thư mục riêng, lệnh bị che nội dung, công cụ lạ. Xóa theo biến không rõ chỗ thì trưởng nhóm đọc trước. Kế hoạch và câu hỏi của trưởng nhóm vẫn chờ người dùng.
+  - Vẫn luôn từ chối: lệnh git làm đổi kho, sửa tệp ngoài phạm vi.
+  - Việc đã qua cổng, trưởng nhóm đã rà soát và không có cảnh báo thì app tự đưa vào dự án chính. Có cảnh báo, việc giao thẳng, chưa rà soát xong hoặc dự án chính có thay đổi chưa commit thì vẫn hiện thẻ.
+  - Giới hạn: app xét theo mặt chữ của lệnh; trong script chỉ soi thanh toán và xóa tệp hệ thống, không hiểu hết việc script làm.
+- agy bị từ chối một lệnh là kết thúc luôn lượt, không nói gì. App báo lý do rồi cho làm tiếp, tối đa 3 lượt liền.
+- Việc đã báo xong mà trưởng nhóm hết lượt vẫn chưa kết luận: app nhắc 1 lần, rồi tự đưa thẻ duyệt cho người dùng kèm cảnh báo "Trưởng nhóm CHƯA rà soát xong".
 - Sau mỗi lượt, app đọc `permission_denials` và hiện "Bị từ chối: ..." ở bảng hoạt động.
 - Mỗi yêu cầu xin quyền có tên AI, câu mô tả ngắn bằng tiếng Việt và chi tiết (lệnh, đường dẫn).
+
+- **Hỏi khác với ra lệnh** (người dùng chọn 17/12/2026): trưởng nhóm nhận ra câu hỏi thì trả lời và nêu phương án, chưa làm. Nút "Chỉ hỏi" trong ô chat của trưởng nhóm thì app chặn hẳn giao việc, trình kế hoạch và sửa tệp trong lượt đó.
 
 ## 8. Công cụ MCP của app (tài liệu gốc mục 8)
 
@@ -384,7 +396,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
   - xám: chưa biết.
 
   Rê chuột lên thì hiện "Đã dùng 80%, mở lại lúc 14:30". Chưa có số liệu thì ghi "Chưa có số liệu", không đoán.
-- Giới hạn lượt gọi mỗi AI trong 60 phút: app cũ đặt agy 20 lượt/giờ và người dùng đổi được trong Cài đặt (mục 15).
+- Giới hạn lượt gọi mỗi AI trong 60 phút: app cũ đặt agy 20 lượt/giờ và người dùng đổi được trong Cài đặt (mục 15). Lượt trưởng nhóm xét lệnh không tính vào đây, tin người dùng nhắn thì luôn gửi (sửa 16/12/2026). Đang bị giới hạn thì ô nhân viên ghi "Chờ tới HH:MM", không ghi "Rảnh".
 - Đo theo lượt 5 giờ và lượt tuần, không đo bằng tiền.
 - Cửa sổ app đang hiện thì mỗi phút hỏi lại số hạn mức một lần, không gửi tin nên không tốn lượt (thêm 16/12). Codex chỉ hỏi được khi đang kết nối.
 
@@ -400,7 +412,8 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
   - **Kỹ năng chung** do người dùng đánh dấu ở trang Kỹ năng: ai cũng có ở mọi việc, không tính vào 0–3.
   - Mỗi thành viên được gán kỹ năng riêng trong từng dự án, cũng không tính vào 0–3.
   - Thêm kỹ năng từ một thư mục trên máy.
-  - Trưởng nhóm viết kỹ năng mới. Người dùng xem trước rồi bấm "Lưu vào kho" hoặc "Bỏ".
+  - Trưởng nhóm viết kỹ năng mới cho kho của app. Người dùng xem trước rồi bấm "Lưu vào kho" hoặc "Bỏ".
+  - **Kho riêng từng người** (người dùng yêu cầu 17/12/2026): ai cũng tự đúc kết kỹ năng bằng `ghi_ky_nang`, không cần duyệt, lưu ở `.van-phong-ai/ky-nang/<mã>/`. Chỉ người đó, trong dự án đó dùng; người khác mở thì app từ chối. App chỉ nạp mục lục, AI tự mở tệp khi cần. Tối đa 30 kỹ năng mỗi người. Người dùng xem và bỏ được ở trang Kỹ năng.
 
 ### 10.1 Bài học (tự nâng cấp tầng 1, tự động, không tốn thêm lượt; làm ở bước 7)
 - App ghi một bài học vào `.van-phong-ai/kien-thuc/bai-hoc.jsonl` khi:
@@ -433,7 +446,8 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 | Claude | `claude -p` stream-json | Mỗi tài khoản một thư mục `CLAUDE_CONFIG_DIR`, thêm bằng `claude auth login`. Mỗi dự án chọn một tài khoản và giữ nguyên (tách việc công ty và cá nhân) | Nút tải Claude Code từ trang chính thức |
 | Antigravity | `agy acp --disable-telemetry` | Cả máy dùng chung một đăng nhập; đổi bằng `agy logout` rồi `agy login` | Nút tải từ antigravity.google |
 | Codex (đã gắn 15/12/2026) | `codex app-server` của CLI kèm app Codex, hộp cát `unelevated`: tự sửa trong thư mục việc, vượt ra thì hỏi | Một thư mục `CODEX_HOME` riêng của app, đăng nhập bằng `codex login` | Nút mở trang hướng dẫn của OpenAI |
-| Copilot, DeepSeek (qua OpenCode) | Gắn sau, theo thứ tự này (tài liệu gốc) | Như tài liệu gốc | Như tài liệu gốc |
+| DeepSeek (người dùng chọn 17/12/2026) | Claude Code có sẵn trên máy, trỏ sang địa chỉ chính thức `api.deepseek.com/anthropic`, thư mục cấu hình riêng nên không dùng tới gói Claude | Key của người dùng, dán ở trang Tài khoản, Windows mã hóa (DPAPI), có nút xóa. Không có key thì báo lỗi, không chạy | Cần Claude Code |
+| Copilot | Gắn sau (tài liệu gốc) | Như tài liệu gốc | Như tài liệu gốc |
 
 - **Codex chỉ dùng cá nhân** (người dùng chốt 15/12/2026): OpenAI không cho dùng đăng nhập ChatGPT qua app-server trong dịch vụ thương mại hay chạy trên máy chủ. Trước khi phát app cho người khác phải đọc lại điều khoản.
 
@@ -512,7 +526,7 @@ Nội dung từng mục:
    8. Tài khoản và nút tải.
    9. Giao thẳng, rà soát độc lập.
    10. **Tự nâng cấp tầng 2** (mục 17).
-   11. Codex (xong 15/12/2026), Copilot, DeepSeek.
+   11. Codex (xong 15/12/2026), DeepSeek (gắn 17/12/2026), Copilot.
 
    Mỗi bước: hỏi trước, thử những chỗ "cần thử" trước, xong thì dừng chờ duyệt.
 9. **Việc giao thẳng cho nhân viên vào dự án chính thế nào:**
@@ -530,13 +544,13 @@ Nội dung từng mục:
 
 - Không chạy AI ở chế độ bỏ qua hỏi quyền: `--dangerously-skip-permissions`, `bypassPermissions`, ACP tự đồng ý mọi quyền.
 - Không xem phần trăm lượt qua địa chỉ không công khai bằng mã đăng nhập.
-- Không đọc, chép hay giữ mã đăng nhập của bất kỳ AI nào, kể cả tệp đăng nhập của Antigravity.
+- Không đọc, chép hay giữ mã đăng nhập của bất kỳ AI nào, kể cả tệp đăng nhập của Antigravity. Ngoại lệ người dùng chọn 17/12/2026: key DeepSeek do họ tự dán, mã hóa trên máy.
 - Không xoay vòng nhiều tài khoản để né hạn mức, không dùng chung tài khoản.
 - Không để telemetry chạy:
   - Claude đặt `DISABLE_TELEMETRY=1` và `DISABLE_ERROR_REPORTING=1`;
   - agy chạy `--disable-telemetry`, và người dùng tắt Enable Telemetry trong `/config`;
   - Copilot chạy với `--disable-client-telemetry`.
-- Không đo ngân sách bằng tiền.
+- Không đo ngân sách bằng tiền. Riêng DeepSeek trả tiền theo token nên app hiện số dư và không tự chuyển sang DeepSeek hay model đắt hơn, trừ khi người dùng chọn nó làm dự phòng.
 - Không dùng proxy Antigravity, không dùng adapter đưa mã đăng nhập gói Claude vào app khác.
 - Không gọi thẳng API của mô hình thay cho CLI chính thức. Không dùng mã đăng nhập gói Claude hay ChatGPT để gọi API, không giả làm CLI chính thức (như cách của jcode). Không sửa (patch) tệp của Antigravity như `app.asar` (tài liệu AI_AGENT_TEAM_SPEC cũng nhắc điều này).
 - Không chạy tự động liên tục, không hẹn giờ khi người dùng vắng mặt.

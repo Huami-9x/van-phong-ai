@@ -2,7 +2,7 @@
 import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { Chibi } from "./chibi.js";
 import { KhuThe, TheGop } from "./the.js";
-import { AnhTin, BT, chu_con, chu_dep, chu_tat, con_bao_lau, con_lai, dang_lam, gio, ngay_gio, muc_con, nhip, ten_cua_so, ten_nguoi } from "./tien-ich.js";
+import { AnhTin, BT, chu_con, chu_dep, chu_tat, con_bao_lau, con_lai, dang_lam, gio, gon, ngay_gio, muc_con, muc_dung, nhip, ten_cua_so, ten_nguoi } from "./tien-ich.js";
 
 export function Avatar({ t, nho, vong }) {
   return html`<span class=${`av ${t.ai}${nho ? " nho-av" : ""}`} aria-hidden="true"><${Chibi} ...${t} />
@@ -58,7 +58,10 @@ function BangHanMuc({ tt, t, mo_hop, lenh, id }) {
         <button class=${"nut-bieu-tuong" + (hoi ? " dang-hoi" : "")} disabled=${hoi} onClick=${lam_moi} aria-label="Hỏi lại số mới" title="Hỏi lại số mới, không tốn lượt">${BT.lam_moi}</button></div>
       ${t.nhom_luot.map((n) => html`<section key=${n.ten}><h4 class=${n.dang_dung ? "dang-dung" : ""} title=${n.dang_dung ? "Người này đang dùng hạn mức này" : ""}>${n.ten}</h4>
         ${n.cua_so.map((c) => html`<${DongHanMuc} key=${c.ten} c=${c} />`)}
-        ${!n.cua_so.length && html`<p>Chưa có số liệu</p>`}</section>`)}
+        ${!n.cua_so.length && html`<p>${n.dang_dung ? t.luot.chu : "Chưa có số liệu"}</p>`}</section>`)}
+      ${t.ngu_canh > 0 && html`<section><h4>Ngữ cảnh</h4><div class="dong-muc">
+        <span class="hang"><span class="ten">Đã dùng ${Math.round(t.ngu_canh / t.nguong * 100)}%</span><b>${gon(t.ngu_canh)} / ${gon(t.nguong)} token</b></span>
+        <span class="vach"><span class=${"thanh-muc " + muc_dung(t.ngu_canh / t.nguong * 100)}><i style=${`width: ${Math.min(100, t.ngu_canh / t.nguong * 100)}%`}></i></span></span></div></section>`}
       <button class="hang chan" popovertarget=${id} popovertargetaction="hide" onClick=${() => mo_hop({ loai: "han_muc", ma: t.ma })}>Xem chi tiết và ngữ cảnh <i class="mui">${BT.mui}</i></button>
     </div>`;
 }
@@ -80,7 +83,7 @@ function Ban({ tt, t, mo, bat_tat, lenh, mo_hop }) {
   const lam = t.dang_chay ? dang_lam(tt, t).chu : t.trang_thai === "ranh" ? phu : t.viec_hien_tai;
   const id = "han-muc-" + t.id, id_doi = "doi-ai-" + t.id;
   const doi_duoc = t.doi_sang.length > 0 && !tt.the.some((x) => x.loai === "het_luot" && x.nguoi === t.ma);
-  return html`<div class=${"ban" + (t.la_truong_nhom ? " truong-nhom" : "") + (mo ? " dang-mo" : "")}
+  return html`<div class=${"ban" + (t.dang_chay ? " vien-sang" : "") + (t.la_truong_nhom ? " truong-nhom" : "") + (mo ? " dang-mo" : "")}
     title=${`${t.ten} · ${phu}\n${t.viec_hien_tai}${t.dang_chay ? "\n" + lam : ""}\n${nhan_han_muc(t)}${t.dem_nguoi ? "\nBộ nhớ đệm đã nguội, lượt này tốn hơn: " + t.dem_nguoi : ""}`}>
     <button class="nut-av" popovertarget=${id} aria-label=${nhan_han_muc(t)}>
       <${Avatar} t=${t} vong=${html`<${Vong} c=${t.luot.cua_so[0]} />`} /></button>
@@ -203,6 +206,9 @@ export function VanPhong({ tt, popup, bat_tat, lenh, mo_hop, chon_trang, them_ti
       <${TienDo} td=${tt.tien_do} mo=${() => chon_trang("bang_viec")} />
       ${can_quyet > 0 && html`<button class="nut nho chinh" onClick=${xuong_day} title="Xem các thẻ đang chờ bạn">${can_quyet} thẻ chờ bạn quyết</button>`}
       <span class="gian"></span>
+      <button class=${"gat " + (da.tu_duyet ? "bat" : "")} role="switch" aria-checked=${da.tu_duyet ? "true" : "false"} onClick=${() => lenh("du_an_cai_dat", { tu_duyet: !da.tu_duyet })}
+        title=${(da.tu_duyet ? "Đang BẬT: " : "Đang TẮT. Bật lên thì ") + "lệnh trong dự án này chạy luôn không hỏi bạn, việc đã rà soát tự vào dự án chính.\nVẫn hỏi khi: xóa hoặc sửa tệp ở ngoài, đổi cài đặt Windows, thanh toán, mật khẩu, gửi dữ liệu lên mạng, đọc thư mục riêng."}>
+        <i aria-hidden="true"></i>Tự duyệt: ${da.tu_duyet ? "Bật" : "Tắt"}</button>
       <select class="o-chu" aria-label="Lọc tin" value=${loc} onChange=${(e) => { dat_loc(e.target.value); bam.current = true; }}>
         ${LOC.map((l) => html`<option key=${l.id} value=${l.id}>${l.ten}</option>`)}</select>
       ${da.lenh_build && html`<button class="nut nho" onClick=${() => lenh("chay_build")} title=${da.lenh_build}>Chạy build</button>`}

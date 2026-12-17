@@ -7,6 +7,7 @@ from .du_an import LoiDuAn
 
 CHI_TRUONG_NHOM = {"giao_viec", "tra_loi_nhan_vien", "tra_lai_viec", "de_xuat_gop", "hoi_nguoi_dung", "trinh_ke_hoach", "xem_bang_viec",
                    "ghi_bai_hoc", "phan_vai", "de_xuat_ky_nang", "ghi_bai_thu"}
+KHONG_KHI_HOI = {"giao_viec", "tra_lai_viec", "de_xuat_gop", "trinh_ke_hoach", "phan_vai"}
 CHI_NHAN_VIEN = {"nhan_viec", "bao_cao_xong", "hoi_truong_nhom"}
 
 
@@ -38,9 +39,13 @@ class PhanMCP:
             return {"text": f"Chỉ trưởng nhóm mới dùng {ten}.", "loi": True}
         if ten in CHI_NHAN_VIEN and t["la_truong_nhom"]:
             return {"text": f"{ten} là công cụ của nhân viên.", "loi": True}
+        if getattr(kn, "chi_hoi", False) and ten in KHONG_KHI_HOI:
+            return {"text": "Người dùng chỉ đang hỏi. Trả lời bằng lời và nêu phương án, chưa làm gì; họ bảo làm thì mới làm.", "loi": True}
         ham = getattr(self, "cc_" + ten, None) if ten.isidentifier() else None
         if not ham:
             return {"text": f"Không có công cụ {ten}.", "loi": True}
+        if getattr(kn, "nen", False):
+            return {"text": "Đang nén ngữ cảnh: chỉ viết bản tóm tắt, không dùng công cụ.", "loi": True}
         kn.goi_cong_cu.add(ten)
         try:
             return {"text": ham(kn, t, ts) or "Xong.", "loi": False}
@@ -244,6 +249,20 @@ class PhanMCP:
                 break
             kq.append(dong)
         return "\n".join(kq)
+
+    def cc_ghi_ky_nang(self, kn, t, ts):
+        ten, mo_ta, nd = (str(ts.get(k) or "").strip() for k in ("ten", "mo_ta", "noi_dung"))
+        if not ten or not mo_ta or not nd:
+            raise LoiDuAn("Cần đủ ten, mo_ta (khi nào dùng) và noi_dung (các bước).")
+        if len(nd) > 8000:
+            raise LoiDuAn("Kỹ năng dài quá 8.000 chữ cái. Rút gọn còn các bước và lệnh chính.")
+        kho = kien_thuc.kho_rieng(self.du_an["duong_dan"], t["ma"])
+        co = {k["ten"] for k in kien_thuc.ds_ky_nang(kho)}
+        if kien_thuc.slug(ten, "ky-nang") not in co and len(co) >= 30:
+            raise LoiDuAn("Kho riêng đã có 30 kỹ năng. Ghi đè hoặc gộp vào cái gần giống nhất.")
+        s = kien_thuc.luu_ky_nang(ten, mo_ta, nd, kho)
+        self.he_thong(f"{t['ten']} {'cập nhật' if s in co else 'tự đúc kết'} kỹ năng riêng “{s}”: {mo_ta[:200]}", ma_viec=kn.ma_viec or None)
+        return f"Đã ghi {s} vào kho riêng của bạn. Phiên sau có sẵn trong mục lục."
 
     def cc_ghi_bo_nho(self, kn, t, ts):
         pv = "chung" if ts.get("pham_vi") == "chung" else "rieng"

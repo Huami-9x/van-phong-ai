@@ -11,6 +11,7 @@ function Popup({ tt, id, thu_nho, dat_thu_nho, dong, lenh, mo_hop, xac_nhan, bao
   const t = tt.doi.find((x) => x.id === id);
   const [chu, dat_chu] = useState("");
   const [anh, dat_anh] = useState([]);
+  const [chi_hoi, dat_chi_hoi] = useState(false);
   const [keo, dat_keo] = useState(false);
   const cuon = useRef(null), chon_tep = useRef(null);
   const tin = tt.tin.filter((m) => m.nguoi === id || m.den === id);
@@ -25,8 +26,9 @@ function Popup({ tt, id, thu_nho, dat_thu_nho, dong, lenh, mo_hop, xac_nhan, bao
     e && e.preventDefault();
     if (!chu.trim() && !anh.length) return;
     dat_chu(""); dat_anh([]);
-    const kq = await lenh("gui_tin", { den: id, noi_dung: chu, anh: anh.map((x) => x.slice(x.indexOf(",") + 1)) });
-    if (!kq.ok) { dat_chu((c) => c || chu); dat_anh((a) => a.length ? a : anh); }  // gửi hỏng thì trả lại, khỏi gõ lại
+    const kq = await lenh("gui_tin", { den: id, noi_dung: chu, chi_hoi, anh: anh.map((x) => x.slice(x.indexOf(",") + 1)) });
+    if (kq.ok) dat_chi_hoi(false);
+    else { dat_chu((c) => c || chu); dat_anh((a) => a.length ? a : anh); }  // gửi hỏng thì trả lại, khỏi gõ lại
   };
   const them_anh = async (ds) => {
     const tep = [...ds].filter((f) => f.type.startsWith("image/"));
@@ -43,7 +45,7 @@ function Popup({ tt, id, thu_nho, dat_thu_nho, dong, lenh, mo_hop, xac_nhan, bao
     if (kq.can_xac_nhan && await xac_nhan(kq.chu)) lenh("ket_noi_lai", { ma: id, xac_nhan: true });
   };
   const loi = ["mat_ket_noi", "loi"].includes(t.trang_thai);
-  return html`<section class=${"popup" + (keo ? " keo-anh" : "")} role="dialog" aria-label=${"Chat với " + t.ten}
+  return html`<section class=${"popup" + (t.dang_chay ? " vien-sang" : "") + (keo ? " keo-anh" : "")} role="dialog" aria-label=${"Chat với " + t.ten}
     onDragOver=${(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); dat_keo(true); } }}
     onDragLeave=${(e) => { if (!e.currentTarget.contains(e.relatedTarget)) dat_keo(false); }}
     onDrop=${(e) => { e.preventDefault(); dat_keo(false); them_anh(e.dataTransfer.files); }}>
@@ -68,7 +70,7 @@ function Popup({ tt, id, thu_nho, dat_thu_nho, dong, lenh, mo_hop, xac_nhan, bao
         ${viec && html`<button class="nut nho" title="Đưa tệp của việc này về một mốc trước đó" onClick=${() => mo_hop({ loai: "quay_lai", ma: viec.ma })}>${BT.quay_lai} Quay lại</button>`}
         <${NutModel} tt=${tt} t=${t} lenh=${lenh} id=${"model-" + id} lop="nut nho" />
         <${SoHanMuc} tt=${tt} t=${t} mo_hop=${mo_hop} lenh=${lenh} id=${"han-muc-chat-" + id} />
-        ${t.ngu_canh > 0 && html`<span class="phu">Ngữ cảnh ${so(t.ngu_canh)}/${so(t.nguong)} token</span>`}
+        ${t.ngu_canh > 0 && html`<span class="phu" title=${`${so(t.ngu_canh)} / ${so(t.nguong)} token`}>Ngữ cảnh ${Math.round(t.ngu_canh / t.nguong * 100)}%</span>`}
         ${t.dem_nguoi && html`<span class="canh-bao">Bộ nhớ đệm đã nguội</span>`}
         ${loi && html`<button class="nut nho chinh" onClick=${ket_noi_lai}>Kết nối lại</button>`}
         ${!loi && t.ket_noi && html`<button class="nut nho trong" onClick=${ket_noi_lai} title="Tắt kết nối rồi mở lại">${BT.lam_moi}</button>`}
@@ -85,7 +87,9 @@ function Popup({ tt, id, thu_nho, dat_thu_nho, dong, lenh, mo_hop, xac_nhan, bao
         <input type="file" accept="image/*" multiple hidden ref=${chon_tep} onChange=${(e) => { them_anh(e.target.files); e.target.value = ""; }} />
         <button class="nut-bieu-tuong" type="button" aria-label="Gửi ảnh" title="Gửi ảnh (hoặc dán bằng Ctrl+V, kéo thả vào đây)" onClick=${() => chon_tep.current.click()}>${BT.anh}</button>
         <label class="an-chu" for=${"nhap-" + id}>Nhắn cho ${t.ten}</label>
-        <textarea id=${"nhap-" + id} rows="1" title="Enter gửi, Shift+Enter xuống dòng" placeholder=${"Nhắn cho " + t.ten + "…"} value=${chu}
+        ${t.la_truong_nhom && html`<button class=${"nut nho nut-hoi" + (chi_hoi ? " bat" : "")} type="button" aria-pressed=${chi_hoi} onClick=${() => dat_chi_hoi(!chi_hoi)}
+          title="Bật: trưởng nhóm chỉ trả lời và nêu phương án, app chặn giao việc và sửa tệp trong lượt này. Gửi xong tự tắt.">Chỉ hỏi</button>`}
+        <textarea id=${"nhap-" + id} rows="1" title="Enter gửi, Shift+Enter xuống dòng" placeholder=${chi_hoi ? "Hỏi " + t.ten + "…" : "Nhắn cho " + t.ten + "…"} value=${chu}
           onInput=${(e) => dat_chu(e.target.value)} onPaste=${dan}
           onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey) gui(e); }}></textarea>
         <button class="nut chinh" type="submit" aria-label="Gửi">${BT.gui}</button>

@@ -75,6 +75,9 @@ def prompt(id_, p):
                                                                  {"optionId": "a2", "kind": "allow_always", "name": "Luôn"},
                                                                  {"optionId": "r1", "kind": "reject_once", "name": "Không"}]})
             ok = kq["outcome"].get("optionId") in ("a1", "a2")
+            if not ok:  # agy thật (1.5.31): bị từ chối là kết thúc lượt ngay, không nói gì
+                ra({"id": id_, "result": {"stopReason": "end_turn", "usage": {"inputTokens": 10, "outputTokens": 1}}})
+                return
             chu(sid, ("Đã chạy " if ok else "Bị từ chối ") + noi + "\n")
         elif loai == "GỌI":
             ten, _, js = noi.partition(" ")
@@ -112,7 +115,7 @@ def prompt(id_, p):
                 "locations": [{"path": f}]}}})
             chu(sid, f"Xong việc #{mv}." + cong_cu("bao_cao_xong", {"tom_tat": f"Đã sửa {tep}", "viec_da_lam": f"Sửa {tep}"}))
     else:
-        chu(sid, "agy giả đã nhận.")
+        chu(sid, "## Đang dở\nđang làm" if "Ngữ cảnh của phiên này sắp đầy" in tin else "agy giả đã nhận.")
     ra({"id": id_, "result": {"stopReason": "end_turn", "usage": {"inputTokens": 800, "outputTokens": 90}}})
 
 

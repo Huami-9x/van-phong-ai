@@ -92,6 +92,8 @@ def luot(tin):
     if "bằng công cụ giao_viec" in tin:  # dùng cho thử tệp thu_cli_that.py với CLI giả
         tra_loi.append(mcp.cong("giao_viec", {"nguoi": "laptrinh1", "tieu_de": "Tạo xin_chao.py", "muc_tieu": "in xin chào",
                                               "tieu_chi_xong": ["chạy được"], "pham_vi": ["xin_chao.py"]}))
+    elif "Ngữ cảnh của phiên này sắp đầy" in tin:
+        tra_loi.append(os.environ.get("GIA_NEN", "## Đang dở\nđang sửa hàm chia"))
     elif "người cải tiến" in tin:
         tra_loi.append('<<<DE_XUAT\n{"truong_nhom": "Rà kỹ phạm vi.", "nhan_vien": "QUY TẮC MỚI: chỉ sửa trong phạm vi.", '
                        '"ly_do": "Nhiều lần sửa ngoài phạm vi"}\nDE_XUAT>>>')

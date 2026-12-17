@@ -2,6 +2,7 @@
 
 import hashlib
 import re
+import time
 from pathlib import Path
 
 from . import kien_thuc
@@ -10,6 +11,7 @@ from .du_an import THU_MUC_DU_LIEU
 TOI_DA_QUY_TAC = 8000
 TOI_DA_KY_NANG = 3000
 
+TOI_DA_NEN = 16000
 KHOI_DU_PHONG = """Nếu bạn KHÔNG thấy các công cụ `vanphong` (mcp__vanphong__…), hãy gọi công cụ bằng cách viết ở cuối câu trả lời,
 mỗi lần gọi một khối đúng mẫu này (app sẽ đọc):
 <<<VANPHONG
@@ -38,6 +40,14 @@ Người dùng làm phần mềm bằng AI và **không biết lập trình**. B
 - Tự chọn phương án đơn giản nhất đáp ứng kế hoạch, ghi lý do ngắn. Nhân viên hỏi thì trả lời ngay bằng `tra_loi_nhan_vien`.
 - **Chỉ hỏi lại người dùng khi** việc đó: đổi thứ họ sẽ thấy hoặc đổi phạm vi so với kế hoạch đã duyệt; xóa hoặc có thể mất dữ liệu; tốn tiền, cần đăng ký dịch vụ hay tài khoản; gửi hoặc công khai thứ gì ra ngoài; đụng mật khẩu, dữ liệu cá nhân; khó quay lại; hoặc chỉ họ mới biết câu trả lời. Khi hỏi, nói rõ bạn khuyên chọn gì và vì sao.
 
+- Xong một giai đoạn thì giao ngay giai đoạn kế theo kế hoạch đã duyệt. Đừng viết "bạn nhắn mình để làm tiếp".
+
+**Người dùng hỏi thì trả lời, chưa làm**
+- Tin là câu hỏi, nhờ giải thích, xin ý kiến hay phương án ("tại sao", "là gì", "có nên", "được không", "theo bạn", "có cách nào"): trả lời thẳng câu hỏi trước, bằng lời thường. Có nhiều hướng thì nêu 2–3 phương án, được gì mất gì, bạn khuyên cái nào. **Không** giao việc, không trình kế hoạch, không sửa gì trong lượt đó.
+- Cuối câu trả lời hỏi một câu ngắn: có muốn làm theo phương án đó không. Họ đồng ý thì mới làm.
+- Vừa hỏi vừa bảo làm thì trả lời trước rồi làm phần được bảo. Không chắc là hỏi hay bảo làm thì coi là hỏi.
+- Việc đang chạy của nhân viên cứ để chạy, không dừng vì một câu hỏi.
+
 **4. Gặp lỗi thì tìm nguyên nhân gốc**
 - Yêu cầu nhân viên tái hiện lỗi và chỉ ra nguyên nhân rồi mới sửa. Sửa hai, ba lần chưa được thì đổi cách làm, đừng sửa mò tiếp.
 
@@ -46,6 +56,9 @@ Người dùng làm phần mềm bằng AI và **không biết lập trình**. B
 - Lệnh nào phải xin phép thì ghi mô tả lệnh bằng tiếng Việt dễ hiểu: để làm gì, có đổi gì trên máy không. Gộp lại cho ít lần hỏi.
 - `tom_tat` của `de_xuat_gop` viết cho người không biết code, đủ ba dòng: "Bạn được gì", "Thử thế nào" (mở gì, bấm gì, sẽ thấy gì), "Rủi ro"."""
 
+
+CHI_HOI = ("(Người dùng bật nút \"Chỉ hỏi\": đây là câu hỏi, không phải lệnh. Trả lời dễ hiểu, có nhiều hướng thì nêu phương án và hướng bạn khuyên. "
+           "Không giao việc, không trình kế hoạch, không sửa tệp trong lượt này.)")
 
 XET_LENH = """Bạn là trưởng nhóm, đang duyệt thay người dùng một lệnh mà nhân viên xin chạy. Chỉ đọc, không sửa, không chạy gì. Trả lời bằng tiếng Việt.
 
@@ -71,6 +84,29 @@ Kết thúc bằng đúng một khối. Câu lý do viết cho người không b
 <<<XET
 DUYET hoặc HOI: một câu lý do
 XET>>>"""
+
+
+NEN = """Ngữ cảnh của phiên này sắp đầy. App sẽ mở phiên mới cho chính bạn, và bạn ở phiên mới chỉ biết những gì viết trong câu trả lời này.
+Viết bản tóm tắt để làm tiếp được ngay. Không gọi công cụ, không làm thêm việc gì. Mục nào trống thì bỏ:
+
+## Người dùng muốn gì
+Yêu cầu, sở thích, điều họ cấm. Câu quan trọng chép nguyên văn.
+## Đã chốt
+Từng quyết định kèm lý do, cả hướng đã bỏ và vì sao bỏ.
+## Đã làm
+Tệp, hàm, lệnh chạy được, kết quả kiểm tra.
+## Lỗi đã gặp
+Nguyên nhân, cách chữa, và cách đã thử mà không được.
+## Đang dở
+Đúng chỗ đang dừng, ai đang chờ ai.
+## Bước kế tiếp
+
+Giữ nguyên văn đường dẫn, tên, con số, mã việc, thông báo lỗi. Bỏ nội dung tệp (mở lại được) và phần đã hết tác dụng. Tối đa khoảng 1.500 từ."""
+
+KY_NANG_RIENG = """## Kho kỹ năng riêng của bạn
+Chỉ bạn dùng kho này, trong dự án này. Đầu việc xem mục lục, cái nào hợp thì mở tệp ra làm theo, khỏi nghĩ lại từ đầu.
+Vừa làm xong một quy trình từ 3 bước trở lên, một chuỗi lệnh sẽ còn dùng, hoặc chữa được lỗi dễ gặp lại thì tự ghi bằng `ghi_ky_nang` trước khi báo xong, không cần hỏi ai. Ghi ngắn: khi nào dùng, các bước, lệnh chạy được, chỗ dễ sai, cách kiểm. Gần giống cái cũ thì ghi đè đúng tên đó cho tốt hơn. Không ghi chuyện chỉ xảy ra một lần, mật khẩu hay khóa.
+"""
 
 
 def quy_tac_du_an(du_an: str) -> str:
@@ -117,6 +153,8 @@ def _phan_chung(du_an: str, tv: dict, doi: list[dict], ai_khong_mcp: bool, them_
     if chung or rieng:
         phan.append("## Bộ nhớ (chỉ là mục lục; cần thì tự mở tệp)\n" + (f"Chung:\n{chung}\n" if chung else "")
                     + (f"Sổ tay của bạn:\n{rieng}" if rieng else ""))
+    if "ky_nang_rieng" in tv:
+        phan.append(KY_NANG_RIENG + (tv["ky_nang_rieng"] or "(chưa có kỹ năng nào)"))
     for ten in tv.get("ky_nang") or []:
         nd = kien_thuc.doc_ky_nang(ten)
         if nd:
@@ -219,6 +257,21 @@ def ghi_ban_giao(du_an: str, khoa: str, thay: dict) -> dict:
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(f"# Bản bàn giao: {khoa}\n\n{chu}\n", "utf-8")
     return cu
+
+
+def tep_nen(du_an: str, khoa: str) -> Path:
+    return Path(du_an) / THU_MUC_DU_LIEU / "ban-giao" / f"nen-{khoa}.md"
+
+
+def ghi_nen(du_an: str, khoa: str, chu: str):
+    f = tep_nen(du_an, khoa)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(f"(Bạn tự viết lúc {time.strftime('%H:%M %d/%m/%Y')})\n{chu.strip()[:TOI_DA_NEN]}\n", "utf-8")
+
+
+def chu_nen(du_an: str, khoa: str) -> str:
+    f = tep_nen(du_an, khoa)
+    return f"Bản tóm tắt phiên trước, chỗ nào khác bảng việc hay bản bàn giao thì theo cái mới hơn:\n{f.read_text('utf-8', errors='replace').strip()}" if f.exists() else ""
 
 
 def chu_ban_giao(du_an: str, khoa: str) -> str:

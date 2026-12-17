@@ -30,7 +30,7 @@ export function HopCaiDat({ tt, lenh, dong, bao }) {
   const gd = tt.giao_dien;
   const [so, dat_so] = useState({
     agy: tt.cai_dat.gioi_han_moi_gio.antigravity ?? 0, claude: tt.cai_dat.gioi_han_moi_gio.claude ?? 0,
-    codex: tt.cai_dat.gioi_han_moi_gio.codex ?? 0,
+    codex: tt.cai_dat.gioi_han_moi_gio.codex ?? 0, deepseek: tt.cai_dat.gioi_han_moi_gio.deepseek ?? 0,
     noi_bo: tt.cai_dat.toi_da_luot_noi_bo, im: tt.cai_dat.canh_treo.im_phut, toi_da: tt.cai_dat.canh_treo.toi_da_phut,
     nk: tt.cai_dat.giu_nhat_ky_ngay, nguong: tt.cai_dat.nguong_token, tdt: tt.cai_dat.tu_danh_thuc_moi_ngay });
   const o = (k, nhan, ghi) => html`<label class="hang-so">
@@ -43,7 +43,7 @@ export function HopCaiDat({ tt, lenh, dong, bao }) {
       <span>${c.ten}</span></button>`)}</div>`;
   const luu = async () => {
     const kq = await lenh("cai_dat", {
-      gioi_han_moi_gio: { antigravity: +so.agy || 0, claude: +so.claude || 0, codex: +so.codex || 0 }, toi_da_luot_noi_bo: +so.noi_bo || 8,
+      gioi_han_moi_gio: { antigravity: +so.agy || 0, claude: +so.claude || 0, codex: +so.codex || 0, deepseek: +so.deepseek || 0 }, toi_da_luot_noi_bo: +so.noi_bo || 8,
       canh_treo: { im_phut: +so.im || 5, toi_da_phut: +so.toi_da || 60 }, giu_nhat_ky_ngay: +so.nk || 0,
       nguong_token: +so.nguong || 80000, tu_danh_thuc_moi_ngay: +so.tdt || 0 });
     if (kq.ok) { bao("Đã lưu cài đặt."); dong(); }
@@ -58,13 +58,13 @@ export function HopCaiDat({ tt, lenh, dong, bao }) {
     <label class="nhan">Chủ đề sáng</label>${luoi("sang", "chu_de_sang")}
     <label class="nhan">Chủ đề tối</label>${luoi("toi", "chu_de_toi")}
     <label class="nhan">Giới hạn lượt gọi trong 60 phút (0 = không giới hạn)</label>
-    ${o("agy", "Antigravity")}${o("claude", "Claude")}${o("codex", "Codex")}
+    ${o("agy", "Antigravity")}${o("claude", "Claude")}${o("codex", "Codex")}${o("deepseek", "DeepSeek")}
     <label class="nhan">Làm việc</label>
     ${o("noi_bo", "tin nội bộ liên tiếp giữa các AI thì tạm dừng chờ bạn")}
     ${o("im", "phút AI im lặng trong một lượt thì hỏi bạn có dừng không")}
     ${o("toi_da", "phút một lượt chạy thì app tự dừng")}
     ${o("nk", "ngày giữ nhật ký từng lượt chạy", "(0 = giữ mãi)")}
-    ${o("nguong", "token ngữ cảnh thì mở phiên mới kèm bản bàn giao", "(mỗi người đặt riêng được trong ⚙)")}
+    ${o("nguong", "token ngữ cảnh thì AI tự nén (tóm tắt) rồi làm tiếp ở phiên mới", "(mỗi người đặt riêng được trong ⚙)")}
     ${o("tdt", "lần app tự nhắc AI làm tiếp mỗi ngày", "(0 = không tự nhắc)")}
     <div class="nhom-nut" style="justify-content: flex-end"><button class="nut chinh" onClick=${luu}>Lưu</button></div>
   </${Hop}>`;
@@ -128,7 +128,7 @@ export function HopDuAnMoi({ tt, lenh, dong }) {
   const [dp, dat_dp] = useState("");
   useEffect(() => { lenh("ai_san_sang", {}, true).then((kq) => {
     const ds = kq.ds || [], co = ds.filter((x) => x.duoc).map((x) => x.ai);
-    dat_ai(ds); dat_chon(co); dat_tn(co[0] || ""); dat_dp(co[1] || "");
+    dat_ai(ds); dat_chon(co.filter((x) => x !== "deepseek")); dat_tn(co[0] || ""); dat_dp(co[1] || "");
   }); }, []);
   useEffect(() => { const hen = setTimeout(() => lenh("nganh_nghe", { muc_dich }, true).then((kq) => kq.ok &&
     dat_nganh((n) => ({ ...n, ds: kq.ds, ma: n.tu_chon ? n.ma : kq.hop }))), 250); return () => clearTimeout(hen); }, [muc_dich]);
@@ -269,8 +269,8 @@ export function HopHanMuc({ tt, ma, lenh, dong, mo_hop }) {
       ${!phan.length && html`<li><i class="mau-0"></i><span>Đã dùng</span><span>${so(tong)}</span><b>${pt(tong)}</b></li>`}
       <li><i></i><span>Còn trống</span><span>${so(Math.max(0, t.nguong - tong))}</span><b>${pt(Math.max(0, t.nguong - tong))}</b></li>
     </ul>
-    ${kq && !phan.length && html`<p class="ghi-chu">${t.ai === "claude" ? "Nhắn cho người này một tin để mở kết nối thì mới xem được từng phần." : `${ai} chỉ cho biết tổng, không chia từng phần.`}</p>`}
-    <div class="dau-muc"><p class="ghi-chu">Đầy ${so(t.nguong)} token thì app mở phiên mới kèm bản bàn giao. Mức thấp hơn thì đỡ tốn lượt hơn.</p>
+    ${kq && !phan.length && html`<p class="ghi-chu">${["claude", "deepseek"].includes(t.ai) ? "Nhắn cho người này một tin để mở kết nối thì mới xem được từng phần." : `${ai} chỉ cho biết tổng, không chia từng phần.`}</p>`}
+    <div class="dau-muc"><p class="ghi-chu">Đầy ${so(t.nguong)} token thì AI tự tóm tắt phiên cũ rồi làm tiếp ở phiên mới. Mức thấp hơn thì đỡ tốn lượt hơn.</p>
       <button class="nut nho" onClick=${() => mo_hop({ loai: "thanh_vien", ma })}>Đổi mức</button></div>
   </${Hop}>`;
 }

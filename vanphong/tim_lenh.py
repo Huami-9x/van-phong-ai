@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .tien_ich import TREN_WINDOWS, chay_lenh
 
-TEN_LENH = {"claude": "claude", "antigravity": "agy", "codex": "codex"}
+TEN_LENH = {"claude": "claude", "antigravity": "agy", "codex": "codex", "deepseek": "claude"}
 
 
 def _path_moi_nhat() -> str:
@@ -75,7 +75,7 @@ def tim(ten: str) -> str | None:
 
 def lenh_cho_ai(ai: str, cau_hinh: dict | None = None) -> list[str]:
     """Lệnh để chạy AI. `cau_hinh` (cài đặt "lenh_ai") cho phép chỉ định đường dẫn riêng (dùng khi thử)."""
-    rieng = (cau_hinh or {}).get(ai)
+    rieng = (cau_hinh or {}).get(ai) or (ai == "deepseek" and (cau_hinh or {}).get("claude"))  # DeepSeek chạy bằng Claude Code
     if rieng:
         return list(rieng)
     duong = tim(TEN_LENH[ai])

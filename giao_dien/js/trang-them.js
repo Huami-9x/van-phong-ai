@@ -45,6 +45,17 @@ export function TrangKyNang({ tt, lenh, bao }) {
       ${!kq.kho.length && html`<p class="trong-rong">Kho chưa có kỹ năng.</p>`}
       <p class="ghi-chu">Khi giao việc, trưởng nhóm tự chọn 0–3 kỹ năng hợp với việc đó, các kỹ năng khác không nạp nên đỡ tốn token. Cột “Chung” và cột tên người là phần bạn muốn luôn có sẵn, không tính vào 0–3. Trưởng nhóm cũng có thể đề xuất kỹ năng mới; bạn xem rồi bấm “Lưu vào kho”.</p>
     </section>
+    <section class="phong" aria-label="Kỹ năng riêng">
+      <b>Kỹ năng riêng từng người</b>
+      <p class="ghi-chu">Mỗi người tự đúc kết khi làm việc, chỉ người đó dùng, chỉ trong dự án này. Không cần bạn duyệt.</p>
+      ${!kq.rieng.length && html`<p class="trong-rong">Chưa ai ghi kỹ năng nào.</p>`}
+      ${tt.doi.map((t) => [t, kq.rieng.filter((k) => k.ma_tv === t.ma)]).filter(([, ds]) => ds.length).map(([t, ds]) => html`<div key=${t.ma}>
+        <h3>${t.ten}</h3>
+        ${ds.map((k) => html`<details key=${k.ten}><summary><b>${k.ten}</b> <span class="ghi-chu">${k.mo_ta}</span></summary>
+          <pre class="ds-tep">${k.noi_dung}</pre>
+          <button class="nut nho" onClick=${async () => { if ((await lenh("xoa_ky_nang_rieng", { ma_tv: t.ma, ten: k.ten })).ok) { bao(`Đã bỏ ${k.ten}, bản cũ nằm trong lưu trữ.`); tai(); } }}>Bỏ kỹ năng này</button>
+        </details>`)}</div>`)}
+    </section>
   </main>`;
 }
 
@@ -138,7 +149,7 @@ export function TrangTaiKhoan({ tt, lenh, bao }) {
   return html`<main class="trang" id="noi-dung">
     <div class="dau-trang"><h1>Tài khoản</h1><span class="gian"></span>
       <button class="nut" onClick=${tai}>Kiểm tra lại</button></div>
-    <p class="ghi-chu">App không đọc, chép hay giữ mã đăng nhập. Bạn tự đăng nhập bằng công cụ chính thức trong cửa sổ dòng lệnh app mở ra.</p>
+    <p class="ghi-chu">Với Claude, Antigravity và Codex, app không đọc, chép hay giữ mã đăng nhập. Bạn tự đăng nhập bằng công cụ chính thức trong cửa sổ dòng lệnh app mở ra.</p>
     <section class="phong" aria-label="Claude">
       <div class="dau-phong"><b>Claude</b><span class="phu">${pb.claude || "chưa cài"}</span><span class="gian"></span>
         ${!pb.claude && html`<button class="nut nho chinh" onClick=${() => lenh("tai_ai", { ai: "claude" })}>Tải Claude Code</button>`}</div>
@@ -169,6 +180,19 @@ export function TrangTaiKhoan({ tt, lenh, bao }) {
       <p class="ghi-chu">Dùng CLI có sẵn trong app Codex, đăng nhập riêng cho Văn phòng AI. Chỉ dùng cá nhân trên máy này.</p>
       <div class="nhom-nut"><button class="nut nho" onClick=${() => lenh("dang_nhap", { ai: "codex" }).then((r) => r.ok && bao(r.chu))}>${kq.codex.da_dang_nhap ? "Đăng nhập lại" : "Đăng nhập"}</button></div>
     </section>
-    <section class="phong"><b>Gắn sau</b><p class="ghi-chu">Copilot, DeepSeek (qua OpenCode) sẽ gắn ở bước 11 của lộ trình.</p></section>
+    <section class="phong" aria-label="DeepSeek">
+      <div class="dau-phong"><b>DeepSeek</b><span class="phu">${kq.deepseek.co_khoa ? "đã có key" : "chưa có key"}</span></div>
+      <p class="ghi-chu">Chạy bằng Claude Code có sẵn trên máy, không dùng tới gói Claude của bạn. <b>Trả tiền theo token</b>, trừ vào số dư DeepSeek. Nội dung dự án mà AI đọc được gửi tới máy chủ DeepSeek.</p>
+      ${kq.deepseek.co_khoa && html`<p>${kq.deepseek.so_du}</p>`}
+      <form class="hang-so" style="flex-wrap: nowrap" onSubmit=${async (e) => { e.preventDefault(); const o = e.target.elements.khoa, khoa = o.value; o.value = "";
+          const r = await lenh("luu_khoa_deepseek", { khoa }); if (r.ok) { bao(r.chu); tai(); } }}>
+        <label class="an-chu" for="ds-khoa">Key DeepSeek</label>
+        <input id="ds-khoa" name="khoa" type="password" autocomplete="off" class="o-chu" style="width: auto; flex: 1" placeholder=${kq.deepseek.co_khoa ? "Dán key mới để thay" : "Dán key, bắt đầu bằng sk-"} />
+        <button class="nut chinh" type="submit">Lưu</button>
+        ${kq.deepseek.co_khoa && html`<button class="nut" type="button" onClick=${async () => { if ((await lenh("xoa_khoa_deepseek")).ok) { bao("Đã xóa key DeepSeek khỏi máy."); tai(); } }}>Xóa key</button>`}
+      </form>
+      <p class="ghi-chu">Windows mã hóa key, chỉ tài khoản Windows này trên máy này mở được.</p>
+    </section>
+    <section class="phong"><b>Gắn sau</b><p class="ghi-chu">Copilot sẽ gắn ở bước 11 của lộ trình.</p></section>
   </main>`;
 }

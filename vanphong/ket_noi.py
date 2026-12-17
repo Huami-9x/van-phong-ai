@@ -27,7 +27,7 @@ CONG_CU_SUA = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 MCP_AGY = ("vanphong", "vanphong_truong_nhom")  # [là trưởng nhóm]
 CHE_DO_PLAN_ACP = re.compile(r"plan|read.?only", re.I)
 HET_HAN_MUC = re.compile(r"usage limit|limit reached|hit your .{0,20}limit|rate.?limit|quota|exhausted|resource_exhausted|\b429\b|"
-                         r"too many requests|out of credits|hết hạn mức", re.I)
+                         r"too many requests|out of credits|insufficient balance|hết hạn mức", re.I)
 DANG_NHAP = re.compile(r"not logged in|please log ?in|unauthenticated|authentication|\b401\b|invalid api key", re.I)
 
 
@@ -653,6 +653,8 @@ class KetNoiAgy(KetNoiRPC):
                 self._het_buoc(id_)
         elif loai == "usage_update":
             self._ngu_canh = u.get("used") or self._ngu_canh
+            if self._ngu_canh and getattr(self, "loai", "") == "thuong":
+                self.nghe.kn_ngu_canh(self, self._ngu_canh)
         elif loai == "current_mode_update":
             self.che_do = u.get("currentModeId") or self.che_do
             self.nghe.kn_che_do(self, self.che_do)
@@ -860,4 +862,4 @@ class KetNoiCodex(KetNoiRPC):
 
 
 def tao_ket_noi(khoa: str, ai: str, *a, **kw) -> KetNoi:
-    return {"claude": KetNoiClaude, "codex": KetNoiCodex}.get(ai, KetNoiAgy)(khoa, ai, *a, **kw)
+    return {"claude": KetNoiClaude, "deepseek": KetNoiClaude, "codex": KetNoiCodex}.get(ai, KetNoiAgy)(khoa, ai, *a, **kw)

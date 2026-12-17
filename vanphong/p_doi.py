@@ -7,7 +7,7 @@ from .du_an import LoiDuAn
 from .kien_thuc import slug
 from .mo_hinh import MUC_NGHI
 
-AI_HOP_LE = ("claude", "antigravity", "codex")
+AI_HOP_LE = ("claude", "antigravity", "codex", "deepseek")
 VAI_CO_SAN = ["Lập trình", "Kiểm thử", "Thiết kế"]
 
 
@@ -42,6 +42,10 @@ class PhanDoi:
         """(mã trạng thái, câu "đang làm gì", thư mục đang làm)."""
         kn = self.kn_dang_chay(t["ma"])
         loi = self.loi_tv.get(t["ma"])
+        cho_gio = self.cho_gio.get(t["ma"], 0)
+        if not kn and not loi and cho_gio > time.time() and self.co_dang_cho(t["ma"]):
+            return "tam_dung", (f"Chờ tới {time.strftime('%H:%M', time.localtime(cho_gio))}: {self.ten_ai(t['ai'])} đã hết số lượt mỗi giờ "
+                                "bạn đặt trong Cài đặt. Nhắn cho người này thì làm ngay."), ""
         cho_quyen = any(x["loai"] in ("quyen", "duyet_ke_hoach") and x.get("nguoi") == t["ma"] for x in self.the_tam)
         if t["la_truong_nhom"]:
             if cho_quyen:
@@ -64,12 +68,15 @@ class PhanDoi:
         if loi:
             return loi[0], loi[1], ""
         for trang_thai, mo_ta in (("dang_sua_lai", "Bị trả lại, chờ sửa"), ("dang_lam", "Đang làm dở"),
-                                  ("bi_chan", "Đã hỏi trưởng nhóm, chờ trả lời"), ("cho_duyet", "Đã báo cáo, chờ duyệt")):
+                                  ("bi_chan", "Đã hỏi trưởng nhóm, chờ trả lời"), ("cho_duyet", "Đã báo cáo")):
             v = next((x for x in mo if x["trang_thai"] == trang_thai), None)
             if v:
                 if v["ket"]:
                     return "bi_chan", f"#{v['ma']} kẹt: bị trả lại nhiều lần, chờ bạn quyết", self.rel(v.get("thu_muc") or "")
                 st = "dang_lam" if trang_thai == "dang_lam" else trang_thai
+                if trang_thai == "cho_duyet":
+                    co_the = any(x["loai"] == "gop" and x.get("viec") == v["ma"] for x in self.ds_the())
+                    st, mo_ta = ("cho_duyet", "Đã báo cáo, chờ bạn duyệt") if co_the else ("cho_ra_soat", "Đã báo cáo, chờ trưởng nhóm rà soát")
                 if self.ly_do_tam_dung() and trang_thai in ("dang_lam", "dang_sua_lai"):
                     st = "tam_dung"
                 return st, f"#{v['ma']} {v['tieu_de']} · {mo_ta}", self.rel(v.get("thu_muc") or "")
@@ -110,7 +117,8 @@ class PhanDoi:
                        "thu_muc": thu_muc, "luot": self.luot_cua(t["ai"], t["mo_hinh"] or ""), "chua_doc": self.chua_doc.get(t["ma"], 0),
                        "ket_noi": self.co_ket_noi(t["ma"]), "dang_chay": bool(kn := self.kn_dang_chay(t["ma"])),
                        "bat_dau": kn.luc_gui if kn else 0, "nhom_luot": self.nhom_luot(t),
-                       "ngu_canh": self.ngu_canh.get(t["ma"], 0),
+                       "ngu_canh": self.ngu_canh.get(t["ma"]) or (self.db.mot(  # vừa mở lại app: lấy số của phiên gần nhất
+                           "SELECT tong_token AS n FROM phien WHERE thanh_vien=? ORDER BY luc_cuoi DESC LIMIT 1", (t["ma"],)) or {}).get("n") or 0,
                        "nguong": t["nguong_token"] or self.cd["nguong_token"],
                        "dem_nguoi": self.dem_nguoi.get(t["ma"], "")})
         return kq
@@ -140,14 +148,14 @@ class PhanDoi:
 
     def _kiem_ai(self, ai: str) -> str:
         if ai not in AI_HOP_LE:
-            raise LoiDuAn("AI không hợp lệ (chỉ có Claude, Antigravity và Codex ở bản này).")
+            raise LoiDuAn("AI không hợp lệ (chỉ có Claude, Antigravity, Codex và DeepSeek).")
         if ai not in self.ai_dung():
             raise LoiDuAn(f"Dự án này không dùng {self.ten_ai(ai)}. Muốn dùng thì bật trong Cài đặt dự án.")
         return ai
 
     def ai_dung(self) -> list[str]:
-        """Các AI người dùng cho phép dùng trong dự án này (chưa chọn thì cả ba)."""
-        return self.db.lay_cd("ai_dung", None) or list(AI_HOP_LE)
+        """Các AI người dùng cho phép dùng trong dự án này (chưa chọn thì mọi AI theo gói; DeepSeek trả tiền theo token nên phải tự bật)."""
+        return self.db.lay_cd("ai_dung", None) or [a for a in AI_HOP_LE if a != "deepseek"]
 
     def _kiem_du_phong(self, dp, ai: str) -> str:
         return self._kiem_ai(dp) if dp and dp != ai else ""

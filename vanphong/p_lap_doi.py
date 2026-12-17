@@ -8,13 +8,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import du_an, nganh_nghe, tai_khoan
+from . import deepseek, du_an, nganh_nghe, tai_khoan
 from .cai_dat import THU_MUC_DU_LIEU as DL_APP
 from .du_an import LoiDuAn
 from .kien_thuc import slug
 from .tai_lieu import la_link, trong
 
-AI_HOP_LE = ("claude", "antigravity", "codex")
+AI_HOP_LE = ("claude", "antigravity", "codex", "deepseek")
 KHOI_DOI = re.compile(r"<<<DOI\s*(\{.*\})\s*DOI>>>", re.S)
 
 
@@ -64,6 +64,9 @@ class PhanLapDoi:
 
     def lenh_ai_san_sang(self, d):
         def xem(ai):
+            if ai == "deepseek":
+                co = deepseek.co_khoa(DL_APP)
+                return {"ai": ai, "ten": "DeepSeek", "duoc": co, "mo_ta": "Trả tiền theo token" if co else "Chưa có key"}
             tt = tai_khoan.trang_thai(ai, self.cd["lenh_ai"], tai_khoan.env_ai(DL_APP, ai))
             return {"ai": ai, "ten": self.ten_ai(ai), "duoc": tt["da_dang_nhap"], "mo_ta": tt["mo_ta"].split(":")[0]}
         with ThreadPoolExecutor(3) as bo:
@@ -71,7 +74,7 @@ class PhanLapDoi:
 
     def lenh_tao_du_an(self, d):
         muc_dich = str(d.get("muc_dich") or "").strip()[:2000]
-        ai_dung, tn = self._kiem_ds_ai(d.get("ai_dung") or AI_HOP_LE), d.get("ai_truong_nhom") or "claude"
+        ai_dung, tn = self._kiem_ds_ai(d.get("ai_dung") or AI_HOP_LE[:3]), d.get("ai_truong_nhom") or "claude"
         dp = d.get("ai_du_phong") or ""
         if muc_dich and (tn not in ai_dung or (dp and dp not in ai_dung)):
             raise LoiDuAn("Trưởng nhóm và AI dự phòng phải nằm trong các AI được dùng.")

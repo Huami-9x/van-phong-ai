@@ -5,7 +5,7 @@ import { BT, TEN_TT_VIEC, ten_nguoi } from "./tien-ich.js";
 const COT = [
   { id: "cho_lam", ten: "Chờ làm", gom: ["cho_lam"] },
   { id: "dang_lam", ten: "Đang làm", gom: ["dang_lam", "dang_sua_lai", "bi_chan"] },
-  { id: "cho_duyet", ten: "Chờ duyệt", gom: ["cho_duyet"] },
+  { id: "cho_duyet", ten: "Chờ rà soát, duyệt", gom: ["cho_duyet"] },
   { id: "xong", ten: "Xong", gom: ["xong", "huy"] },
 ];
 

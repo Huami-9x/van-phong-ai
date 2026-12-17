@@ -8,7 +8,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import cong_kiem, git_viec, kien_thuc, loi_dan, tai_khoan
+from . import cong_kiem, deepseek, git_viec, kien_thuc, loi_dan, tai_khoan
 from .cai_dat import THU_MUC_DU_LIEU as DL_APP
 from .du_an import TEN_GIT, THU_MUC_DU_LIEU, LoiDuAn, git
 from .ket_noi import tao_ket_noi
@@ -23,14 +23,14 @@ class PhanThem:
     # ---------- một lượt riêng (rà soát độc lập, người cải tiến, bài thử) ----------
     def _mot_luot(self, ai: str, cwd: str, loi_dan_chu: str, tin: str, cong_cu: str, chinh_sach,
                   thoi_han: float = THOI_HAN_MOT_LUOT, mo_hinh: str = "", muc_nghi: str = "") -> dict:
-        ma_rieng = secrets.token_urlsafe(18)
+        ma_rieng, la_claude = secrets.token_urlsafe(18), ai in ("claude", "deepseek")
         mcp = {"command": _python_cho_mcp(), "args": [str(FILE_MCP)],
                "env": {"VP_URL": self.url_app, "VP_MA": ma_rieng, "VP_VAI": "ra_soat", "PYTHONIOENCODING": "utf-8"}}
         dl = Path(self.du_an["duong_dan"]) / THU_MUC_DU_LIEU
         tk = self.db.lay_cd("tai_khoan_claude", "") if ai == "claude" else ""
         kn = tao_ket_noi(f"tam-{ma_rieng[:6]}", ai, lenh_cho_ai(ai, self.cd["lenh_ai"]), cwd, loi_dan_chu, NgheDuAn(self),
-                         thu_muc_nk=dl / "luot", la_truong_nhom=(cong_cu == "chi_doc" and ai != "claude"),
-                         mcp=mcp if ai == "claude" else None,
+                         thu_muc_nk=dl / "luot", la_truong_nhom=(cong_cu == "chi_doc" and not la_claude),
+                         mcp=mcp if la_claude else None,
                          env_them=tai_khoan.env_ai(DL_APP, ai, tk), mo_hinh=mo_hinh, muc_nghi=muc_nghi, thu_muc_tam=dl / "tam")
         kn.loai, kn.ma_tv, kn.ma_viec, kn.ma_rieng, kn.chinh_sach = "mot_luot", "", 0, ma_rieng, chinh_sach
         kn.cong_cu_rieng = "Read,Grep,Glob" if cong_cu == "chi_doc" else "Read,Grep,Glob,Edit,Write"
@@ -156,7 +156,13 @@ class PhanThem:
 
     # ---------- kỹ năng ----------
     def lenh_ky_nang(self, d):
-        return {"kho": kien_thuc.ds_ky_nang()}
+        rieng = [{**k, "ma_tv": t["ma"]} for t in self.ds_tv()
+                 for k in kien_thuc.ds_ky_nang(kien_thuc.kho_rieng(self.du_an["duong_dan"], t["ma"]))] if self.db else []
+        return {"kho": kien_thuc.ds_ky_nang(), "rieng": rieng}
+
+    def lenh_xoa_ky_nang_rieng(self, d):
+        self.can_du_an()
+        kien_thuc.xoa_ky_nang_rieng(self.du_an["duong_dan"], d.get("ma_tv", ""), d.get("ten", ""))
 
     def lenh_them_ky_nang(self, d):
         try:
@@ -174,6 +180,7 @@ class PhanThem:
                        **tai_khoan.trang_thai("claude", lenh, tai_khoan.env_tai_khoan(DL_APP, x["ten"]))})
         return {"claude": ds, "agy": tai_khoan.trang_thai("antigravity", lenh),
                 "codex": tai_khoan.trang_thai("codex", lenh, tai_khoan.env_ai(DL_APP, "codex")), "phien_ban": self.phien_ban_cli,
+                "deepseek": {"co_khoa": deepseek.co_khoa(DL_APP), "so_du": self.so_luot.lay("deepseek")["chu"] if self.so_luot.lay("deepseek").get("luc") else ""},
                 "dang_chon": self.db.lay_cd("tai_khoan_claude", "") if self.db else ""}
 
     def lenh_them_tai_khoan(self, d):
@@ -185,6 +192,28 @@ class PhanThem:
         tai_khoan.thu_muc_tai_khoan(DL_APP, ten).mkdir(parents=True, exist_ok=True)
         self.cd.dat("tai_khoan_claude", self.cd["tai_khoan_claude"] + [{"ten": ten}])
         return {"chu": self._dang_nhap("claude", ten, False)}
+
+    def lenh_luu_khoa_deepseek(self, d):
+        """Thử key bằng cách hỏi số dư rồi mới lưu. Không ghi key vào nhật ký hay trả về giao diện."""
+        khoa = deepseek.kiem_khoa(d.get("khoa", ""))
+        so = deepseek.so_du(khoa)
+        deepseek.luu_khoa(DL_APP, khoa)
+        self.so_luot.dat("deepseek", so)
+        if self.db and "deepseek" not in self.ai_dung():
+            self.db.dat_cd("ai_dung", self.ai_dung() + ["deepseek"])
+        self._dong_deepseek()
+        self._phat({"loai": "tai_lai"})
+        return {"chu": f"Đã lưu key DeepSeek. {so['chu']}." + (" Dự án này đã bật DeepSeek, bấm ⚙ ở từng người để chọn." if self.db else "")}
+
+    def lenh_xoa_khoa_deepseek(self, d):
+        deepseek.xoa_khoa(DL_APP)
+        self._dong_deepseek()
+
+    def _dong_deepseek(self):
+        """Key vừa đổi: tiến trình đang mở còn giữ key cũ."""
+        for t in self.ds_tv() if self.db else []:
+            if t["ai"] == "deepseek":
+                self.dong_ket_noi_tv(t["ma"])
 
     def lenh_dang_nhap(self, d):
         return {"chu": self._dang_nhap(d.get("ai", "claude"), d.get("ten", ""), bool(d.get("doi")))}
