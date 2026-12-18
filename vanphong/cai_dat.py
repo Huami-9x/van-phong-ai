@@ -50,6 +50,8 @@ MAC_DINH = {
     # Trợ lý của công ty: AI đang dùng ("" = chưa chọn), số thứ tự cuộc chat hiện tại
     "tro_ly_ai": "",
     "tro_ly_chuyen": 1,
+    "tro_ly_mo_hinh": "",
+    "tro_ly_muc_nghi": "",
 }
 
 

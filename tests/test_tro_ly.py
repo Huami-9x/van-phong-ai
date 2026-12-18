@@ -71,8 +71,78 @@ class TroLy(NenLuong):
         self.assertEqual(self.lenh("giao_dien", tro_ly={"an": False})["giao_dien"]["tro_ly"], {**gd, "an": False})
 
 
-if __name__ == "__main__":
-    unittest.main()
+class BoNho(NenLuong):
+    def setUp(self):
+        super().setUp()
+        self.lenh("tro_ly_chon_ai", ai="claude")
+
+    def tl(self):
+        return self.vp.tl_trang_thai()
+
+    def hoi(self, chu):
+        n = len(self.tl()["tin"])
+        self.lenh("tro_ly_gui", noi_dung=chu)
+        self.cho(lambda: not self.tl()["ban"] and len(self.tl()["tin"]) > n + 1, mo_ta="trợ lý trả lời")
+        return self.tl()["tin"][n + 1:]
+
+    def ds(self, phan):
+        return self.tl()["bo_nho"][phan]["ds"]
+
+    def test_ghi_nho_bao_lai_va_bo_duoc(self):
+        tin = self.hoi('#GỌI ghi_nho {"phan": "ban", "noi_dung": "Thích trả lời ngắn"}')
+        self.assertEqual(self.ds("ban"), ["Thích trả lời ngắn"])
+        bao = next(m for m in tin if m["nguoi"] == "nho")
+        self.assertIn("Đã nhớ", bao["noi_dung"])
+        self.lenh("tro_ly_hoan_nho", id=bao["id"])
+        self.assertEqual(self.ds("ban"), [])
+        self.assertTrue(next(m for m in self.tl()["tin"] if m["id"] == bao["id"])["du_lieu"]["da_hoan"])
+        self.assertTrue((self.vp.thu_muc_tro_ly() / "ve-ban.md").exists())
+
+    def test_sua_bo_va_hoan_lai(self):
+        self.lenh("tro_ly_nho", phan="cong_ty", them="Dự án chính là Sen Tím")
+        tin = self.hoi('#GỌI ghi_nho {"phan": "cong_ty", "noi_dung": "Dự án chính là Sen Vàng", "thay_cho": "Dự án chính là Sen Tím"}')
+        self.assertEqual(self.ds("cong_ty"), ["Dự án chính là Sen Vàng"])
+        self.lenh("tro_ly_hoan_nho", id=next(m for m in tin if m["nguoi"] == "nho")["id"])
+        self.assertEqual(self.ds("cong_ty"), ["Dự án chính là Sen Tím"])
+        tin = self.hoi('#GỌI bo_nho {"phan": "cong_ty", "dieu": "Dự án chính là Sen Tím"}')
+        self.assertEqual(self.ds("cong_ty"), [])
+        self.lenh("tro_ly_hoan_nho", id=next(m for m in tin if m["nguoi"] == "nho")["id"])
+        self.assertEqual(self.ds("cong_ty"), ["Dự án chính là Sen Tím"])
+
+    def test_day_thi_bat_gop_va_tu_choi_bi_mat(self):
+        for i in range(14):
+            self.lenh("tro_ly_nho", phan="ban", them=f"Điều thứ {i}: " + "x" * 90)
+        self.assertFalse(self.vp.xu_ly("tro_ly_nho", {"phan": "ban", "them": "y" * 200})["ok"])
+        tra = self.hoi('#GỌI ghi_nho {"phan": "ban", "noi_dung": "Thêm một điều dài dài dài dài dài dài dài dài dài dài dài dài dài dài"}')
+        self.assertIn("đầy", tra[-1]["noi_dung"])
+        tra = self.hoi('#GỌI ghi_nho {"phan": "cong_ty", "noi_dung": "Mật khẩu wifi là abc12345"}')
+        self.assertIn("mật khẩu", tra[-1]["noi_dung"].lower())
+        self.assertNotIn("abc12345", "".join(self.ds("cong_ty")))
+        self.assertFalse(self.vp.xu_ly("tro_ly_nho", {"phan": "cong_ty", "them": "key sk-ant-api03-AbCdEf123456789xyzQWERTY"})["ok"])
+
+    def test_doi_ai_van_nho(self):
+        self.lenh("tro_ly_nho", phan="ban", them="Tên là Huấn")
+        self.hoi("chào")
+        self.lenh("tro_ly_chon_ai", ai="codex")
+        self.lenh("tro_ly_mo_hinh", mo_hinh="gpt-x", muc_nghi="high")
+        self.hoi("chào lần nữa")
+        nk = "".join(f.read_text("utf-8") for f in (self.vp.thu_muc_tro_ly() / "nhat-ky").rglob("*.jsonl"))
+        self.assertIn("Tên là Huấn", nk.split("khoi_dong")[-1], "kết nối mới (Codex) được nạp bộ nhớ")
+        self.assertIn("gpt-x", nk.split("khoi_dong")[-1])
+        self.lenh("tro_ly_chon_ai", ai="claude")
+        self.assertEqual(self.vp.cd["tro_ly_mo_hinh"], "", "đổi AI thì model về mặc định")
+
+    def test_sua_trong_cai_dat_thi_luot_sau_biet(self):
+        self.hoi("chào")
+        self.lenh("tro_ly_nho", phan="ban", them="Thích màu xanh")
+        self.lenh("tro_ly_nho", phan="ban", sua="Thích màu xanh", thanh="Thích màu tím")
+        self.assertEqual(self.ds("ban"), ["Thích màu tím"])
+        self.hoi("nhớ gì về mình?")
+        nk = "".join(f.read_text("utf-8") for f in (self.vp.thu_muc_tro_ly() / "nhat-ky").rglob("*.jsonl"))
+        self.assertIn("Thích màu tím", nk.split("nhớ gì về mình")[0][-3000:])
+        self.lenh("tro_ly_nho", phan="ban", bo="Thích màu tím")
+        self.assertEqual(self.ds("ban"), [])
+
 
 
 class HoiDap(NenLuong):
@@ -185,3 +255,7 @@ class HoiDap(NenLuong):
         self.assertTrue(the["trung"], "báo sẽ ghi đè kỹ năng cùng tên")
         self.lenh("tro_ly_ky_nang", id=the["id"], chon="bo")
         self.assertEqual(self.tl()["ky_nang"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

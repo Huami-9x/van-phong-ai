@@ -801,9 +801,8 @@ class PhanKetNoi:
 
     def lenh_ds_mo_hinh(self, d):
         """Danh sách model để chọn. Nhớ tới khi tắt app; hỏi không được thì lần sau hỏi lại."""
-        self.can_du_an()
-        ai = self._kiem_ai(d.get("ai", ""))
-        tk = self.db.lay_cd("tai_khoan_claude", "") if ai == "claude" else ""
+        ai = self._kiem_ai(d.get("ai", ""))  # trợ lý hỏi được khi chưa mở dự án, dùng tài khoản mặc định
+        tk = self.db.lay_cd("tai_khoan_claude", "") if ai == "claude" and self.db and not d.get("tro_ly") else ""
         if not self.ds_mh.get((ai, tk)):
             try:
                 ds = ds_mo_hinh(ai, lenh_cho_ai(ai, self.cd["lenh_ai"]), env_ai(DL_APP, ai, tk))

@@ -2,6 +2,7 @@
 // hỏi khác thì AI chọn trong Cài đặt trả lời, chỉ xem và tra cứu.
 import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { goi } from "./api.js";
+import { ChonMoHinh } from "./chon-mo-hinh.js";
 import { BT, chu_dep, ngay_gio } from "./tien-ich.js";
 
 const CO = 58, LE = 10, NGUONG_KEO = 6;
@@ -19,6 +20,46 @@ function Phong({ p }) {
     ${p.cho > 0 && html`<p class="canh-bao">${p.cho} thẻ chờ bạn bấm</p>`}
     ${!p.dang_mo && p.luc > 0 && html`<p class="phu">Đang đóng, hoạt động lần cuối ${ngay_gio(p.luc)}</p>`}
   </section>`;
+}
+
+// Một phần bộ nhớ ("Về bạn", "Về công ty"): sửa, xóa từng điều, tự thêm điều mới.
+function PhanNho({ phan, p, lenh }) {
+  const [sua, dat_sua] = useState(null);  // {cu, moi}
+  const [moi, dat_moi] = useState("");
+  const dung = p.ds.reduce((n, x) => n + x.length + 3, 0);
+  const luu = async () => { if ((await lenh("tro_ly_nho", { phan, sua: sua.cu, thanh: sua.moi })).ok) dat_sua(null); };
+  const them = async (e) => { e.preventDefault(); if (moi.trim() && (await lenh("tro_ly_nho", { phan, them: moi })).ok) dat_moi(""); };
+  return html`<section class="phan-nho" aria-label=${p.ten}>
+    <h4>${p.ten} <span class="phu">${dung}/${p.toi_da} ký tự</span></h4>
+    ${!p.ds.length && html`<p class="ghi-chu">Chưa nhớ gì.</p>`}
+    <ul>${p.ds.map((x) => html`<li key=${x}>${sua && sua.cu === x
+      ? html`<input class="o-chu" aria-label="Sửa điều đã nhớ" value=${sua.moi} ref=${(el) => el && document.activeElement !== el && el.focus()} onInput=${(e) => dat_sua({ ...sua, moi: e.target.value })}
+          onKeyDown=${(e) => { if (e.key === "Enter") luu(); if (e.key === "Escape") { e.stopPropagation(); dat_sua(null); } }} />
+        <button class="nut nho chinh" onClick=${luu}>Lưu</button><button class="nut nho" onClick=${() => dat_sua(null)}>Thôi</button>`
+      : html`<span>${x}</span><button class="nut nho trong" onClick=${() => dat_sua({ cu: x, moi: x })}>Sửa</button>
+        <button class="nut nho trong nguy" onClick=${() => lenh("tro_ly_nho", { phan, bo: x })}>Xóa</button>`}</li>`)}</ul>
+    <form class="hang-them" onSubmit=${them}><input class="o-chu" aria-label=${"Thêm điều cho trợ lý nhớ, phần " + p.ten}
+      placeholder="Thêm một điều cho trợ lý nhớ…" value=${moi} onInput=${(e) => dat_moi(e.target.value)} />
+      <button class="nut nho" type="submit">Thêm</button></form>
+  </section>`;
+}
+
+// Mục Trợ lý trong Cài đặt: hiện bong bóng, AI, model, bộ nhớ.
+export function CaiDatTroLy({ tt, lenh }) {
+  const tl = tt.tro_ly;
+  return html`<label class="nhan">Trợ lý</label>
+    <label class="cong-tac"><input type="checkbox" checked=${!tt.giao_dien.tro_ly.an} onChange=${(e) => lenh("giao_dien", { tro_ly: { an: !e.target.checked } })} />
+      Hiện bong bóng trợ lý</label>
+    <label class="nhan" for="ai-tro-ly">AI của trợ lý</label>
+    <select id="ai-tro-ly" class="o-chu" value=${tl.ai} onChange=${(e) => lenh("tro_ly_chon_ai", { ai: e.target.value })}>
+      <option value="">Chưa chọn (chỉ dùng “Tới đâu rồi?”)</option>
+      ${tl.ds_ai.map((x) => html`<option key=${x.ai} value=${x.ai} disabled=${!!x.ly_do}>${x.ten}${x.ly_do ? " (chưa dùng được)" : ""}</option>`)}
+    </select>
+    ${tl.ds_ai.filter((x) => x.ly_do || (x.ai === tl.ai && x.canh_bao)).map((x) => html`<p key=${x.ai} class="ghi-chu canh-bao">${x.ten}: ${x.ly_do || x.canh_bao}</p>`)}
+    ${tl.ai && html`<${ChonMoHinh} ai=${tl.ai} ten_ai=${tl.ten_ai} mo_hinh=${tl.mo_hinh} muc_nghi=${tl.muc_nghi}
+      lenh=${(ten, d, im) => lenh(ten, { ...d, tro_ly: true }, im)} dat=${(x) => lenh("tro_ly_mo_hinh", x)} />`}
+    <p class="ghi-chu">Trợ lý chỉ xem và tra cứu, mỗi câu hỏi tính một lượt. Bộ nhớ dưới đây là của app: đổi AI hay model vẫn giữ nguyên.</p>
+    ${Object.entries(tl.bo_nho).map(([phan, p]) => html`<${PhanNho} key=${phan} phan=${phan} p=${p} lenh=${lenh} />`)}`;
 }
 
 // Kỹ năng trợ lý soạn: người dùng xem, bỏ bớt vai, bấm Lưu thì app mới ghi vào kho chung.
@@ -126,7 +167,10 @@ export function TroLy({ tt, lenh, bao, mo, dat_mo, mo_cai_dat }) {
         <button class="nut-bieu-tuong" aria-label="Thu về bong bóng" title="Thu về bong bóng" onClick=${dong}>${BT.thu_nho}</button></div>
       <div class="ds-tin" ref=${cuon} aria-live="polite">
         <div class="bong-tin">Chào bạn. Bấm “Tới đâu rồi?” để xem việc của mọi phòng${tl.ai ? ", hoặc hỏi mình bất cứ điều gì." : "."}</div>
-        ${[...tl.tin, ...tin.map((m, i) => ({ ...m, i }))].sort((a, b) => a.luc - b.luc).map((m) => m.noi_dung !== undefined
+        ${[...tl.tin, ...tin.map((m, i) => ({ ...m, i }))].sort((a, b) => a.luc - b.luc).map((m) => m.nguoi === "nho"
+          ? html`<div key=${"t" + m.id} class="bong-tin he-thong da-nho">${m.noi_dung}${m.du_lieu.da_hoan ? html` <span>(đã hoàn lại)</span>`
+            : html` <button class="nut-chu" onClick=${() => lenh("tro_ly_hoan_nho", { id: m.id })}>${m.du_lieu.dieu && !m.du_lieu.cu ? "Bỏ" : "Hoàn lại"}</button>`}</div>`
+          : m.noi_dung !== undefined
           ? html`<div key=${"t" + m.id} class=${"bong-tin" + (m.nguoi === "nguoi_dung" ? " cua-toi" : m.nguoi === "he_thong" ? " he-thong" : m.nguoi === "canh_bao" ? " canh-bao" : "")}>${chu_dep(m.noi_dung)}</div>`
           : m.hoi ? html`<div key=${m.i} class="bong-tin cua-toi">${m.hoi}</div>`
           : m.loi ? html`<div key=${m.i} class="bong-tin canh-bao">${m.loi}</div>`

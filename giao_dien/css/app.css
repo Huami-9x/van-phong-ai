@@ -382,6 +382,10 @@ select.o-chu { width: auto; }
 .nut-chu { border: 0; background: none; padding: 0; color: var(--nhan); font: inherit; text-decoration: underline; cursor: pointer; }
 .the-hoi-trang { overflow-wrap: anywhere; } .the-hoi-trang .nhom-nut { margin-top: 8px; }
 .dang-nghi { font-style: italic; }
+.phan-nho h4 { margin: 8px 0 4px; font-size: 13px; display: flex; gap: 8px; align-items: baseline; } .phan-nho .phu { color: var(--chu-mo); font-weight: 400; font-size: 12px; }
+.phan-nho ul { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.phan-nho li { display: flex; gap: 6px; align-items: center; font-size: 13px; } .phan-nho li > span, .phan-nho li > input { flex: 1; }
+.phan-nho .hang-them { display: flex; gap: 6px; } .phan-nho .hang-them input { flex: 1; }
 .the-ky-nang { display: flex; flex-direction: column; gap: 6px; max-width: 100%; } .the-ky-nang .phu { color: var(--chu-mo); font-size: 12px; }
 .the-ky-nang pre { max-height: 200px; overflow: auto; white-space: pre-wrap; font-size: 12px; margin: 4px 0 0; }
 .the-ky-nang fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; } .the-ky-nang legend { font-size: 12px; padding: 0; }

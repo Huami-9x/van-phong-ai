@@ -1,6 +1,7 @@
 // Hộp thoại: Cài đặt, Mở thư mục, Dự án mới.
 import { AnhVai, TEN_NGHE } from "./chibi.js";
 import { ChonMoHinh } from "./chon-mo-hinh.js";
+import { CaiDatTroLy } from "./tro-ly.js";
 import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { chon_thu_muc, goi } from "./api.js";
 import { MAU_THU } from "./chu-de.js";
@@ -57,13 +58,7 @@ export function HopCaiDat({ tt, lenh, dong, bao }) {
     <p class="ghi-chu">“Theo hệ thống” dùng chủ đề sáng khi Windows đang sáng và chủ đề tối khi Windows đang tối. Bấm chủ đề là đổi ngay.</p>
     <label class="nhan">Chủ đề sáng</label>${luoi("sang", "chu_de_sang")}
     <label class="nhan">Chủ đề tối</label>${luoi("toi", "chu_de_toi")}
-    <label class="nhan" for="ai-tro-ly">AI của trợ lý</label>
-    <select id="ai-tro-ly" class="o-chu" value=${tt.tro_ly.ai} onChange=${(e) => lenh("tro_ly_chon_ai", { ai: e.target.value })}>
-      <option value="">Chưa chọn (chỉ dùng “Tới đâu rồi?”)</option>
-      ${tt.tro_ly.ds_ai.map((x) => html`<option key=${x.ai} value=${x.ai} disabled=${!!x.ly_do}>${x.ten}${x.ly_do ? " (chưa dùng được)" : ""}</option>`)}
-    </select>
-    ${tt.tro_ly.ds_ai.filter((x) => x.ly_do || (x.ai === tt.tro_ly.ai && x.canh_bao)).map((x) => html`<p key=${x.ai} class="ghi-chu canh-bao">${x.ten}: ${x.ly_do || x.canh_bao}</p>`)}
-    <p class="ghi-chu">Trợ lý chỉ xem và tra cứu, mỗi câu hỏi tính một lượt. Đổi AI thì trợ lý vẫn nhớ đoạn chat đang dở.</p>
+    <${CaiDatTroLy} tt=${tt} lenh=${lenh} />
     <label class="nhan">Giới hạn lượt gọi trong 60 phút (0 = không giới hạn)</label>
     ${o("agy", "Antigravity")}${o("claude", "Claude")}${o("codex", "Codex")}${o("deepseek", "DeepSeek")}
     <label class="nhan">Làm việc</label>

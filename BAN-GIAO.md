@@ -10,7 +10,7 @@ Cách làm với người dùng:
 
 ## Trạng thái (15/12/2026, đầu phiên)
 - **Bước 1–10 đã xong** trong đợt làm liền một mạch theo yêu cầu của người dùng. **Bước 11:** đã gắn Codex và DeepSeek, còn Copilot.
-- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, `test_tro_ly.py`, 147 bài, đều đạt (khoảng 6 phút).
+- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, `test_tro_ly.py`, 152 bài, đều đạt (khoảng 6 phút).
   - Chạy với CLI giả lập trong `tests/gia/` (`claude_gia.py` nói stream-json, `agy_gia.py` nói ACP).
   - Chạy trên máy: `chay-thu-tu-dong.bat`.
 - **Chưa thử với CLI thật.** Người dùng cần chạy `thu-cli-that.bat` rồi gửi `thu-cli-that-ket-qua.txt`. Tệp này kiểm:
@@ -151,7 +151,8 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
   - Đã thử: app mẫu trên trình duyệt; Claude 2.1.347 và Codex thật 6 câu (tiến độ, kỹ năng, đọc tệp, chạy lệnh, mở trang, nhớ chuyện): đều tra bằng công cụ và bị chặn đúng chỗ. Codex mở trang không hỏi, như đã biết.
 - **Thêm (chưa commit):** agy được chọn kèm cảnh báo; `NgheTroLy.kn_hoat_dong(sua=)` → `_tl_kiem_sua` (giờ sửa tệp ≥ lúc bắt đầu lượt) dừng lượt, hết lượt kiểm lại, tin `nguoi="canh_bao"` màu đỏ. Công cụ `de_xuat_ky_nang` cho trợ lý: thẻ `tl["ky_nang"]` (chỉ trong bộ nhớ), `lenh_tro_ly_ky_nang` lưu kho + `kho_vai.gan` + `phat_ky_nang` nếu có dự án mở. agy giả có `#NGỦ` và hủy lượt. Đã thử agy 1.6.0 thật 7 câu: đạt, nó tự từ chối sửa README nên cơ chế dừng chỉ mới thử bằng agy giả.
 - **Tệp đang khóa (chưa commit):** `KhoaTep` đầu Bảng việc (`bang-viec.js`), chỉ giao diện: phạm vi của việc có trạng thái trong `p_viec.MO` (bài `test_chuc_nang_moi.KhoaTep` giữ hai danh sách khớp). Khóa thật vẫn là luật cấm phạm vi chồng nhau trong `tao_viec` và thư mục riêng từng việc.
-- Còn lại: bước 4 (bộ nhớ "Về bạn"/"Về công ty", `ghi_nho`), bước 5 (`soan_tin` nhờ một phòng).
+- **Bước 4 xong (chưa commit):** bộ nhớ trợ lý. `du-lieu/tro-ly/ve-ban.md` (≤1.500 ký tự), `ve-cong-ty.md` (≤2.500), mỗi dòng "- điều". `bn_doi` kiểm đầy (từ chối, bảo gộp), bí mật (`BI_MAT`). Công cụ `ghi_nho` (có `thay_cho`), `bo_nho`; mỗi lần ghi có tin `nguoi="nho"` với `du_lieu` để "Bỏ/Hoàn lại" (`lenh_tro_ly_hoan_nho`, cột mới `sql_tro_ly/002`). Bộ nhớ nạp vào lời dặn khi mở phiên; người dùng sửa trong Cài đặt thì gửi kèm bản mới ở tin sau (`tl["bn_doi"]`). Cài đặt: `CaiDatTroLy` trong `tro-ly.js` (hiện bong bóng, AI, model `tro_ly_mo_hinh`/`tro_ly_muc_nghi`, sửa/xóa/thêm điều nhớ). `lenh_ds_mo_hinh` chạy được khi chưa mở dự án (`tro_ly: true` dùng tài khoản mặc định). Đã thử thật: Claude ghi và sửa, Codex và agy đọc được sau "Chuyện mới", agy từ chối nhớ mật khẩu.
+- Còn lại: bước 5 (`soan_tin` nhờ một phòng).
 
 ## Lỗi để sửa sau
 - **Antigravity sửa tệp không qua app** (thấy 18/12/2026, agy 1.6.0; trợ lý đã có chặn sau khi sửa, nhân viên thì chưa). Cài đặt riêng của agy trên máy này luôn cho phép `mcp(agy-fast_fast/apply_edits)`, nên công cụ đó bỏ qua luật phạm vi và lệnh cấm trưởng nhóm sửa code, ghi được cả ra ngoài thư mục của việc. Nhật ký hai dự án: 22 lần gọi, đều nằm trong thư mục của việc. App không chặn được từ ngoài; cần người dùng bỏ dòng đó trong cài đặt của agy, và app nên cảnh báo khi thấy dòng như vậy.
