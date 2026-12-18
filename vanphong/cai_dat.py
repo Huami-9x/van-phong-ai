@@ -52,9 +52,9 @@ MAC_DINH = {
     "tro_ly_chuyen": 1,
     "tro_ly_mo_hinh": "",
     "tro_ly_muc_nghi": "",
-    # Điều khiển từ điện thoại qua Tailscale: chỉ lưu bản băm mã của từng điện thoại đã quét QR
-    "dien_thoai": {"bat": False, "cach": "rieng", "ma_bam": [], "lan_cuoi": None,
-                   "dia_chi": "", "khoa_may": ""},  # cach: rieng (serve) | moi_noi (funnel) | cloudflare; khoa_may do Windows mã hóa
+    # Điều khiển từ điện thoại qua Cloudflare: chỉ lưu bản băm mã của từng điện thoại đã quét QR
+    "dien_thoai": {"bat": False, "ma_bam": [], "lan_cuoi": None,
+                   "dia_chi": "", "khoa_may": ""},  # khoa_may do Windows mã hóa
 }
 
 

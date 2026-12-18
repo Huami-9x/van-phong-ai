@@ -23,18 +23,16 @@ App chạy trên máy của bạn và dùng các công cụ AI bạn đã cài v
 Cách dùng từng phần: [HUONG-DAN.md](HUONG-DAN.md).
 
 ## Điều khiển từ điện thoại
-Khi ra ngoài mà máy tính vẫn bật, bạn có thể mở app trên điện thoại, không cần cài gì trên điện thoại. Cách này đang là **bản thử**, dùng tài khoản Cloudflare miễn phí của riêng bạn:
+Khi ra ngoài mà máy tính vẫn bật, bạn có thể mở app trên điện thoại, không cần cài gì trên điện thoại. App đi qua tài khoản Cloudflare miễn phí của riêng bạn:
 
-1. Trong app, mở **Cài đặt**, mục "Điều khiển từ điện thoại", chọn **Cloudflare**.
+1. Trong app, mở **Cài đặt**, mục "Điều khiển từ điện thoại".
 2. Bấm **Chép câu hướng dẫn cho AI**, dán cho một AI bất kỳ. AI chỉ bạn từng bước. Lúc cài cần có [Node.js](https://nodejs.org) trên máy tính; công cụ của Cloudflare chỉ hỗ trợ chính thức Windows 11.
 3. Dán địa chỉ nhận được vào app, bấm **Lưu địa chỉ**, bật công tắc.
 4. Bấm **Mở trên điện thoại** rồi quét mã QR.
 
 Hãy lấy câu hướng dẫn **trong app của bạn**, đừng dùng câu của người khác: mỗi app có một khóa riêng.
 
-Điện thoại chưa quét mã QR thì bị chặn. Thấy thiết bị lạ thì bấm **Đổi mã**. Cloudflare về kỹ thuật đọc được dữ liệu đi qua, vì bản thử chưa mã hóa hai đầu.
-
-Ngoài ra có thể nối qua Tailscale, xem [HUONG-DAN.md](HUONG-DAN.md).
+Điện thoại chưa quét mã QR thì bị chặn. Thấy thiết bị lạ thì bấm **Đổi mã**. Cloudflare về kỹ thuật đọc được dữ liệu đi qua, vì app chưa mã hóa hai đầu.
 
 ## Dữ liệu và riêng tư
 - Dữ liệu của app nằm trong thư mục `du-lieu` trên máy bạn và không được đưa lên git.

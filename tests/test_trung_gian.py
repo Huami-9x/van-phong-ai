@@ -47,7 +47,6 @@ class TrungGianTest(MayChuTest):
         super().setUp()
         self.loi.url_app = f"http://127.0.0.1:{self.cong}"
         for p in (mock.patch.object(p_dien_thoai, "NoiTrungGian", NoiGia),
-                  mock.patch.object(p_dien_thoai, "lenh_tailscale", lambda: None),
                   mock.patch.object(p_dien_thoai, "_dpapi", lambda ham, b: b[::-1])):
             p.start()
             self.addCleanup(p.stop)
@@ -57,7 +56,6 @@ class TrungGianTest(MayChuTest):
         return self.loi.xu_ly(ten, d)
 
     def bat(self) -> NoiGia:
-        self.lenh("dien_thoai_cach", cach="cloudflare")
         self.lenh("dien_thoai_dia_chi", dia_chi=f" https://{HOST}/ ")
         kq = self.lenh("dien_thoai_bat")
         self.assertTrue(kq["ok"] and kq["bat"] and kq["da_noi"], kq)
@@ -128,7 +126,6 @@ class TrungGianTest(MayChuTest):
         self.assertEqual(noi._dang, {})
 
     def test_dia_chi_va_khoa(self):
-        self.lenh("dien_thoai_cach", cach="cloudflare")
         self.assertIn("dán địa chỉ", self.lenh("dien_thoai_bat")["loi"])
         for sai in ("", "abc", "http://a.workers.dev", "https://a.b@c.d", "https://a.workers.dev:99", "file:///c:/x"):
             self.assertFalse(self.lenh("dien_thoai_dia_chi", dia_chi=sai)["ok"], sai)
@@ -150,12 +147,11 @@ class TrungGianTest(MayChuTest):
         self.assertEqual(self.bat().khoa, khoa, "khóa trong câu hướng dẫn là khóa app dùng để nối")
 
     def test_dang_bat_ma_chua_co_dia_chi(self):
-        self.loi._dt_ghi(bat=True, cach="cloudflare")  # đang bật kiểu khác rồi chuyển sang Cloudflare
+        self.loi._dt_ghi(bat=True)
         self.assertTrue(self.lenh("dien_thoai_dia_chi", dia_chi=HOST)["da_noi"], "dán địa chỉ xong thì nối luôn")
 
     def test_sai_khoa_thi_bao_va_khong_bat(self):
         with mock.patch.object(NoiGia, "noi_duoc", False):
-            self.lenh("dien_thoai_cach", cach="cloudflare")
             self.lenh("dien_thoai_dia_chi", dia_chi=HOST)
             self.assertIn("không nhận khóa", self.lenh("dien_thoai_bat")["loi"])
             tt = self.lenh("dien_thoai")

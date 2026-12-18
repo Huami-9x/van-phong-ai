@@ -63,7 +63,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 - Tên app: **Văn phòng AI**. Lối tắt trên Desktop: "Văn phòng AI". Cài lại thì tự xóa lối tắt cũ "Nhóm Chat AI".
 - Chỉ mở được một bản app cùng lúc. Mở bản thứ hai thì app báo "App đang chạy rồi".
 - Máy chủ cục bộ chỉ nghe ở 127.0.0.1, kiểm tra Host, có mã truy cập cho giao diện. AI có mã riêng, chỉ dùng được để xin quyền.
-- Người dùng bật được điều khiển từ điện thoại qua Tailscale (duyệt 18/12/2026), chọn cách nối trong Cài đặt: "Chỉ mạng riêng" (Tailscale Serve, điện thoại cũng phải bật Tailscale) hoặc "Mở từ mọi nơi" (Tailscale Funnel, mở ra Internet, điện thoại không cần cài gì; mọi yêu cầu thiếu mã điện thoại đều bị chặn). Khi đó máy chủ nhận thêm Host tên máy Tailscale, điện thoại vào bằng mã QR dùng một lần, sau đó nhớ bằng mã điện thoại (app chỉ lưu bản băm, có nút Đổi mã). Xem `docs/thiet-ke/DIEN-THOAI.md`.
+- Người dùng bật được điều khiển từ điện thoại qua Cloudflare (duyệt 18/12/2026, thay cho Tailscale): app tự nối ra máy trung gian trong tài khoản Cloudflare miễn phí của người dùng, điện thoại không cần cài gì; mọi yêu cầu thiếu mã điện thoại đều bị chặn. Khi đó máy chủ nhận thêm Host của máy trung gian, điện thoại vào bằng mã QR dùng một lần, sau đó nhớ bằng mã điện thoại (app chỉ lưu bản băm, có nút Đổi mã). Xem `docs/thiet-ke/CLOUDFLARE.md`.
 
 ## 2. Giao diện
 

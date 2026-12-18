@@ -10,7 +10,7 @@ Cách làm với người dùng:
 
 ## Trạng thái (15/12/2026, đầu phiên)
 - **Bước 1–10 đã xong** trong đợt làm liền một mạch theo yêu cầu của người dùng. **Bước 11:** đã gắn Codex và DeepSeek, còn Copilot.
-- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, `test_tro_ly.py`, `test_kiem_dinh.py`, `test_dien_thoai.py`, `test_trung_gian.py`, 197 bài, đều đạt (khoảng 6 phút).
+- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, `test_tro_ly.py`, `test_kiem_dinh.py`, `test_dien_thoai.py`, `test_trung_gian.py`, 194 bài, đều đạt (khoảng 6 phút).
   - Chạy với CLI giả lập trong `tests/gia/` (`claude_gia.py` nói stream-json, `agy_gia.py` nói ACP).
   - Chạy trên máy: `chay-thu-tu-dong.bat`.
 - **Chưa thử với CLI thật.** Người dùng cần chạy `thu-cli-that.bat` rồi gửi `thu-cli-that-ket-qua.txt`. Tệp này kiểm:
@@ -158,25 +158,21 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
 - Trợ lý đã đủ 5 bước theo thiết kế. Chưa làm (mục 11 TRO-LY.md): nhiều phòng chạy cùng lúc, gửi ảnh cho trợ lý, Telegram, bong bóng ngoài cửa sổ app.
 
 ## Điều khiển từ điện thoại (18/12/2026)
-- Thiết kế `docs/thiet-ke/DIEN-THOAI.md` (đã duyệt). Bước 1 xong:
-  - `p_dien_thoai.py` (mixin `PhanDienThoai`): lệnh `dien_thoai`, `dien_thoai_bat`, `dien_thoai_tat`, `dien_thoai_qr`, `dien_thoai_doi_ma`; gọi `tailscale status --json` và `tailscale serve --bg --https=443 http://127.0.0.1:<cổng>`.
+- Thiết kế `docs/thiet-ke/CLOUDFLARE.md`, **đã xong**, người dùng đã thử thật (Android, Chrome). Lúc đầu làm qua Tailscale, người dùng cho bỏ ngày 18/12/2026.
+  - `p_dien_thoai.py` (mixin `PhanDienThoai`): lệnh `dien_thoai`, `dien_thoai_bat`, `dien_thoai_tat`, `dien_thoai_qr`, `dien_thoai_doi_ma`.
   - Cài đặt `dien_thoai`: `bat`, `ma_bam` (SHA-256 mã từng điện thoại), `lan_cuoi`. `chay.py` gọi `dt_khoi_dong()` (đã bật thì mở lại cổng); `tat_app` đóng cổng.
   - `may_chu.py`: yêu cầu có Host `loi.dt_host` hoặc `X-Forwarded-For` là từ điện thoại, phải có cookie `vanphong_dt` đúng (kể cả khi có mã giao diện). `/?ma=` qua điện thoại cấp cookie này (Secure, Lax, 1 năm).
-- Bước 2 xong: `giao_dien/js/dien-thoai.js` (`CaiDatDienThoai`, trong hộp Cài đặt sau mục Trợ lý): công tắc Bật, Thử lại, nút Mở trên điện thoại (QR tự ẩn sau 2 phút), số điện thoại đã vào, lần cuối, Đổi mã (bấm hai lần). QR vẽ bằng `giao_dien/thu-vien/qrcode.js` (qrcode-generator 1.4.4, MIT, nạp bằng thẻ script trong `index.html`, tải qua `tai-thu-vien.ps1`).
-- Bước 3 xong: màn hẹp (≤760px, `@media` cuối phần bố cục trong `app.css`): thanh bên thành menu trượt (`thanh-ben.js`, `HEP`, `mo_ngan`, lớp phủ `.man-che`; không đổi `thu_gon_thanh_ben` của máy tính), bảng việc 1 cột, ô nhập 16px (iPhone khỏi tự phóng to).
-- Thử trên máy người dùng (18/12): Tailscale chưa bật Serve thì `tailscale serve --bg` đứng chờ người dùng mở link `login.tailscale.com/f/serve?...`. `chay_lenh` nay giữ phần đã in ra khi hết giờ; `_dt_mo_cong` lấy link vào `dt_link_bat`, Cài đặt hiện link + Sao chép; ô tích trả về đúng khi bật hỏng.
-- Thử thật 18/12 (Android, Chrome, cách mạng riêng): vào được. Lỗi gặp: điện thoại chưa bật Tailscale thì `ERR_NAME_NOT_RESOLVED`. `index.html` có đoạn hiện lỗi "Không mở được app: …" thay vì đứng ở "Đang mở…".
-- Cách nối `dien_thoai.cach`: `rieng` (serve) | `moi_noi` (funnel); lệnh `dien_thoai_cach` (đang bật thì đóng cổng cũ, mở lại theo cách mới); `dt_lenh` nhớ lệnh đã mở để đóng đúng.
-- Còn: bước 4 (thử thật, cần người dùng cài Tailscale). Chưa thử Tailscale thật: chưa chắc Serve giữ nguyên Host hay đổi, nên app nhận cả hai cách.
-- Bản thử qua Cloudflare, thiết kế `docs/thiet-ke/CLOUDFLARE.md` (đã duyệt). **Bước 1 và 2 xong**, chưa đưa lên Cloudflare thật:
+- Cài đặt: `giao_dien/js/dien-thoai.js` (`CaiDatDienThoai`, trong hộp Cài đặt sau mục Trợ lý): công tắc Bật, Thử lại, nút Mở trên điện thoại (QR tự ẩn sau 2 phút), số điện thoại đã vào, lần cuối, Đổi mã (bấm hai lần). QR vẽ bằng `giao_dien/thu-vien/qrcode.js` (qrcode-generator 1.4.4, MIT, nạp bằng thẻ script trong `index.html`, tải qua `tai-thu-vien.ps1`).
+- Màn hẹp (≤760px, `@media` cuối phần bố cục trong `app.css`): thanh bên thành menu trượt (`thanh-ben.js`, `HEP`, `mo_ngan`, lớp phủ `.man-che`; không đổi `thu_gon_thanh_ben` của máy tính), bảng việc 1 cột, ô nhập 16px (iPhone khỏi tự phóng to).
+- `index.html` có đoạn hiện lỗi "Không mở được app: …" thay vì đứng ở "Đang mở…".
+- Đường nối qua Cloudflare:
   - `trung-gian/` (Worker + Durable Object): chuyển yêu cầu của điện thoại qua WebSocket mà app mở sẵn; chỉ giữ bản băm của khóa máy tính (`BAM_KHOA`).
   - `vanphong/trung_gian.py` (`NoiTrungGian`, dùng `websocket-client`, `cai-dat.bat` tự cài): nối ra, tự nối lại, gọi vào 127.0.0.1 kèm `X-Forwarded-For` nên `may_chu.py` vẫn đòi mã điện thoại.
-  - `p_dien_thoai.py`: cách nối `cloudflare`, lệnh `dien_thoai_dia_chi`; khóa máy tính do Windows mã hóa, nằm trong `cai_dat`.
+  - `p_dien_thoai.py`: lệnh `dien_thoai_dia_chi`; khóa máy tính do Windows mã hóa, nằm trong `cai_dat`.
   - `api.js`: mất kết nối thì thử lại thưa dần (2 tới 30 giây).
   - Cài đặt: `CaiDatCloudflare` trong `dien-thoai.js` (chép câu hướng dẫn cho AI, dán địa chỉ); lệnh `dien_thoai_huong_dan`.
-  - Đã đưa lên Cloudflare của người dùng (18/12/2026), địa chỉ thật trả lời và chặn đúng; app chưa nối vào. AI chạy `wrangler deploy` mà tài khoản chưa có tên miền con thì lỗi ở lần đầu (wrangler thử tên `trung-gian`, đã có người dùng). Mở trang Workers & Pages trên web rồi chạy lại từ thư mục tên khác thì được, tên miền con lấy theo email; chưa rõ việc nào trong hai việc đã sửa được lỗi. Câu hướng dẫn cho AI ghi cả hai cách.
+  - Đã đưa lên Cloudflare của người dùng (18/12/2026), địa chỉ thật trả lời và chặn đúng. AI chạy `wrangler deploy` mà tài khoản chưa có tên miền con thì lỗi ở lần đầu (wrangler thử tên `trung-gian`, đã có người dùng). Mở trang Workers & Pages trên web rồi chạy lại từ thư mục tên khác thì được, tên miền con lấy theo email; chưa rõ việc nào trong hai việc đã sửa được lỗi. Câu hướng dẫn cho AI ghi cả hai cách.
   - Kho công khai: https://github.com/Huami-9x/van-phong-ai (nhánh `master`). Trước khi đưa lên đã thay email trong lịch sử git bằng email ẩn của GitHub nên mã các lần lưu đổi hết; bản cũ ở `C:\Claude\van-phong-ai-2-sao-luu-truoc-github.bundle`, không đưa tệp này lên.
-  - Còn: bước 3 (thử thật), bước 4 (hỏi rồi mới bỏ Tailscale).
 
 ## Lỗi để sửa sau
 - **Antigravity sửa tệp không qua app** (thấy 18/12/2026, agy 1.6.0; trợ lý đã có chặn sau khi sửa, nhân viên thì chưa). Cài đặt riêng của agy trên máy này luôn cho phép `mcp(agy-fast_fast/apply_edits)`, nên công cụ đó bỏ qua luật phạm vi và lệnh cấm trưởng nhóm sửa code, ghi được cả ra ngoài thư mục của việc. Nhật ký hai dự án: 22 lần gọi, đều nằm trong thư mục của việc. App không chặn được từ ngoài; cần người dùng bỏ dòng đó trong cài đặt của agy, và app nên cảnh báo khi thấy dòng như vậy.

@@ -4,7 +4,7 @@
 - Mở bằng trình duyệt: dùng mã một lần (`tao_ma_mot_lan`) đổi thành cookie HttpOnly, vì dòng lệnh
   của trình duyệt thì chương trình khác đọc được.
 - Kiểm tra Host để trang web lạ trỏ tên miền về 127.0.0.1 không gọi được.
-- Điện thoại (qua Tailscale Serve, xem p_dien_thoai.py): mọi yêu cầu phải có thêm cookie mã điện thoại đúng.
+- Điện thoại (qua Cloudflare, xem p_dien_thoai.py): mọi yêu cầu phải có thêm cookie mã điện thoại đúng.
 """
 
 import json
@@ -71,7 +71,7 @@ def tao_may_chu(loi, token: str, cong: int = 0) -> MayChu:
             return host in (f"127.0.0.1:{cong_nghe}", f"localhost:{cong_nghe}") or bool(loi.dt_host) and host == loi.dt_host
 
         def _qua_dt(self) -> bool:
-            # Tailscale Serve thêm X-Forwarded-For; cửa sổ trên máy không có, trang web lạ không tự thêm được (cần CORS)
+            # trung_gian.py luôn kèm X-Forwarded-For; cửa sổ trên máy không có, trang web lạ không tự thêm được (cần CORS)
             return self.headers.get("Host") == loi.dt_host or "X-Forwarded-For" in self.headers
 
         def _cookie(self, ten: str) -> str:

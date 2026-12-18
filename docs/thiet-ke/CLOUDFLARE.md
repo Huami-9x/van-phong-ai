@@ -1,6 +1,6 @@
-# Điều khiển từ điện thoại qua Cloudflare (bản thử)
+# Điều khiển từ điện thoại qua Cloudflare
 
-Trạng thái: đã duyệt (18/12/2026), **bước 1 và 2 xong**, chờ người dùng đưa lên Cloudflare (bước 3). Chạy tốt thì bỏ phần Tailscale (`DIEN-THOAI.md`) ở một bước riêng, hỏi lại trước khi xóa.
+Trạng thái: **đã xong cả 4 bước** (18/12/2026). Người dùng đã thử thật bằng điện thoại và cho bỏ cách nối Tailscale làm trước đó (xem lịch sử git nếu cần).
 
 ## Mục đích
 - Máy tính và điện thoại không cài thêm phần mềm chạy nền nào. Điện thoại chỉ quét mã QR.
@@ -16,9 +16,11 @@ Trạng thái: đã duyệt (18/12/2026), **bước 1 và 2 xong**, chờ ngư�
 
 ## An toàn
 - App tạo một khóa máy tính ngẫu nhiên, giữ trên máy. Trong chương trình trung gian chỉ ghi **bản băm** của khóa. Vì vậy câu hướng dẫn đưa cho AI không chứa bí mật, và người biết địa chỉ cũng không giả làm máy tính được.
-- Điện thoại vẫn vào bằng QR một lần, mã điện thoại, nút Đổi mã như hiện nay. Thiếu mã thì app chặn hết.
+- Nút "Mở trên điện thoại" tạo mã QR dùng một lần, hạn 2 phút. Quét xong, điện thoại nhận mã điện thoại riêng trong cookie (HttpOnly, Secure, 1 năm). App chỉ lưu bản băm SHA-256, nên mở lại app điện thoại vẫn vào được.
+- Mọi yêu cầu từ điện thoại đều phải có mã điện thoại đúng, kể cả khi đã có mã giao diện. Bấm **Đổi mã** là mọi điện thoại bị chặn ngay. Cài đặt ghi lần cuối vào (giờ, loại máy) để nhận ra thiết bị lạ.
+- Ai cầm điện thoại đang mở khóa của bạn thì vào được app, cho tới khi bạn bấm Đổi mã.
 - Không chuyển đường `/api/noi-bo/` (cửa dành cho AI trên máy).
-- Cloudflare về kỹ thuật đọc được dữ liệu đi qua. Bản thử chưa mã hóa hai đầu.
+- Cloudflare về kỹ thuật đọc được dữ liệu đi qua. App chưa mã hóa hai đầu.
 
 ## Hạn mức gói Free (tài liệu Cloudflare, đọc 18/12/2026)
 | Mục | Miễn phí mỗi ngày | Một người dùng (ước tính) |
@@ -60,6 +62,6 @@ Chạy chương trình trung gian bằng `wrangler dev` ngay trên máy, app th�
 Đưa lên Cloudflare (bước 3): `npx wrangler deploy --var BAM_KHOA:<bản băm>` trong thư mục `trung-gian/`.
 
 ## Cài đặt (bước 2, 18/12/2026)
-- Cách nối thứ ba "Cloudflare (bản thử)": nút "Chép câu hướng dẫn cho AI", ô địa chỉ, Lưu địa chỉ.
+- Mục "Điều khiển từ điện thoại": công tắc, nút "Chép câu hướng dẫn cho AI", ô địa chỉ, Lưu địa chỉ.
 - Câu hướng dẫn (`HUONG_DAN_CLOUDFLARE` trong `p_dien_thoai.py`) trỏ tới thư mục `trung-gian/` có sẵn trong app nên không phải dán code; chỉ chứa bản băm của khóa. Dặn AI: không hỏi mật khẩu hay token, chỉ dùng gói Free, hỏi trước khi chạy lệnh.
 - Đường dùng nút "Deploy to Cloudflare" (không cần Node.js) để sau khi thử thật.

@@ -669,7 +669,7 @@ class KyNangRiengVaNen(NenLuong):
         self.vp.duyet_ke_hoach()
         gui("làm tiếp")
         self.assertNotEqual(phien()["ma_phien"], cu, "kế hoạch vừa duyệt, quá nửa ngưỡng: nén")
-        self.assertTrue(self.vp.db.mot("SELECT 1 AS c FROM tin WHERE nguoi='truong_nhom' AND noi_dung LIKE '%làm tiếp%'"), "tin vẫn tới")
+        self.cho(lambda: self.vp.db.mot("SELECT 1 AS c FROM tin WHERE nguoi='truong_nhom' AND noi_dung LIKE '%làm tiếp%'"), mo_ta="tin vẫn tới")
 
     def test_nen_hong_thi_van_lam_tiep(self):
         os.environ["GIA_NEN"] = "không tóm tắt được"
