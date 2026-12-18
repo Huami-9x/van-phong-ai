@@ -1,4 +1,5 @@
 ﻿72284E8E9079C87817145DF1110F74E8A2AA040B2FC384922E18DFCB46FC1FD7  preact-htm.module.js  https://cdn.jsdelivr.net/npm/htm@3.1.1/preact/standalone.module.js
+18AE399F81182BC9DE916E9C77B195DF20CC58D6F2D55A62B085A299F1BF1780  qrcode.js  https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js
 CD1EF6E9D7DB28AD5CDB88A65CCBE693870E60D340B791F349D248342B4FE4C3  BeVietnamPro-Regular.ttf  https://github.com/google/fonts/raw/main/ofl/bevietnampro/BeVietnamPro-Regular.ttf
 B60832BFA0FCD015158112C64D7E3FDAD3B0C6287D1823F85A3103636E845268  BeVietnamPro-Medium.ttf  https://github.com/google/fonts/raw/main/ofl/bevietnampro/BeVietnamPro-Medium.ttf
 BD8E27EB02720B9D91E59E4F10A90878643219F25CE6A8D9A4F06A8A88D3BB71  BeVietnamPro-SemiBold.ttf  https://github.com/google/fonts/raw/main/ofl/bevietnampro/BeVietnamPro-SemiBold.ttf

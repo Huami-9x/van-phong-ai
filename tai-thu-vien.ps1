@@ -8,6 +8,7 @@ New-Item -ItemType Directory -Force -Path $dich | Out-Null
 
 $tep = @(
   @{ ten = 'preact-htm.module.js'; url = 'https://cdn.jsdelivr.net/npm/htm@3.1.1/preact/standalone.module.js' },
+  @{ ten = 'qrcode.js'; url = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js' },
   @{ ten = 'BeVietnamPro-Regular.ttf'; url = 'https://github.com/google/fonts/raw/main/ofl/bevietnampro/BeVietnamPro-Regular.ttf' },
   @{ ten = 'BeVietnamPro-Medium.ttf'; url = 'https://github.com/google/fonts/raw/main/ofl/bevietnampro/BeVietnamPro-Medium.ttf' },
   @{ ten = 'BeVietnamPro-SemiBold.ttf'; url = 'https://github.com/google/fonts/raw/main/ofl/bevietnampro/BeVietnamPro-SemiBold.ttf' },

@@ -2,6 +2,7 @@
 import { AnhVai, Chibi, DS_ANH, duong_anh, TEN_NGHE } from "./chibi.js";
 import { ChonMoHinh } from "./chon-mo-hinh.js";
 import { CaiDatTroLy } from "./tro-ly.js";
+import { CaiDatDienThoai } from "./dien-thoai.js";
 import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { chon_thu_muc, goi } from "./api.js";
 import { MAU_THU } from "./chu-de.js";
@@ -59,6 +60,7 @@ export function HopCaiDat({ tt, lenh, dong, bao }) {
     <label class="nhan">Chủ đề sáng</label>${luoi("sang", "chu_de_sang")}
     <label class="nhan">Chủ đề tối</label>${luoi("toi", "chu_de_toi")}
     <${CaiDatTroLy} tt=${tt} lenh=${lenh} />
+    <${CaiDatDienThoai} lenh=${lenh} />
     <label class="nhan">Giới hạn lượt gọi trong 60 phút (0 = không giới hạn)</label>
     ${o("agy", "Antigravity")}${o("claude", "Claude")}${o("codex", "Codex")}${o("deepseek", "DeepSeek")}
     <label class="nhan">Làm việc</label>
