@@ -152,7 +152,7 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
             return
         d = {}
         if "doi" in phan:
-            d["doi"] = self.xem_doi()
+            d["doi"], d["luot_ngay"] = self.xem_doi(), self.xem_luot()
         if "viec" in phan:
             d["viec"], d["tien_do"] = self.xem_viec(), self.xem_tien_do()
         if "the" in phan:
@@ -249,7 +249,7 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
                 "chu_de": [{"id": k, "ten": v[0], "loai": v[1]} for k, v in CHU_DE.items()],
                 "cai_dat": {k: self.cd[k] for k in ("gioi_han_moi_gio", "toi_da_luot_noi_bo", "canh_treo",
                                                     "giu_nhat_ky_ngay", "nguong_token", "tu_danh_thuc_moi_ngay")},
-                "doi": self.xem_doi() if self.du_an else [],
+                "doi": self.xem_doi() if self.du_an else [], "luot_ngay": self.xem_luot(),
                 "tin": tin,
                 "the": self.ds_the() if self.du_an else [],
                 "viec": self.xem_viec() if self.du_an else [], "tien_do": self.xem_tien_do(),

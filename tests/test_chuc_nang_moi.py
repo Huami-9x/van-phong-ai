@@ -971,6 +971,38 @@ class TienDo(NenLuong):
         self.assertEqual(xem(), (1, 1, 1, True))
 
 
+class DongThoiGian(NenLuong):
+    def test_gio_chay_that_trong_ngay(self):
+        trua = time.mktime((2026, 12, 18, 12, 0, 0, 0, 0, -1))  # giờ cố định, khỏi phụ thuộc lúc chạy thử
+
+        def luot(ma, nguoi, dau, cuoi, tt="xong", viec=None, ai="claude"):  # dau, cuoi: phút so với 12 giờ trưa
+            self.vp.db.them("luot", {"ma": ma, "ma_viec": viec, "thanh_vien": nguoi, "ai": ai, "bat_dau": trua + dau * 60,
+                                     "ket_thuc": None if cuoi is None else trua + cuoi * 60, "trang_thai": tt})
+        xem = lambda: [(x["nguoi"], x["viec"], round((x["bat_dau"] - trua) / 60),
+                        None if x["ket_thuc"] is None else round((x["ket_thuc"] - trua) / 60), x["trang_thai"]) for x in self.vp.xem_luot(trua)]
+        self.assertEqual(xem(), [], "ngày chưa có việc")
+        luot("a", "truong_nhom", -2000, -1900)                  # hôm kia
+        luot("b", "laptrinh1", -730, -700, viec=1)              # vắt qua nửa đêm: chỉ lấy phần hôm nay
+        luot("c", "laptrinh1", -60, -50, viec=2)
+        luot("d", "laptrinh1", -48, -40, tt="loi", viec=2)      # cách 2 phút, cùng việc: gộp một thanh
+        luot("e", "laptrinh1", -30, -20, viec=2)                # nghỉ 10 phút: thanh mới
+        luot("f", "laptrinh1", -19, -18, viec=3)                # việc khác: thanh mới
+        luot("g", "truong_nhom", -5, None, tt="dang_chay")
+        self.assertEqual(xem(), [("laptrinh1", 1, -720, -700, "xong"), ("laptrinh1", 2, -60, -40, "loi"), ("laptrinh1", 2, -30, -20, "xong"),
+                                 ("laptrinh1", 3, -19, -18, "xong"), ("truong_nhom", None, -5, None, "dang_chay")])
+
+    def test_tat_app_giua_luot_thi_khong_keo_dai_toi_luc_mo_lai(self):
+        trua = time.mktime((2026, 12, 18, 12, 0, 0, 0, 0, -1))
+        self.vp.db.them("luot", {"ma": "m", "ma_viec": None, "thanh_vien": "laptrinh1", "ai": "claude", "bat_dau": trua - 7200,
+                                 "ket_thuc": trua - 60, "trang_thai": "mat"})
+        self.assertEqual(self.vp.xem_luot(trua)[0]["ket_thuc"], trua - 7200, "không có dấu vết nào thì coi như dừng ngay")
+        self.vp.db.them("tin", {"loai": "tin", "nguoi": "laptrinh1", "noi_dung": "đang làm", "luc": trua - 6600})
+        self.assertEqual(self.vp.xem_luot(trua)[0]["ket_thuc"], trua - 6600)
+
+    def test_giao_dien_nhan_duoc_luot(self):
+        self.assertIn("luot_ngay", self.vp.trang_thai())
+
+
 class ChonMoHinh(NenLuong):
     def test_danh_sach_model_ba_ai(self):
         ds = {a: [(m["ma"], m["ten"], [x["ma"] for x in m["muc"]]) for m in self.lenh("ds_mo_hinh", ai=a)["ds"]]

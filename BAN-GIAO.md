@@ -203,7 +203,8 @@ Nội dung đã duyệt: mục 2.1 của tài liệu tổng hợp.
 - **Bước 1, xong:** cột phải `CotPhai` (`popup.js`) chỉ ở trang Văn phòng, hai tab Chat và Phòng chung. Ai đã mở chat thì khung của họ vẫn mount nhưng ẩn (`da_mo`, `an`), nên chữ gõ dở và ảnh chưa gửi còn nguyên. `app.js` giữ `chat = {id, tab, mo}`. Từ 1000px trở xuống cột thành lớp phủ, mở bằng `mo_chat` hoặc nút "Phòng chung". Bề rộng cột 380px (340px dưới 1280) ghi ở ba chỗ, sửa thì sửa cả: `.cot-phai`, `--cot-phai` trong `app.css`, `cot` trong `tro-ly.js`. Màn rộng thì thẻ hỏi chỉ hiện ở giữa. Thanh bên mặc định thu gọn; máy đã có cài đặt lưu thì giữ như cũ.
 - Sửa kèm lỗi từ `b00f157`: ảnh gửi trong chat bị thu còn 1x1 điểm (`tep.map(doc_anh)` truyền số thứ tự vào `toi_da`), nên AI không thấy gì. Đã đo lại: ảnh tới nơi đủ cỡ.
 - **Bước 2, xong:** `KhoiQuyet` (`the.js`) gom đủ 19 loại thẻ thành khối màu lớn ở trang Văn phòng, mỗi lúc một thẻ, thẻ khác là tab. Mọi thẻ trả về `Khung`. Thêm loại thẻ mới ở Python thì thêm một dòng vào bảng `THE` (thứ tự trong bảng là thứ tự gấp); loại lạ thì hiện như thông báo. Thẻ đang xem không tự đổi khi có thẻ mới; thẻ vừa xong thì chặn bấm 0,5 giây để bấm đúp không rơi vào thẻ kế. `KhuQuyen` chỉ nổi khi không nhìn thấy khối lớn: ở trang khác, hoặc màn hẹp đang mở cột chat. Chữ trên khối dùng `--tren-nhan`, đo đủ 10 bộ màu đều từ 5:1.
-- **Bước 3, chưa làm:** đội và dòng thời gian theo bảng `luot`.
+- **Bước 3, xong:** `DongGio` (`dong-gio.js`) thay lưới ô: mỗi người một hàng, ô trái là `Ban` cũ (truyền qua `o_nguoi`), bên phải là trục giờ. Dữ liệu là `luot_ngay` (`p_doi.xem_luot`), đi cùng phần `doi`: lượt cùng người, cùng việc, cùng AI nghỉ dưới 5 phút thì gộp một thanh; lượt `mat` lấy tin cuối của người đó làm giờ kết thúc, vì `ket_thuc` trong bảng là lúc mở lại app. Bên phải vạch hiện tại là thẻ đang đợi (vàng, bấm thì `KhoiQuyet` mở đúng thẻ qua ref `dang`) rồi việc `cho_lam` (nét đứt); `so_sau` là số ô tối đa mỗi hàng. Ngày dài thì cuộn ngang, ít nhất 3px một phút. Khung hẹp dưới 560px thì ẩn trục, còn danh sách người.
+- **Sau bước 3 (người dùng đã chọn, chưa làm):** bố cục thứ hai "Dòng thời gian" (mẫu B), chọn trong Cài đặt, dùng lại `DongGio`; thêm đường nối theo `bi_chan_boi`, ô nhắn nhanh ở đáy, cột chat mở khi bấm vào người. Thêm khóa vào `cai_dat.py` thì sửa `tests/test_buoc_1.py`.
 - **Bước 4, chưa làm:** điện thoại, soi 10 bộ màu, hướng dẫn.
 
 ## Cấu trúc
@@ -235,6 +236,7 @@ Nội dung đã duyệt: mục 2.1 của tài liệu tổng hợp.
 - **`giao_dien/js`**:
   - `app.js`, `van-phong.js`, `popup.js`;
   - `the.js` (mọi loại thẻ);
+  - `dong-gio.js` (dòng thời gian trong ngày);
   - `bang-viec.js`;
   - `trang-them.js` (Kỹ năng, Bộ nhớ, Tài khoản);
   - `hop.js` (các hộp thoại).

@@ -68,10 +68,17 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 ## 2. Giao diện
 
 ### 2.1 Bố cục
-**Bố cục mẫu G (người dùng duyệt 18/12/2026), làm theo bốn bước:**
+**Hai bố cục (người dùng duyệt 18/12/2026), chọn trong Cài đặt, tách riêng với sáng/tối:** *Văn phòng* (mẫu G, dưới đây) và *Dòng thời gian* (mẫu B, làm sau khi xong bước 3):
+- Trục giờ chiếm gần hết trang, mỗi người một hàng, vạch dọc là giờ hiện tại, đường nối giữa các việc phải đợi nhau.
+- Đáy trang có ô nhắn nhanh; bấm vào một người thì cột chat đầy đủ mở bên phải, đóng lại được.
+- Việc đợi người dùng quyết là thanh vàng, bấm vào mở thẻ đầy đủ.
+
+Dùng chung cho cả hai: giờ lấy từ lượt chạy thật, thanh tô màu theo hãng AI (Claude cam, Antigravity xanh dương, Codex xanh lá), việc chưa tới không ghi giờ đoán.
+
+**Bố cục mẫu G (người dùng duyệt 18/12/2026), làm theo từng bước:**
 - Trái: thanh bên, mặc định thu nhỏ thành dải biểu tượng.
 - Giữa, phía trên: khối màu lớn hiện việc cần người dùng quyết, việc chờ khác là các tab ở đáy khối (bước 2, đã làm). Không có gì cần quyết thì khối thu nhỏ lại.
-- Giữa, phía dưới: đội và dòng thời gian theo giờ chạy thật của từng người; việc chưa tới chỉ ghi "chưa tới", không đoán giờ (bước 3).
+- Giữa, phía dưới: đội và dòng thời gian theo giờ chạy thật của từng người; việc chưa tới chỉ ghi "chưa tới" hoặc đang chờ việc nào, không đoán giờ (bước 3, đã làm).
 - Phải: một cột cố định ở trang Văn phòng, hai tab **Chat** và **Phòng chung** (bước 1, đã làm).
 - Màu của khối lớn theo bộ màu đang chọn. Giữ đủ 10 bộ.
 - Thẻ xin quyền: ở trang Văn phòng thì nằm trong khối lớn, trang khác vẫn nổi góc phải trên (bước 2, đã làm).
@@ -89,7 +96,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
   - việc người dùng giao thẳng cho nhân viên.
 
   Có bộ lọc theo người, tự bám tin mới nhất.
-- **Bàn làm việc (phương án C, chốt 12:11).** Mỗi người một thẻ "bàn" ở phần giữa, dưới các thẻ cần quyết (đổi 18/12), gồm: ảnh, tên, AI, thư mục, trạng thái, việc đang làm. Vòng quanh ảnh là lượt 5 giờ còn lại, số bên phải dạng "95% / 43%" là lượt 5 giờ và lượt tuần còn lại, chạy từ 100% về 0% (đổi 16/12; xanh, vàng từ 50%, đỏ từ 20%). Không còn vạch ngữ cảnh ở chân ô (bỏ 16/12), ngữ cảnh xem ở cửa sổ chat và bảng chi tiết. Ảnh là hình chibi theo chức danh, màu nền theo AI (thêm 16/12). Ảnh có chấm đếm tin chưa đọc.
+- **Bàn làm việc (phương án C, chốt 12:11).** Mỗi người một hàng ở phần giữa, dưới khối cần quyết: bên trái là "bàn", bên phải là dòng thời gian hôm nay (đổi 18/12). Bàn gồm: ảnh, tên, AI, thư mục, trạng thái, việc đang làm. Vòng quanh ảnh là lượt 5 giờ còn lại, số bên phải dạng "95% / 43%" là lượt 5 giờ và lượt tuần còn lại, chạy từ 100% về 0% (đổi 16/12; xanh, vàng từ 50%, đỏ từ 20%). Không còn vạch ngữ cảnh ở chân ô (bỏ 16/12), ngữ cảnh xem ở cửa sổ chat và bảng chi tiết. Ảnh là hình chibi theo chức danh, màu nền theo AI (thêm 16/12). Ảnh có chấm đếm tin chưa đọc.
   - Bấm vào bàn thì cột phải chuyển sang chat của người đó.
   - Thẻ cần quyết và thẻ "Đưa vào dự án chính" nằm trong khối màu lớn, phía trên các bàn.
   - Đầu trang có thanh tiến độ của kế hoạch đang làm (đổi 16/12; vàng dưới nửa, xanh dương từ nửa, xanh lá khi xong hết, đỏ khi có việc kẹt; bước chưa giao tính là một việc chưa xong; bấm thì sang Bảng việc) và số thẻ chờ quyết (bấm thì nhảy tới thẻ).

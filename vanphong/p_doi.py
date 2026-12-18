@@ -129,6 +129,29 @@ class PhanDoi:
                        "dem_nguoi": self.dem_nguoi.get(t["ma"], "")})
         return kq
 
+    def xem_luot(self, bay_gio: float | None = None) -> list[dict]:
+        """Giờ chạy thật trong ngày cho dòng thời gian. Lượt liền nhau (nghỉ dưới 5 phút) của cùng người, cùng việc gộp thành một thanh."""
+        if not self.db:
+            return []
+        n = time.localtime(bay_gio or time.time())
+        dau_ngay = time.mktime((n.tm_year, n.tm_mon, n.tm_mday, 0, 0, 0, 0, 0, -1))
+        kq, cuoi = [], {}
+        # lượt 'mat' (tắt app giữa chừng): ket_thuc là lúc mở lại app, nên lấy tin cuối người đó gửi trong lượt
+        for r in self.db.nhieu(
+                "SELECT thanh_vien, ma_viec, ai, bat_dau, trang_thai, CASE WHEN trang_thai='mat' THEN COALESCE((SELECT MAX(luc) FROM tin "
+                "WHERE nguoi=thanh_vien AND luc BETWEEN bat_dau AND ket_thuc), bat_dau) ELSE ket_thuc END AS het "
+                "FROM luot WHERE ket_thuc IS NULL OR ket_thuc>=? ORDER BY bat_dau", (dau_ngay,)):
+            if r["het"] is not None and r["het"] < dau_ngay:
+                continue
+            t = cuoi.get(r["thanh_vien"])
+            if t and (t["viec"], t["ai"]) == (r["ma_viec"], r["ai"]) and t["ket_thuc"] is not None and r["bat_dau"] - t["ket_thuc"] < 300:
+                t["ket_thuc"], t["trang_thai"] = r["het"], r["trang_thai"]
+                continue
+            t = cuoi[r["thanh_vien"]] = {"nguoi": r["thanh_vien"], "viec": r["ma_viec"], "ai": r["ai"], "bat_dau": max(r["bat_dau"], dau_ngay),
+                                         "ket_thuc": r["het"], "trang_thai": r["trang_thai"]}
+            kq.append(t)
+        return kq
+
     # ---------- chưa đọc ----------
     def dem_chua_doc(self, tin: dict):
         n = tin["nguoi"]

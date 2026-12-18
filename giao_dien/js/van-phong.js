@@ -1,6 +1,7 @@
 // Trang chính (mẫu G): thẻ cần bạn quyết, bàn của từng người. Phòng chung nằm ở cột phải (popup.js).
 import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { ANH_CEO, Chibi, duong_anh } from "./chibi.js";
+import { DongGio } from "./dong-gio.js";
 import { KhoiQuyet } from "./the.js";
 import { AnhTin, BT, chu_con, chu_dep, chu_tat, con_bao_lau, con_lai, dang_lam, gio, gon, ngay_gio, muc_con, muc_dung, nhip, ten_cua_so, ten_nguoi } from "./tien-ich.js";
 
@@ -204,7 +205,8 @@ export function PhongChung({ tt, lenh, them_tin_cu }) {
 }
 
 export function VanPhong({ tt, dang_chat, mo_chat, mo_phong, lenh, mo_hop, chon_trang }) {
-  const cuon = useRef(null);
+  const cuon = useRef(null), the_dang = useRef(null), [, ve_lai] = useState(0);
+  const len_dau = () => { cuon.current.scrollTop = 0; };
   const da = tt.du_an;
   const can_quyet = tt.the.length;
   const dang_chay = tt.doi.some((t) => t.dang_chay);
@@ -212,7 +214,7 @@ export function VanPhong({ tt, dang_chat, mo_chat, mo_phong, lenh, mo_hop, chon_
     <div class="dau-trang">
       <h1 title=${da.ten + (da.nhanh ? "\nNhánh " + da.nhanh : "")}>${da.ten}</h1>
       <${TienDo} td=${tt.tien_do} mo=${() => chon_trang("bang_viec")} />
-      ${can_quyet > 0 && html`<button class="nut nho chinh" onClick=${() => { cuon.current.scrollTop = 0; }} title="Xem các thẻ đang chờ bạn">${can_quyet} thẻ chờ bạn quyết</button>`}
+      ${can_quyet > 0 && html`<button class="nut nho chinh" onClick=${len_dau} title="Xem các thẻ đang chờ bạn">${can_quyet} thẻ chờ bạn quyết</button>`}
       <span class="gian"></span>
       <button class=${"gat " + (da.tu_duyet ? "bat" : "")} role="switch" aria-checked=${da.tu_duyet ? "true" : "false"} onClick=${() => lenh("du_an_cai_dat", { tu_duyet: !da.tu_duyet })}
         title=${(da.tu_duyet ? "Đang BẬT: " : "Đang TẮT. Bật lên thì ") + "lệnh trong dự án này chạy luôn không hỏi bạn, việc đã rà soát tự vào dự án chính.\nVẫn hỏi khi: xóa hoặc sửa tệp ở ngoài, đổi cài đặt Windows, thanh toán, mật khẩu, gửi dữ liệu lên mạng, đọc thư mục riêng."}>
@@ -226,11 +228,11 @@ export function VanPhong({ tt, dang_chat, mo_chat, mo_phong, lenh, mo_hop, chon_
     </div>
 
     <div class="cuon" ref=${cuon}>
-      <${KhoiQuyet} tt=${tt} lenh=${lenh} mo_hop=${mo_hop} />
+      <${KhoiQuyet} tt=${tt} lenh=${lenh} mo_hop=${mo_hop} dang=${the_dang} />
       <div class="cot-giua">
-      <section aria-label="Đội" class="luoi-ban">
-        ${tt.doi.map((t) => html`<${Ban} key=${t.id} tt=${tt} t=${t} mo=${dang_chat === t.id} mo_chat=${mo_chat} lenh=${lenh} mo_hop=${mo_hop} />`)}
-      </section>
+      <${DongGio} tt=${tt} mo_chat=${mo_chat} mo_hop=${mo_hop} chon_trang=${chon_trang}
+        mo_the=${(id) => { the_dang.current = id; ve_lai((n) => n + 1); len_dau(); }}
+        o_nguoi=${(t) => html`<${Ban} tt=${tt} t=${t} mo=${dang_chat === t.id} mo_chat=${mo_chat} lenh=${lenh} mo_hop=${mo_hop} />`} />
     </div></div>
   </main>`;
 }

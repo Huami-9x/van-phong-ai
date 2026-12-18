@@ -227,6 +227,7 @@ const THE = {
 };
 const THU_TU = Object.keys(THE);
 const cua_the = (t) => THE[t.loai] || THE.thong_bao;
+export const ten_the = (t) => cua_the(t)[0] + (t.viec ? ` #${t.viec}` : "");
 const GAP = ["quyen", "duyet_ke_hoach", "treo"];
 
 // Góc phải trên, khi không nhìn thấy khối lớn: xin quyền, duyệt kế hoạch, AI im lặng.
@@ -237,11 +238,12 @@ export function KhuQuyen({ tt, lenh }) {
 }
 
 // Khối màu lớn ở trang Văn phòng: một việc đang quyết, các việc chờ khác là tab ở đáy khối.
-export function KhoiQuyet({ tt, lenh, mo_hop }) {
+// dang: ref giữ id thẻ đang xem, trang Văn phòng cũng đổi được (bấm ô vàng trên dòng thời gian)
+export function KhoiQuyet({ tt, lenh, mo_hop, dang }) {
   const ds = [...tt.the].sort((a, b) => THU_TU.indexOf(a.loai) - THU_TU.indexOf(b.loai));
   const [, ve_lai] = useState(0);
   // Thẻ đang xem thì giữ nguyên tới khi xong, thẻ mới tới chỉ thêm tab: không đổi nút ngay dưới tay người dùng.
-  const dang = useRef(null), luc_doi = useRef(0);
+  const luc_doi = useRef(0);
   if (!ds.some((t) => t.id === dang.current)) {
     if (dang.current !== null) luc_doi.current = Date.now();
     dang.current = ds.length ? ds[0].id : null;
@@ -256,6 +258,6 @@ export function KhoiQuyet({ tt, lenh, mo_hop }) {
       return html`<div key=${t.id} hidden=${t.id !== dang.current}><${The} t=${t} tt=${tt} lenh=${lenh} mo_hop=${mo_hop} /></div>`; })}
     ${ds.length > 1 && html`<div class="sau" role="group" aria-label="Các việc đang chờ bạn">
       ${ds.map((t) => html`<button key=${t.id} aria-pressed=${t.id === dang.current} onClick=${() => { dang.current = t.id; ve_lai((n) => n + 1); }}>
-        <b>${cua_the(t)[0]}${t.viec ? ` #${t.viec}` : ""}</b><span>${t.nguoi && tt.doi.some((x) => x.id === t.nguoi) ? ten_nguoi(tt, t.nguoi) : "HM Ai Office"}</span></button>`)}</div>`}
+        <b>${ten_the(t)}</b><span>${t.nguoi && tt.doi.some((x) => x.id === t.nguoi) ? ten_nguoi(tt, t.nguoi) : "HM Ai Office"}</span></button>`)}</div>`}
   </section>`;
 }
