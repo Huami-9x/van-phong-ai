@@ -22,3 +22,9 @@
 | data-visualization | [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins/tree/8c4d3998a134409430a7596fff7167de6260ed16/data/skills/data-visualization/) | 8c4d3998 |
 | validate-data | [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins/tree/8c4d3998a134409430a7596fff7167de6260ed16/data/skills/validate-data/) | 8c4d3998 |
 | draft-response | [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins/tree/8c4d3998a134409430a7596fff7167de6260ed16/customer-support/skills/draft-response/) | 8c4d3998 |
+| ba-huong-giao-dien | [alchaincyf/huashu-design](https://github.com/alchaincyf/huashu-design/tree/43dc901889c24750a5661fd8defdd98695c57155/) | 43dc9018 |
+| man-hinh-app | [evondev/evondevKit](https://github.com/evondev/evondevKit/tree/5a892ceac93d1bb286391663eb01cbd011706886/skills/ui-ux/) | 5a892cea |
+
+`ba-huong-giao-dien` là bản viết lại, không phải bản chép: chỉ lấy quy trình ba hướng, vòng soi ảnh chụp và danh sách lỗi cần tránh. Bỏ toàn bộ script, ảnh, nhạc, phần video, slide, gọi dịch vụ ngoài và ghi tệp ngoài dự án.
+
+`man-hinh-app` cũng là bản viết lại từ kỹ năng `ui-ux` của evondevKit: chỉ lấy bảng chọn bố cục, các con số và bước thử ca khó. Bỏ script đo, script hỏi bản mới trên mạng, mẫu code Tailwind/React. Khác bản gốc một điểm: giữ khung viền khi dùng phím Tab.
