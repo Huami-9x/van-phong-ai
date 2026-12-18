@@ -1,0 +1,11 @@
+{
+  // Máy trung gian của Văn phòng AI (docs/thiet-ke/CLOUDFLARE.md).
+  "name": "van-phong-ai",
+  "main": "trung-gian.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "send_metrics": false,
+  "durable_objects": { "bindings": [{ "name": "TRUNG_GIAN", "class_name": "TrungGian" }] },
+  "exports": { "TrungGian": { "type": "durable-object", "storage": "sqlite" } }
+  // BAM_KHOA (SHA-256 khóa máy tính, app đưa sẵn) truyền lúc đưa lên: wrangler deploy --var BAM_KHOA:...
+}

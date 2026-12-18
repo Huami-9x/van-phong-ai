@@ -14,7 +14,7 @@ if not exist ".venv" (
     python -m venv .venv
 )
 echo   Dang cai thu vien cua so (pywebview)...
-.venv\Scripts\python -m pip install --disable-pip-version-check -q pywebview
+.venv\Scripts\python -m pip install --disable-pip-version-check -q pywebview websocket-client
 if errorlevel 1 (
     echo   Canh bao: cai pywebview khong thanh cong. App van chay duoc, se mo bang trinh duyet Edge.
 )

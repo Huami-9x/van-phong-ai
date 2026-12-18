@@ -1,6 +1,6 @@
 # Điều khiển từ điện thoại qua Cloudflare (bản thử)
 
-Trạng thái: **chờ người dùng duyệt** (18/12/2026). Chạy tốt thì bỏ phần Tailscale (`DIEN-THOAI.md`) ở một bước riêng, hỏi lại trước khi xóa.
+Trạng thái: đã duyệt (18/12/2026), **bước 1 xong**, chờ duyệt bước 2. Chạy tốt thì bỏ phần Tailscale (`DIEN-THOAI.md`) ở một bước riêng, hỏi lại trước khi xóa.
 
 ## Mục đích
 - Máy tính và điện thoại không cài thêm phần mềm chạy nền nào. Điện thoại chỉ quét mã QR.
@@ -49,3 +49,12 @@ Bản thử dùng lệnh, vì máy này đã có Node.js. Chọn cách cho ngư�
 3. Thử thật: người dùng đăng nhập Cloudflare, đưa lên, tắt Tailscale trên điện thoại, dùng 4G.
    → Kiểm: người dùng báo; xem số yêu cầu thật trên trang Cloudflare so với ước tính.
 4. Ổn thì hỏi lại, rồi xóa phần Tailscale và sửa tài liệu tổng hợp.
+
+## Đã thử (bước 1, 18/12/2026)
+Chạy chương trình trung gian bằng `wrangler dev` ngay trên máy, app thật nối vào. Chưa đưa lên Cloudflare.
+- Không khóa hoặc sai khóa máy tính: bị chặn. Người lạ không có mã điện thoại: bị chặn cả trang lẫn tệp. Cửa của AI (`/api/noi-bo/`): không qua được.
+- Quét QR, trang chủ, 58 tệp tải cùng lúc đúng từng byte, gửi gói 10 MB, lệnh, sự kiện đẩy về: đều đạt.
+- Máy trung gian tắt rồi mở lại: app tự nối lại, điện thoại cũ vẫn vào được.
+- Điện thoại đóng trang: khoảng 44–60 giây sau app mới thôi gửi sự kiện (nhận ra nhờ nhịp giữ kết nối 15 giây), tốn vài tin.
+
+Đưa lên Cloudflare (bước 3): `npx wrangler deploy --var BAM_KHOA:<bản băm>` trong thư mục `trung-gian/`.

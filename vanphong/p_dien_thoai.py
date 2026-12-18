@@ -1,11 +1,13 @@
-"""Điều khiển từ điện thoại qua Tailscale Serve (docs/thiet-ke/DIEN-THOAI.md).
+"""Điều khiển từ điện thoại qua Tailscale (docs/thiet-ke/DIEN-THOAI.md) hoặc Cloudflare (docs/thiet-ke/CLOUDFLARE.md).
 
-App vẫn chỉ nghe ở 127.0.0.1; Tailscale nhận kết nối rồi chuyển vào. Người dùng chọn cách:
+App vẫn chỉ nghe ở 127.0.0.1. Người dùng chọn cách nối:
 - "rieng": `tailscale serve`, chỉ máy trong mạng Tailscale của họ (điện thoại phải bật Tailscale);
-- "moi_noi": `tailscale funnel`, mở ra Internet, điện thoại không cần cài gì; ai không có mã điện thoại thì bị chặn hết.
+- "moi_noi": `tailscale funnel`, mở ra Internet, điện thoại không cần cài gì; ai không có mã điện thoại thì bị chặn hết;
+- "cloudflare": app nối ra máy trung gian trong tài khoản Cloudflare của người dùng, không máy nào phải cài gì.
 Điện thoại vào bằng mã QR dùng một lần, sau đó nhớ bằng mã điện thoại (app chỉ lưu bản băm).
 """
 
+import base64
 import hashlib
 import json
 import os
@@ -13,10 +15,13 @@ import re
 import secrets
 import shutil
 import time
+from http.cookies import CookieError, SimpleCookie
 from urllib.parse import urlparse
 
+from .deepseek import _dpapi
 from .du_an import LoiDuAn
 from .tien_ich import chay_lenh
+from .trung_gian import NoiTrungGian
 
 
 def lenh_tailscale() -> str | None:
@@ -41,10 +46,12 @@ def ten_may(ua: str) -> str:
 class PhanDienThoai:
     dt_host = ""  # tên máy Tailscale đang mở cổng; rỗng = tắt
     dt_link_bat = ""  # Tailscale đòi người dùng bật Serve / Funnel cho mạng của họ: link để bật
+    dt_noi = None  # kết nối ra máy trung gian Cloudflare
     dt_lenh = ""  # "serve" hoặc "funnel": lệnh đã mở cổng, để đóng đúng lệnh
 
     def _dt(self) -> dict:
-        return {"bat": False, "cach": "rieng", "ma_bam": [], "lan_cuoi": None, **(self.cd.get("dien_thoai") or {})}
+        return {"bat": False, "cach": "rieng", "ma_bam": [], "lan_cuoi": None, "dia_chi": "", "khoa_may": "",
+                **(self.cd.get("dien_thoai") or {})}
 
     def _dt_ghi(self, **thay):
         self.cd.dat("dien_thoai", {**self._dt(), **thay})
@@ -58,7 +65,41 @@ class PhanDienThoai:
             raise LoiDuAn(f"Lệnh Tailscale báo lỗi: {ra[-500:]}")
         return ra
 
-    def _dt_mo_cong(self):
+    def _dt_khoa(self) -> str:
+        """Khóa để app vào máy trung gian: Windows mã hóa, chỉ bản băm được đưa lên Cloudflare."""
+        giu = self._dt()["khoa_may"]
+        if giu:
+            try:
+                return _dpapi("CryptUnprotectData", base64.b64decode(giu)).decode("ascii")
+            except (LoiDuAn, ValueError):
+                pass  # của máy khác: tạo khóa mới
+        khoa = secrets.token_urlsafe(32)
+        self._dt_ghi(khoa_may=base64.b64encode(_dpapi("CryptProtectData", khoa.encode("ascii"))).decode("ascii"))
+        return khoa
+
+    def _dt_duoc_vao(self, cookie: str) -> bool:
+        try:
+            c = SimpleCookie(cookie).get("vanphong_dt")
+        except CookieError:
+            return False
+        return bool(c) and self.dt_dung(c.value)
+
+    def _dt_noi_cloudflare(self, cho: bool):
+        dia_chi = self._dt()["dia_chi"]
+        if not dia_chi:
+            raise LoiDuAn("Hãy dán địa chỉ Cloudflare trước.")
+        noi = NoiTrungGian(dia_chi, self._dt_khoa(), urlparse(self.url_app).port, urlparse(dia_chi).netloc, self._dt_duoc_vao)
+        noi.bat()
+        if cho and not noi.cho_noi(15):
+            noi.dung()
+            raise LoiDuAn(noi.loi or "Máy trung gian không trả lời. Kiểm tra mạng và địa chỉ.")
+        self.dt_noi, self.dt_host = noi, noi.host
+
+    def _dt_mo_cong(self, cho: bool = True):
+        """cho: đợi tới khi nối xong; lúc mở app thì không đợi, cứ để nối ngầm."""
+        self._dt_dong_cong()  # bấm bật hai lần: không để lại kết nối cũ
+        if self._dt()["cach"] == "cloudflare":
+            return self._dt_noi_cloudflare(cho)
         try:
             tt = json.loads(self._tailscale("status", "--json"))
         except ValueError:
@@ -80,7 +121,10 @@ class PhanDienThoai:
         self.dt_host, self.dt_link_bat, self.dt_lenh = ten, "", lenh
 
     def _dt_dong_cong(self):
-        if self.dt_host:
+        if self.dt_noi:
+            self.dt_noi.dung()
+            self.dt_noi, self.dt_host = None, ""
+        elif self.dt_host:
             self.dt_host = ""
             try:
                 self._tailscale(self.dt_lenh or "serve", "--https=443", "off")
@@ -91,7 +135,7 @@ class PhanDienThoai:
         """Mở app: người dùng đã bật trước đó thì mở lại cổng (cổng của app đổi mỗi lần mở)."""
         if self._dt()["bat"]:
             try:
-                self._dt_mo_cong()
+                self._dt_mo_cong(cho=False)
             except LoiDuAn:
                 pass  # Cài đặt hiện "đã bật nhưng chưa nối được"
 
@@ -111,7 +155,8 @@ class PhanDienThoai:
     def lenh_dien_thoai(self, d=None):
         dt = self._dt()
         return {"bat": dt["bat"], "cach": dt["cach"], "host": self.dt_host, "so_may": len(dt["ma_bam"]), "lan_cuoi": dt["lan_cuoi"],
-                "link_bat": self.dt_link_bat}
+                "link_bat": self.dt_link_bat, "dia_chi": dt["dia_chi"],
+                "da_noi": self.dt_noi.da_noi if self.dt_noi else bool(self.dt_host), "loi_noi": self.dt_noi.loi if self.dt_noi else ""}
 
     def lenh_dien_thoai_bat(self, d):
         self._dt_mo_cong()
@@ -124,11 +169,21 @@ class PhanDienThoai:
         return self.lenh_dien_thoai()
 
     def lenh_dien_thoai_cach(self, d):
-        if d.get("cach") not in ("rieng", "moi_noi"):
+        if d.get("cach") not in ("rieng", "moi_noi", "cloudflare"):
             raise LoiDuAn("Cách nối không hợp lệ.")
         self._dt_ghi(cach=d["cach"])
         if self.dt_host:  # đang bật: mở lại cổng theo cách mới
             self._dt_dong_cong()
+            self._dt_mo_cong()
+        return self.lenh_dien_thoai()
+
+    def lenh_dien_thoai_dia_chi(self, d):
+        chu = str(d.get("dia_chi") or "").strip()
+        u = urlparse(chu if "://" in chu else "https://" + chu)
+        if u.scheme != "https" or not re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", u.netloc.lower()):
+            raise LoiDuAn("Địa chỉ không đúng. Địa chỉ Cloudflare có dạng https://van-phong-ai.ten-ban.workers.dev")
+        self._dt_ghi(dia_chi=f"https://{u.netloc.lower()}")
+        if self.dt_noi:
             self._dt_mo_cong()
         return self.lenh_dien_thoai()
 
