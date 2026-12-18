@@ -334,7 +334,7 @@ class PhanKetNoi:
         cu = self.ngu_canh.pop(kn.ma_tv, 0)
         self.db.chay("DELETE FROM phien WHERE thanh_vien=? AND ma_viec=?", (kn.ma_tv, kn.ma_viec))
         self._dong_kn(kn)
-        self.he_thong(f"{t['ten']} đã nén ngữ cảnh ({round(cu / 1000)}K token) thành bản tóm tắt, làm tiếp ở phiên mới." if duoc else
+        self.he_thong(f"{t['ten']} đã nén ngữ cảnh ({round(cu / 1000)}k token) thành bản tóm tắt, làm tiếp ở phiên mới." if duoc else
                       f"{t['ten']} đầy ngữ cảnh nhưng không tự tóm tắt được. Mở phiên mới kèm bản bàn giao.", ma_viec=kn.ma_viec or None)
         self.day(kn.ma_tv)
 
@@ -344,7 +344,7 @@ class PhanKetNoi:
         nguong = self._nguong(t)
         nghi = 300 if self.so_luot.lay(self.khoa_luot_tv(t)).get("tinh_tien") else GIO_NGHI_PHIEN
         if ph["tong_token"] > nguong:
-            return f"ngữ cảnh đã {ph['tong_token']:,} token, vượt ngưỡng {nguong:,}".replace(",", ".")
+            return f"ngữ cảnh đã {round(ph['tong_token'] / 1000)}k token, vượt ngưỡng {round(nguong / 1000)}k"
         if time.time() - ph["luc_cuoi"] > nghi:
             return f"phiên nghỉ quá {nghi // 60} phút"
         return ""

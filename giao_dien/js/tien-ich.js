@@ -10,7 +10,7 @@ export const ngay_gio = (luc) => {
   return gio(luc) + (d.toDateString() === new Date().toDateString() ? "" : ` ${d.getDate()}/${d.getMonth() + 1}`);
 };
 
-export const gon = (n) => n >= 1000 ? (n / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + "K" : String(n);
+export const gon = (n) => n >= 1000 ? (n / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + "k" : String(n);
 export const so = (n) => (n || 0).toLocaleString("vi-VN");
 
 // Màu theo mức đã dùng (ngữ cảnh: 0% lên 100%).
@@ -104,8 +104,8 @@ export function chu_dep(chu) {
 }
 
 // Ảnh gửi kèm tin. Thu nhỏ trước khi gửi: AI chỉ nhận ảnh cỡ vừa, và mọi kiểu ảnh đều về PNG hoặc JPEG.
-export async function doc_anh(tep) {
-  const a = await createImageBitmap(tep), tl = Math.min(1, 2000 / Math.max(a.width, a.height));
+export async function doc_anh(tep, toi_da = 2000) {
+  const a = await createImageBitmap(tep), tl = Math.min(1, toi_da / Math.max(a.width, a.height));
   const o = document.createElement("canvas");
   o.width = Math.max(1, Math.round(a.width * tl)); o.height = Math.max(1, Math.round(a.height * tl));
   const ve = o.getContext("2d");

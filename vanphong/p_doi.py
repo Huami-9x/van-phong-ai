@@ -2,12 +2,14 @@
 
 import re
 import time
+from pathlib import Path
 
 from . import kho_vai
 from .du_an import LoiDuAn
 from .kien_thuc import slug
 from .mo_hinh import MUC_NGHI
 
+THU_MUC_ANH_VAI = Path(__file__).resolve().parent.parent / "giao_dien" / "anh-vai"  # bộ ảnh đại diện mặc định
 AI_HOP_LE = ("claude", "antigravity", "codex", "deepseek")
 VAI_CO_SAN = ["Lập trình", "Kiểm thử", "Thiết kế"]
 
@@ -112,15 +114,17 @@ class PhanDoi:
             st, viec, thu_muc = self.trang_thai_tv(t)
             nang = next((k for k in list(self.kn.values()) if k.ma_tv == t["ma"] and getattr(k, "nang", False)), None)
             kq.append({**{k: t[k] for k in ("ma", "ten", "ai", "vai", "nhiem_vu", "ky_nang", "mo_hinh", "muc_nghi", "nguong_token",
-                                          "ai_du_phong", "ai_goc")},
+                                          "ai_du_phong", "ai_goc", "anh")},
                        "doi_sang": self.doi_sang(t), "ten_mo_hinh": self.ten_mo_hinh(t),
                        "model_nang": self.ten_mo_hinh({"ai": nang.ai, "mo_hinh": nang.mo_hinh, "muc_nghi": nang.muc_nghi}) if nang else "",
                        "id": t["ma"], "la_truong_nhom": bool(t["la_truong_nhom"]), "trang_thai": st, "viec_hien_tai": viec,
                        "thu_muc": thu_muc, "luot": self.luot_cua(t["ai"], t["mo_hinh"] or ""), "chua_doc": self.chua_doc.get(t["ma"], 0),
                        "ket_noi": self.co_ket_noi(t["ma"]), "dang_chay": bool(kn := self.kn_dang_chay(t["ma"])),
                        "bat_dau": kn.luc_gui if kn else 0, "nhom_luot": self.nhom_luot(t),
-                       "ngu_canh": self.ngu_canh.get(t["ma"]) or (self.db.mot(  # vừa mở lại app: lấy số của phiên gần nhất
-                           "SELECT tong_token AS n FROM phien WHERE thanh_vien=? ORDER BY luc_cuoi DESC LIMIT 1", (t["ma"],)) or {}).get("n") or 0,
+                       # phiên còn dùng: của trưởng nhóm hoặc việc chưa xong; đang chạy thì lấy số mới nhất
+                       "ngu_canh": (self.ngu_canh.get(t["ma"]) if kn else 0) or (self.db.mot(
+                           "SELECT tong_token AS n FROM phien WHERE thanh_vien=? AND (ma_viec=0 OR ma_viec IN "
+                           "(SELECT ma FROM viec WHERE trang_thai NOT IN ('xong','huy'))) ORDER BY luc_cuoi DESC LIMIT 1", (t["ma"],)) or {}).get("n") or 0,
                        "nguong": t["nguong_token"] or self.cd["nguong_token"],
                        "dem_nguoi": self.dem_nguoi.get(t["ma"], "")})
         return kq
@@ -184,6 +188,20 @@ class PhanDoi:
         self.chia_ky_nang([ma])
         self.phat_phan("doi")
         return {"ma": ma}
+
+    def lenh_dat_anh(self, d):
+        """Ảnh đại diện riêng: chọn trong bộ ảnh có sẵn (chon="vai:<tên>"), tải ảnh lên (tai=base64), hay về mặc định (chon="")."""
+        self.can_du_an()
+        t = self.tv(d.get("ma", ""))
+        if not t:
+            raise LoiDuAn("Không có người này trong đội.")
+        chon = str(d.get("chon") or "")
+        if d.get("tai"):
+            chon = "anh:" + self._luu_anh([d["tai"]])[0]
+        elif chon and not (re.fullmatch(r"vai:[a-z0-9-]+", chon) and (THU_MUC_ANH_VAI / f"{chon[4:]}.png").is_file()):
+            raise LoiDuAn("Không có ảnh này.")
+        self.db.chay("UPDATE thanh_vien SET anh=? WHERE ma=?", (chon or None, t["ma"]))
+        self.phat_phan("doi")
 
     def lenh_sua_thanh_vien(self, d):
         self.can_du_an()

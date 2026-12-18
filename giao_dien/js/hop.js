@@ -1,11 +1,11 @@
 // Hộp thoại: Cài đặt, Mở thư mục, Dự án mới.
-import { AnhVai, TEN_NGHE } from "./chibi.js";
+import { AnhVai, Chibi, DS_ANH, duong_anh, TEN_NGHE } from "./chibi.js";
 import { ChonMoHinh } from "./chon-mo-hinh.js";
 import { CaiDatTroLy } from "./tro-ly.js";
 import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { chon_thu_muc, goi } from "./api.js";
 import { MAU_THU } from "./chu-de.js";
-import { BT, ChonAI, muc_dung, ngay_gio, so } from "./tien-ich.js";
+import { BT, ChonAI, doc_anh, gon, muc_dung, ngay_gio } from "./tien-ich.js";
 import { DongHanMuc } from "./van-phong.js";
 
 export function Hop({ tieu_de, dong, children, rong }) {
@@ -225,8 +225,9 @@ export function HopThanhVien({ tt, ma, lenh, dong, bao, xac_nhan }) {
   return html`<${Hop} tieu_de=${t ? "Cài đặt " + t.ten : "Thêm nhân viên"} dong=${dong}>
     <form onSubmit=${luu} style="display: flex; flex-direction: column; gap: 10px">
       <label class="nhan">Tên <input class="o-chu" value=${d.ten} onInput=${(e) => o("ten", e.target.value)} /></label>
-      <label class="nhan">Vai <span class="o-vai"><${AnhVai} ...${d} la_truong_nhom=${t && t.la_truong_nhom} />
+      <label class="nhan">Vai <span class="o-vai"><${AnhVai} ...${d} la_truong_nhom=${t && t.la_truong_nhom} anh=${t && t.anh} />
         <input class="o-chu" list="vai-co-san" value=${d.vai} onInput=${(e) => o("vai", e.target.value)} /></span></label>
+      ${t && html`<${ChonAnh} t=${t} lenh=${lenh} />`}
       <datalist id="vai-co-san">${TEN_NGHE.map((x) => html`<option key=${x} value=${x} />`)}</datalist>
       <label class="nhan">Nhiệm vụ <textarea class="o-chu" rows="2" value=${d.nhiem_vu} onInput=${(e) => o("nhiem_vu", e.target.value)}></textarea></label>
       <label class="nhan">AI ngồi ghế này
@@ -235,13 +236,32 @@ export function HopThanhVien({ tt, ma, lenh, dong, bao, xac_nhan }) {
       <label class="nhan">AI dự phòng khi hết lượt
         <${ChonAI} tt=${tt} nhan="AI dự phòng" ds=${tt.du_an.ai_dung.filter((a) => a !== d.ai)} trong="Không có" gia_tri=${d.ai_du_phong} dat=${(v) => o("ai_du_phong", v)} /></label>
       ${t && t.ai !== d.ai && html`<p class="ghi-chu">Đổi AI: phiên mới sẽ đọc bản bàn giao rồi làm tiếp, việc đang dở được giữ lại.</p>`}
-      ${t && html`<label class="nhan">Ngưỡng token riêng (để trống = dùng ngưỡng chung ${tt.cai_dat.nguong_token.toLocaleString("vi-VN")})
+      ${t && html`<label class="nhan">Ngưỡng token riêng (để trống = dùng ngưỡng chung ${gon(tt.cai_dat.nguong_token)})
         <input class="o-chu" type="number" min="10000" step="1000" value=${d.nguong_token} onInput=${(e) => o("nguong_token", e.target.value)} /></label>`}
       <div class="nhom-nut" style="justify-content: space-between">
         <span>${t && !t.la_truong_nhom && html`<button type="button" class="nut nguy" onClick=${xoa}>Bỏ khỏi đội</button>`}</span>
         <button class="nut chinh" type="submit">${t ? "Lưu" : "Thêm"}</button></div>
     </form>
   </${Hop}>`;
+}
+
+// Đổi ảnh đại diện của một người: chọn trong bộ ảnh có sẵn, tải ảnh lên, hay về ảnh theo chức danh. Lưu ngay.
+function ChonAnh({ t, lenh }) {
+  const [mo, dat_mo] = useState(false);
+  const dat = async (x) => { if ((await lenh("dat_anh", { ma: t.ma, ...x })).ok) dat_mo(false); };
+  const tai = async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (f) { const a = await doc_anh(f, 256); await dat({ tai: a.slice(a.indexOf(",") + 1) }); }
+  };
+  return html`<div class="nhan">Ảnh đại diện
+    <div class="nhom-nut" style="align-items: center"><span class=${"av to-av " + t.ai}><${Chibi} ...${t} /></span>
+      <button type="button" class="nut nho" aria-expanded=${mo} onClick=${() => dat_mo(!mo)}>${mo ? "Đóng" : "Đổi ảnh"}</button>
+      <label class="nut nho">Tải ảnh lên<input type="file" accept="image/*" hidden onChange=${tai} /></label>
+      ${t.anh && html`<button type="button" class="nut nho trong" onClick=${() => dat({ chon: "" })}>Về ảnh theo chức danh</button>`}</div>
+    ${mo && html`<div class="luoi-anh">${DS_ANH.map(([tep, ten]) => html`<button type="button" key=${tep} title=${ten} aria-label=${ten}
+      class=${t.anh === "vai:" + tep ? "dang-chon" : ""} onClick=${() => dat({ chon: "vai:" + tep })}><img src=${duong_anh(tep)} alt="" loading="lazy" /></button>`)}</div>`}
+  </div>`;
 }
 
 // "Xem chi tiết": hạn mức và ngữ cảnh của một người. Mở là app hỏi lại số mới, không tốn lượt.
@@ -262,17 +282,20 @@ export function HopHanMuc({ tt, ma, lenh, dong, mo_hop }) {
     ${!t.luot.cua_so.length && html`<p class="ghi-chu">${t.luot.chu}</p>`}
     <p class="ghi-chu">${kq && !kq.cap_nhat ? (t.ai === "codex" ? "Codex chỉ cho hỏi số mới khi đang kết nối. " : "Chưa hỏi được số mới. ") : ""}${t.luot.luc > 0 ? `Số cập nhật lúc ${ngay_gio(t.luot.luc)}.` : ""}</p>
 
-    <div class="dau-muc"><h3>Ngữ cảnh</h3><span>${so(tong)} / ${so(t.nguong)} token</span></div>
+    <div class="dau-muc"><h3>Ngữ cảnh</h3><span>${gon(tong)} / ${gon(t.nguong)} token</span></div>
     <span class=${"thanh-muc to " + (phan.length ? "" : muc_dung(ti_le(tong)))}>
       ${phan.length ? phan.map((x, i) => html`<i key=${x.ten} class=${"mau-" + i % 6} style=${`width: ${ti_le(x.so)}%`}></i>`)
         : html`<i style=${`width: ${Math.min(ti_le(tong), 100)}%`}></i>`}</span>
     <ul class="ds-phan">
-      ${phan.map((x, i) => html`<li key=${x.ten}><i class=${"mau-" + i % 6}></i><span>${x.ten}</span><span>${so(x.so)}</span><b>${pt(x.so)}</b></li>`)}
-      ${!phan.length && html`<li><i class="mau-0"></i><span>Đã dùng</span><span>${so(tong)}</span><b>${pt(tong)}</b></li>`}
-      <li><i></i><span>Còn trống</span><span>${so(Math.max(0, t.nguong - tong))}</span><b>${pt(Math.max(0, t.nguong - tong))}</b></li>
+      ${phan.map((x, i) => html`<li key=${x.ten}><i class=${"mau-" + i % 6}></i><span>${x.ten}</span><span>${gon(x.so)}</span><b>${pt(x.so)}</b></li>`)}
+      ${!phan.length && html`<li><i class="mau-0"></i><span>Đã dùng</span><span>${gon(tong)}</span><b>${pt(tong)}</b></li>`}
+      ${tong <= t.nguong ? html`<li><i></i><span>Còn trống tới mức nén</span><span>${gon(t.nguong - tong)}</span><b>${pt(t.nguong - tong)}</b></li>`
+        : html`<li><i></i><span>Quá mức nén</span><span>${gon(tong - t.nguong)}</span><b>${pt(tong - t.nguong)}</b></li>`}
     </ul>
+    ${tong > t.nguong && html`<p class="ghi-chu">AI chỉ nén được giữa hai lượt, không nén giữa chừng một lượt.${" "}
+      ${t.dang_chay ? "Lượt này xong, tin kế tiếp gửi cho người này sẽ được nén trước." : "Tin kế tiếp gửi cho người này sẽ được nén trước, không cần làm gì thêm."}</p>`}
     ${kq && !phan.length && html`<p class="ghi-chu">${["claude", "deepseek"].includes(t.ai) ? "Nhắn cho người này một tin để mở kết nối thì mới xem được từng phần." : `${ai} chỉ cho biết tổng, không chia từng phần.`}</p>`}
-    <div class="dau-muc"><p class="ghi-chu">Đầy ${so(t.nguong)} token thì AI tự tóm tắt phiên cũ rồi làm tiếp ở phiên mới. Mức thấp hơn thì đỡ tốn lượt hơn.</p>
+    <div class="dau-muc"><p class="ghi-chu">Đầy ${gon(t.nguong)} token thì AI tự tóm tắt phiên cũ rồi làm tiếp ở phiên mới. Mức thấp hơn thì đỡ tốn lượt hơn.</p>
       <button class="nut nho" onClick=${() => mo_hop({ loai: "thanh_vien", ma })}>Đổi mức</button></div>
   </${Hop}>`;
 }

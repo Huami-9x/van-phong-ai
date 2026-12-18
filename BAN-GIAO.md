@@ -10,7 +10,7 @@ Cách làm với người dùng:
 
 ## Trạng thái (15/12/2026, đầu phiên)
 - **Bước 1–10 đã xong** trong đợt làm liền một mạch theo yêu cầu của người dùng. **Bước 11:** đã gắn Codex và DeepSeek, còn Copilot.
-- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, `test_tro_ly.py`, 156 bài, đều đạt (khoảng 6 phút).
+- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, `test_tro_ly.py`, 158 bài, đều đạt (khoảng 6 phút).
   - Chạy với CLI giả lập trong `tests/gia/` (`claude_gia.py` nói stream-json, `agy_gia.py` nói ACP).
   - Chạy trên máy: `chay-thu-tu-dong.bat`.
 - **Chưa thử với CLI thật.** Người dùng cần chạy `thu-cli-that.bat` rồi gửi `thu-cli-that-ket-qua.txt`. Tệp này kiểm:
@@ -79,7 +79,7 @@ Cách làm với người dùng:
 - Bàn làm việc: vòng quanh avatar là lượt 5 giờ (Codex miễn phí: 30 ngày), bên phải là "5 giờ / tuần" (`SoHanMuc`, có cả ở cửa sổ chat). Từ 16/12 giao diện hiện phần **còn lại** (`con_lai`, `muc_con`, `nhip` ở `tien-ich.js`), dữ liệu ở lõi vẫn là phần đã dùng. Xanh, vàng từ 50%, đỏ từ 20% (chỉ là màu hiển thị; ngưỡng app tự dừng vẫn theo `muc`). Bấm avatar hoặc % mở bảng chi tiết (`BangHanMuc`, popover có sẵn của trình duyệt), bấm tên mở chat. Ngữ cảnh nằm trong bảng "Xem tất cả".
 - Bảng "Xem tất cả" (`HopHanMuc`, `lenh_xem_han_muc`) hỏi lại số, không gửi tin nên không tốn lượt: Claude dùng `get_usage` và `get_context_usage` (từng phần của ngữ cảnh, cần đang kết nối), Codex dùng `account/rateLimits/read` (cần đang kết nối), Antigravity chạy `agy usage`. Nhiều nhóm model thì lấy nhóm dùng nhiều nhất.
 - Giao diện gọi `lam_moi_han_muc` mỗi phút khi cửa sổ đang hiện; `_hoi_lai` chặn hỏi dồn. Trước đó Antigravity chỉ được hỏi sau lượt và cách nhau 5 phút nên số bị cũ.
-- Avatar chibi: `giao_dien/js/chibi.js`, SVG tự vẽ, 14 nghề và một hình chung. `tim_nghe` so từ khóa không dấu trong chức danh, nghề đứng trước thắng; thêm nghề thì thêm một dòng vào `NGHE`.
+- Ảnh đại diện (18/12/2026): `giao_dien/anh-vai/*.png` là 42 ảnh chibi của người dùng (gốc ở `Pictures/AI_Office_Chibi_Avatars/Avatar_Tron`, đã thu 192px, cắt tròn trong suốt). `chibi.js`: bảng `ANH` [tệp, tên, từ khóa không dấu], dòng trước thắng, từ rộng để cuối; `tim_anh`, `nguon_anh`. Trưởng nhóm mặc định "Quản lý Dự án IT (PM)", trợ lý "Trợ lý Tổng Giám đốc", tin của người dùng "Tổng Giám đốc (CEO)", chức danh lạ "Hành chính Văn phòng". Ảnh riêng: cột `thanh_vien.anh` (`sql/007`): NULL | `vai:<tệp>` | `anh:<tệp>` (tải lên, lưu thư mục ảnh của dự án qua `_luu_anh`, thu 256px). Lệnh `dat_anh`; giao diện `ChonAnh` trong hộp Cài đặt nhân viên.
 - Dòng "đang làm gì" (`DongLam`, `dang_lam`): `ket_noi._mo_buoc` và `_het_buoc` báo công cụ bắt đầu, xong; công cụ cuối xong thì báo loại `nghi` (đang suy nghĩ). `xem_doi` có `bat_dau` để đếm giây. Mở dự án mà số cũ đã quá giờ mở lại thì app hỏi lại Claude và Antigravity một lần (`hoi_so_het_han`). Số lưu từ trước chưa có `cua_so`, nên chỉ hiện một cửa sổ (vòng) tới lần cập nhật sau.
 
 ## Đợt sửa lỗi và chức năng mới, đêm 15/12/2026 (chưa commit)
@@ -134,7 +134,7 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
 - **Chỉ hỏi:** cột `hang_doi.chi_hoi` (`sql/006`), `kn.chi_hoi`; chặn ở `goi_cong_cu` (`KHONG_KHI_HOI`), `_quyet_quyen`, `_xet_lenh`. Không bấm nút thì dựa vào lời dặn `CACH_LAM_TRUONG_NHOM`.
 - **Ngữ cảnh:** agy báo ngay trong lượt (`kn_ngu_canh`); mở lại app lấy từ bảng `phien`. Viền sáng: `.vien-sang` khi `dang_chay`.
 - **Kỹ năng riêng:** công cụ `ghi_ky_nang`, `kien_thuc.kho_rieng`. Mục lục không tính vào `bam` lời dặn, nên ghi kỹ năng không làm mở phiên mới.
-- **Nén ngữ cảnh:** `_gui_nen`, `_nen_xong`, mẫu `loi_dan.NEN`, lưu `ban-giao/nen-<khóa>.md`. Chỉ chạy khi vượt ngưỡng và có tin mới cần gửi; tin chờ trong hàng đợi tới khi nén xong. Nén sớm: `nen_som[(ma_tv, ma_viec)]` = số token tối thiểu, lấy ra trong `_day_that`; `nen_som_truong_nhom()` (nửa ngưỡng) gọi ở `duyet_ke_hoach` và lúc giai đoạn xong; `tra_lai` từ lần 2 đặt 0 cho việc đó. Chỉ giữ trong bộ nhớ, tắt app thì mất cờ (không sao, vẫn còn ngưỡng thường).
+- **Nén ngữ cảnh:** `_gui_nen`, `_nen_xong`, mẫu `loi_dan.NEN`, lưu `ban-giao/nen-<khóa>.md`. Chỉ chạy khi vượt ngưỡng và có tin mới cần gửi; tin chờ trong hàng đợi tới khi nén xong. Nén sớm: `nen_som[(ma_tv, ma_viec)]` = số token tối thiểu, lấy ra trong `_day_that`; `nen_som_truong_nhom()` (nửa ngưỡng) gọi ở `duyet_ke_hoach` và lúc giai đoạn xong; `tra_lai` từ lần 2 đặt 0 cho việc đó. Chỉ giữ trong bộ nhớ, tắt app thì mất cờ (không sao, vẫn còn ngưỡng thường). Số ngữ cảnh ở thẻ người (`xem_doi`) chỉ lấy phiên còn dùng (trưởng nhóm, việc chưa xong/hủy): trước đây việc đã xong vẫn hiện số cũ đỏ dù không bao giờ nén. Hộp ngữ cảnh: số dạng k (`gon`), quá mức thì ghi "nén ở tin kế tiếp".
 - **DeepSeek:** `deepseek.py`. Không có key thì `env` báo lỗi chứ không trả rỗng, để Claude Code không chạy nhầm bằng gói Claude. `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` giấu key khỏi lệnh AI chạy.
 - **Đã thử với Antigravity thật:** hỏi thì chỉ trả lời, tự sang giai đoạn 2, nén 44K token rồi vẫn nhớ câu hỏi đầu.
 - **DeepSeek mới thử với Claude Code thật và máy chủ giả:** đúng địa chỉ, đúng model, xin quyền được, lệnh con không thấy key. **Chưa thử** key thật, số dư thật, AI tự ghi kỹ năng trong việc thật, nén với Claude và Codex thật.

@@ -43,7 +43,7 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
 - Trong bảng đó, vạch đứng trên thanh tuần là mức nên còn nếu dùng đều mỗi ngày. **Vượt 13%** là đang dùng nhanh hơn mức đó.
 - App tự hỏi lại số mỗi phút khi cửa sổ đang mở, không tốn lượt; nút ↻ để hỏi ngay. Riêng Codex chỉ có số mới khi đang kết nối. Giờ của số nằm ở đầu bảng.
 - **Xem chi tiết và ngữ cảnh** cho biết ngữ cảnh gồm những phần nào (chỉ Claude cho biết từng phần).
-- **Hình chibi** theo chức danh (kính lúp là kiểm thử, tai nghe là lập trình, mũ nồi là thiết kế…), màu nền theo AI. Đổi chức danh thì hình tự đổi; chức danh lạ dùng hình bảng kiểm.
+- **Ảnh đại diện** theo chức danh (lập trình, kiểm thử, thiết kế, kế toán… 42 ảnh), màu viền theo AI. Đổi chức danh thì ảnh tự đổi; chức danh lạ thì dùng ảnh “Hành chính Văn phòng”. Muốn đổi ảnh riêng một người: mở Cài đặt người đó → **Đổi ảnh** (chọn trong 42 ảnh) hoặc **Tải ảnh lên**; **Về ảnh theo chức danh** để bỏ.
 - **Đang làm gì:** ai đang chạy thì phòng chung và cửa sổ chat có một dòng mờ, ví dụ "Đang chạy lệnh… 6 giây ›". Bấm vào để xem các bước.
 - **Viền sáng chạy quanh ô:** người đó đang làm. Rảnh thì không có.
 - Bấm vào tên để mở chat. Thu nhỏ chat thì còn biểu tượng tròn ở góc phải, bấm vào để mở lại. Lập kế hoạch và Nhờ phân vai nằm trong cửa sổ chat của Trưởng nhóm.

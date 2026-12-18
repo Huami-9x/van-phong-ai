@@ -2,12 +2,12 @@
 // hỏi khác thì AI chọn trong Cài đặt trả lời, chỉ xem và tra cứu.
 import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { goi } from "./api.js";
+import { ANH_TRO_LY, duong_anh } from "./chibi.js";
 import { ChonMoHinh } from "./chon-mo-hinh.js";
 import { BT, chu_dep, ngay_gio } from "./tien-ich.js";
 
 const CO = 58, LE = 10, NGUONG_KEO = 6;
 
-const MAT = html`<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="6" y="10" width="22" height="16" rx="7"/><path d="M17 10V5M3 17v3M31 17v3M13 21c2 2 6 2 8 0"/><g fill="currentColor"><circle cx="17" cy="4" r="1.2"/><circle cx="13" cy="16.5" r=".8"/><circle cx="21" cy="16.5" r=".8"/></g></svg>`;
 
 function Phong({ p }) {
   return html`<section class="phong-tom-tat">
@@ -179,7 +179,7 @@ export function TroLy({ tt, lenh, bao, mo, dat_mo, mo_cai_dat }) {
       aria-label=${`Trợ lý.${cho ? ` ${cho} thẻ chờ bạn.` : ""} Enter để mở, phím mũi tên để dời`}
       onPointerDown=${nhan} onPointerMove=${dich} onPointerUp=${tha} onPointerCancel=${bo_keo} onKeyDown=${phim}
       onClick=${() => { if (vua_keo.current) vua_keo.current = false; else dat_mo(!mo); }}>
-      ${MAT}${cho > 0 && html`<span class="so-cho">${cho > 99 ? "99+" : cho}</span>`}</button>
+      <img src=${duong_anh(ANH_TRO_LY)} alt="" draggable="false" />${cho > 0 && html`<span class="so-cho">${cho > 99 ? "99+" : cho}</span>`}</button>
     ${hien && html`<section ref=${o_chat} class="popup khung-tro-ly" style=${khung} role="dialog" aria-label="Chat với trợ lý">
       <div class="dau-pop"><div class="ten"><b>Trợ lý</b><small>${tl.ai ? tl.ten_ai + " · chỉ xem, không sửa dự án" : "Chỉ xem, không sửa dự án"}</small></div>
         ${tl.tin.length > 0 && html`<button class="nut nho" title="Bắt đầu cuộc chat mới. Chat cũ vẫn giữ để trợ lý tra lại." onClick=${moi} disabled=${tl.ban}>Chuyện mới</button>`}

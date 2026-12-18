@@ -3,7 +3,7 @@ import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module
 import { NutModel } from "./chon-mo-hinh.js";
 import { TheHoi } from "./the.js";
 import { Avatar, DongLam, SoHanMuc } from "./van-phong.js";
-import { AnhTin, BT, chu_dep, doc_anh, so } from "./tien-ich.js";
+import { AnhTin, BT, chu_dep, doc_anh, gon } from "./tien-ich.js";
 
 const TOI_DA_ANH = 6;
 
@@ -70,7 +70,7 @@ function Popup({ tt, id, thu_nho, dat_thu_nho, dong, lenh, mo_hop, xac_nhan, bao
         ${viec && html`<button class="nut nho" title="Đưa tệp của việc này về một mốc trước đó" onClick=${() => mo_hop({ loai: "quay_lai", ma: viec.ma })}>${BT.quay_lai} Quay lại</button>`}
         <${NutModel} tt=${tt} t=${t} lenh=${lenh} id=${"model-" + id} lop="nut nho" />
         <${SoHanMuc} tt=${tt} t=${t} mo_hop=${mo_hop} lenh=${lenh} id=${"han-muc-chat-" + id} />
-        ${t.ngu_canh > 0 && html`<span class="phu" title=${`${so(t.ngu_canh)} / ${so(t.nguong)} token`}>Ngữ cảnh ${Math.round(t.ngu_canh / t.nguong * 100)}%</span>`}
+        ${t.ngu_canh > 0 && html`<span class="phu" title=${`${gon(t.ngu_canh)} / ${gon(t.nguong)} token`}>Ngữ cảnh ${Math.round(t.ngu_canh / t.nguong * 100)}%</span>`}
         ${t.dem_nguoi && html`<span class="canh-bao">Bộ nhớ đệm đã nguội</span>`}
         ${loi && html`<button class="nut nho chinh" onClick=${ket_noi_lai}>Kết nối lại</button>`}
         ${!loi && t.ket_noi && html`<button class="nut nho trong" onClick=${ket_noi_lai} title="Tắt kết nối rồi mở lại">${BT.lam_moi}</button>`}

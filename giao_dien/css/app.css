@@ -166,7 +166,12 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px
 .av.antigravity { background: var(--av-agy-nen); color: var(--av-agy-chu); }
 .av.deepseek { background: var(--av-deepseek-nen); color: var(--av-deepseek-chu); }
 .av.codex { background: var(--av-codex-nen); color: var(--av-codex-chu); }
-.chibi { width: 100%; height: 100%; border-radius: 50%; display: block; }
+.chibi { width: 100%; height: 100%; border-radius: 50%; display: block; object-fit: cover; }
+.av.to-av { width: 64px; height: 64px; }
+.luoi-anh { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; max-height: 260px; overflow-y: auto; padding: 4px; }
+.luoi-anh button { padding: 0; border: 2px solid transparent; border-radius: 50%; background: none; cursor: pointer; aspect-ratio: 1; }
+.luoi-anh button:hover, .luoi-anh button:focus-visible { border-color: var(--nhan); } .luoi-anh .dang-chon { border-color: var(--nhan); box-shadow: 0 0 0 2px var(--nhan); }
+.luoi-anh img { width: 100%; height: 100%; border-radius: 50%; display: block; }
 .o-vai { display: flex; align-items: center; gap: 8px; } .o-vai .o-chu { flex: 1; min-width: 0; }
 .av.nho-av { width: 32px; height: 32px; font-size: 12px; }
 .cham { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--mat); }
@@ -365,7 +370,7 @@ select.o-chu { width: auto; }
 .bong-tro-ly { position: fixed; left: 0; top: 0; z-index: 35; width: 58px; height: 58px; padding: 0; border-radius: 50%; border: 3px solid var(--mat); background: var(--nhan); color: var(--tren-nhan);
   box-shadow: var(--bong); display: grid; place-items: center; cursor: grab; touch-action: none; transition: transform .25s cubic-bezier(.2, 1.1, .4, 1); }
 .bong-tro-ly.keo { cursor: grabbing; transition: none; z-index: 45; }
-.bong-tro-ly svg { width: 34px; pointer-events: none; }
+.bong-tro-ly svg { width: 34px; pointer-events: none; } .bong-tro-ly img { width: 100%; height: 100%; border-radius: 50%; pointer-events: none; display: block; }
 .bong-tro-ly .so-cho { position: absolute; top: -7px; right: -7px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #B91C1C; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 .bo-tro-ly { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 44; width: 64px; height: 64px; border-radius: 50%; background: var(--chu); color: var(--nen); display: grid; place-items: center; transition: transform .15s; }
 .bo-tro-ly svg { width: 26px; } .bo-tro-ly.trung { background: #B91C1C; color: #fff; transform: translateX(-50%) scale(1.25); }

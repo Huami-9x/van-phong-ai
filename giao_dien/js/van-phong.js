@@ -1,6 +1,6 @@
 // Trang chính (phương án C): bàn làm việc của từng người, thẻ cần bạn quyết, phòng làm việc.
 import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
-import { Chibi } from "./chibi.js";
+import { ANH_CEO, Chibi, duong_anh } from "./chibi.js";
 import { KhuThe, TheGop } from "./the.js";
 import { AnhTin, BT, chu_con, chu_dep, chu_tat, con_bao_lau, con_lai, dang_lam, gio, gon, ngay_gio, muc_con, muc_dung, nhip, ten_cua_so, ten_nguoi } from "./tien-ich.js";
 
@@ -132,7 +132,7 @@ function DongTin({ tt, t, truoc }) {
   const tiep = !ngay && ["nguoi", "den", "loai", "ma_viec"].every((k) => truoc[k] === t[k]) && t.luc - truoc.luc < 300;
   const ten = ten_nguoi(tt, t.nguoi), tv = tt.doi.find((x) => x.id === t.nguoi);
   return html`${ngay}<div class=${"dong-tin" + (tiep ? " tiep" : "")}>
-    ${tiep ? html`<span class="cho-av"></span>` : html`<span class=${"av nho-av " + (tv ? tv.ai : "")} aria-hidden="true">${tv ? html`<${Chibi} ...${tv} />` : chu_tat(ten)}</span>`}
+    ${tiep ? html`<span class="cho-av"></span>` : html`<span class=${"av nho-av " + (tv ? tv.ai : "")} aria-hidden="true">${tv ? html`<${Chibi} ...${tv} />` : t.nguoi === "nguoi_dung" ? html`<img class="chibi" src=${duong_anh(ANH_CEO)} alt="" />` : chu_tat(ten)}</span>`}
     <div class="noi">
       ${!tiep && html`<div class="dau-tin"><b>${ten}</b>${NHAN_LOAI[t.loai] && html`<span class=${"nhan-nho " + MAU_LOAI[t.loai]}>${NHAN_LOAI[t.loai]}</span>`}
         ${ma}${t.den && html`<span>→ ${ten_nguoi(tt, t.den)}</span>`}<span class="gio">${gio(t.luc)}</span></div>`}

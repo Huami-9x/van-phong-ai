@@ -577,6 +577,29 @@ class HoiVaGiaiDoan(NenLuong):
         self.assertEqual(self.vp.xem_doi()[0]["ngu_canh"], n)
 
 
+    def test_viec_xong_thi_khong_hien_ngu_canh_cu(self):
+        os.environ["GIA_TN"] = "cho"
+        self.lenh("sua_thanh_vien", ma="laptrinh1", ai="antigravity")
+        ma = self.vp.tao_viec("laptrinh1", "Sửa", "x", [], ["a.txt"])
+        self.vp.phan_viec()
+        ngu = lambda: next(x for x in self.vp.xem_doi() if x["ma"] == "laptrinh1")["ngu_canh"]
+        self.cho(lambda: ngu() and not self.vp.kn_dang_chay("laptrinh1"), mo_ta="có số ngữ cảnh của việc")
+        self.vp._doi_trang_thai(ma, "xong")
+        self.assertEqual(ngu(), 0, "phiên của việc đã xong không còn dùng: không hiện, không báo đỏ")
+
+    def test_doi_anh_dai_dien(self):
+        anh = lambda: next(x for x in self.vp.xem_doi() if x["ma"] == "laptrinh1")["anh"]
+        self.assertIsNone(anh(), "mặc định theo chức danh")
+        self.lenh("dat_anh", ma="laptrinh1", chon="vai:ky-su-ai")
+        self.assertEqual(anh(), "vai:ky-su-ai")
+        self.assertIn("Không có ảnh", self.vp.xu_ly("dat_anh", {"ma": "laptrinh1", "chon": "vai:../../x"})["loi"])
+        png = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 50).decode()
+        self.lenh("dat_anh", ma="laptrinh1", tai=png)
+        self.assertRegex(anh(), r"^anh:[0-9a-f]{16}\.png$")
+        self.assertTrue((self.vp.thu_muc_anh() / anh()[4:]).exists())
+        self.lenh("dat_anh", ma="laptrinh1", chon="")
+        self.assertIsNone(anh())
+
 class KyNangRiengVaNen(NenLuong):
     def ghi(self, ma, ten="dong-goi"):
         goi = f'#GỌI ghi_ky_nang {{"ten": "{ten}", "mo_ta": "khi đóng gói {ma}", "noi_dung": "1. chạy build"}}'
