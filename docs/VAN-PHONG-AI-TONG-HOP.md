@@ -63,6 +63,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 - Tên app: **Văn phòng AI**. Lối tắt trên Desktop: "Văn phòng AI". Cài lại thì tự xóa lối tắt cũ "Nhóm Chat AI".
 - Chỉ mở được một bản app cùng lúc. Mở bản thứ hai thì app báo "App đang chạy rồi".
 - Máy chủ cục bộ chỉ nghe ở 127.0.0.1, kiểm tra Host, có mã truy cập cho giao diện. AI có mã riêng, chỉ dùng được để xin quyền.
+- Người dùng bật được điều khiển từ điện thoại qua Tailscale Serve (mạng riêng, không công khai; duyệt 18/12/2026). Khi đó máy chủ nhận thêm Host tên máy Tailscale, điện thoại vào bằng mã QR dùng một lần, sau đó nhớ bằng mã điện thoại (app chỉ lưu bản băm, có nút Đổi mã). Xem `docs/thiet-ke/DIEN-THOAI.md`.
 
 ## 2. Giao diện
 

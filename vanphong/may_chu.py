@@ -4,6 +4,7 @@
 - Mở bằng trình duyệt: dùng mã một lần (`tao_ma_mot_lan`) đổi thành cookie HttpOnly, vì dòng lệnh
   của trình duyệt thì chương trình khác đọc được.
 - Kiểm tra Host để trang web lạ trỏ tên miền về 127.0.0.1 không gọi được.
+- Điện thoại (qua Tailscale Serve, xem p_dien_thoai.py): mọi yêu cầu phải có thêm cookie mã điện thoại đúng.
 """
 
 import json
@@ -33,6 +34,8 @@ def tao_may_chu(loi, token: str, cong: int = 0) -> MayChu:
     ma_mot_lan: dict[str, float] = {}
     khoa_ma = threading.Lock()
     COOKIE = f"vanphong={token}; HttpOnly; SameSite=Strict; Path=/"
+    # Lax: link quét từ camera là điều hướng từ ngoài vào, Strict có thể không gửi cookie
+    COOKIE_DT = "vanphong_dt={}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=31536000"
 
     def tao_ma_mot_lan(song: float = 120) -> str:
         ma = secrets.token_urlsafe(18)
@@ -64,18 +67,40 @@ def tao_may_chu(loi, token: str, cong: int = 0) -> MayChu:
 
         def _dung_may(self) -> bool:
             cong_nghe = self.server.server_address[1]
-            return self.headers.get("Host") in (f"127.0.0.1:{cong_nghe}", f"localhost:{cong_nghe}")
+            host = self.headers.get("Host")
+            return host in (f"127.0.0.1:{cong_nghe}", f"localhost:{cong_nghe}") or bool(loi.dt_host) and host == loi.dt_host
+
+        def _qua_dt(self) -> bool:
+            # Tailscale Serve thêm X-Forwarded-For; cửa sổ trên máy không có, trang web lạ không tự thêm được (cần CORS)
+            return self.headers.get("Host") == loi.dt_host or "X-Forwarded-For" in self.headers
+
+        def _cookie(self, ten: str) -> str:
+            try:
+                c = SimpleCookie(self.headers.get("Cookie") or "").get(ten)
+            except Exception:
+                return ""
+            return c.value if c else ""
+
+        def _chan_dt(self) -> bool:
+            """Yêu cầu đến từ điện thoại mà điều khiển từ điện thoại đang tắt, hoặc thiếu / sai mã điện thoại."""
+            if not self._qua_dt():
+                return False
+            if not loi.dt_host:
+                self._json({"loi": "Điều khiển từ điện thoại đang tắt."}, 403)
+                return True
+            ma = self._cookie("vanphong_dt")
+            if not (ma and loi.dt_dung(ma)):
+                self._json({"loi": "Điện thoại này chưa được cho vào. Trên máy tính, vào Cài đặt, bấm Mở trên điện thoại rồi quét mã QR."}, 403)
+                return True
+            return False
 
         def _dung_token(self, qs=None) -> bool:
             t = self.headers.get("X-Token") or ((qs or {}).get("t") or [""])[0]
             return bool(t) and secrets.compare_digest(t, token)
 
         def _dung_cookie(self) -> bool:
-            try:
-                c = SimpleCookie(self.headers.get("Cookie") or "").get("vanphong")
-            except Exception:
-                return False
-            return bool(c) and secrets.compare_digest(c.value, token)
+            c = self._cookie("vanphong")
+            return bool(c) and secrets.compare_digest(c, token)
 
         # ---------- GET ----------
         def do_GET(self):
@@ -83,6 +108,13 @@ def tao_may_chu(loi, token: str, cong: int = 0) -> MayChu:
             qs = parse_qs(u.query)
             if not self._dung_may():
                 return self._json({"loi": "Sai địa chỉ máy chủ"}, 403)
+            if self._qua_dt() and u.path == "/" and qs.get("ma") and loi.dt_host:
+                return self._doi_ma(qs["ma"][0], dt=True)
+            if self._chan_dt():
+                return
+            if self._qua_dt() and u.path == "/":
+                loi.dt_ghi_vao(self.headers.get("User-Agent") or "")
+                return self._trang_chu()
             if u.path == "/":
                 if qs.get("ma"):
                     return self._doi_ma(qs["ma"][0])
@@ -101,12 +133,13 @@ def tao_may_chu(loi, token: str, cong: int = 0) -> MayChu:
                 return self._su_kien()
             self._json({"loi": "Không có"}, 404)
 
-        def _doi_ma(self, ma: str):
+        def _doi_ma(self, ma: str, dt: bool = False):
             with khoa_ma:
                 het = ma_mot_lan.pop(ma, 0)
             if het < time.monotonic():
-                return self._json({"loi": "Mã mở app đã dùng rồi hoặc hết hạn. Hãy mở lại app bằng biểu tượng."}, 403)
-            self._gui(303, b"", "text/plain", {"Location": "/", "Set-Cookie": COOKIE})
+                return self._json({"loi": "Mã QR đã dùng rồi hoặc hết hạn. Bấm Mở trên điện thoại để lấy mã mới." if dt
+                                   else "Mã mở app đã dùng rồi hoặc hết hạn. Hãy mở lại app bằng biểu tượng."}, 403)
+            self._gui(303, b"", "text/plain", {"Location": "/", "Set-Cookie": COOKIE_DT.format(loi.dt_tao_ma()) if dt else COOKIE})
 
         def _trang_chu(self):
             html = (THU_MUC_GIAO_DIEN / "index.html").read_text("utf-8").replace("__MA_GIAO_DIEN__", token)
@@ -163,6 +196,8 @@ def tao_may_chu(loi, token: str, cong: int = 0) -> MayChu:
             than = self.rfile.read(int(dai))
             if not self._dung_may():
                 return self._json({"loi": "Sai địa chỉ máy chủ"}, 403)
+            if self._chan_dt():
+                return
             noi_bo = duong.startswith("/api/noi-bo/")
             ma_kn = self.headers.get("X-Ma-Ket-Noi") or ""
             # AI chỉ có mã riêng của kết nối: dùng được cho xin quyền và công cụ MCP, không gọi được lệnh của giao diện
@@ -185,5 +220,5 @@ def tao_may_chu(loi, token: str, cong: int = 0) -> MayChu:
             self._json(loi.xu_ly(str(d.pop("lenh", "")), d))
 
     may = MayChu(("127.0.0.1", cong), XuLy)
-    may.tao_ma_mot_lan = tao_ma_mot_lan
+    may.tao_ma_mot_lan = loi.tao_ma_mot_lan = tao_ma_mot_lan  # loi: tạo mã QR cho điện thoại
     return may

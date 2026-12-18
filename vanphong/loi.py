@@ -24,6 +24,7 @@ from .csdl import CSDL
 from .du_an import LoiDuAn
 from .gioi_han import GioiHanLuotGoi
 from .luot_dung import SoLuot
+from .p_dien_thoai import PhanDienThoai
 from .p_doi import PhanDoi
 from .p_lap_doi import PhanLapDoi, kiem_tai_lieu
 from .p_ket_noi import PhanKetNoi
@@ -49,7 +50,8 @@ class DuAnDaDong(Exception):
     """Luồng nền của dự án cũ chạm vào dữ liệu sau khi dự án đã đóng."""
 
 
-class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, PhanThem, PhanTroLy, PhanKiemDinh):
+class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, PhanThem, PhanTroLy, PhanKiemDinh,
+               PhanDienThoai):
     def __init__(self, cai_dat: CaiDat, url_app: str = ""):
         self.cd = cai_dat
         self.url_app = url_app
@@ -356,6 +358,7 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
 
     def tat_app(self):
         self.cho_gop_xong()
+        self._dt_dong_cong()
         self.tat_moi_ket_noi()
         self._tl_dong()
 

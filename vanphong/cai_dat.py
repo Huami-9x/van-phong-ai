@@ -52,6 +52,8 @@ MAC_DINH = {
     "tro_ly_chuyen": 1,
     "tro_ly_mo_hinh": "",
     "tro_ly_muc_nghi": "",
+    # Điều khiển từ điện thoại qua Tailscale: chỉ lưu bản băm mã của từng điện thoại đã quét QR
+    "dien_thoai": {"bat": False, "ma_bam": [], "lan_cuoi": None},
 }
 
 
