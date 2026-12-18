@@ -70,6 +70,7 @@ function App() {
           case "gan_day": return { ...t, gan_day: ev.gan_day };
           case "cai_dat": return { ...t, cai_dat: ev.cai_dat };
           case "giao_dien": ap_dung(ev.giao_dien); return { ...t, giao_dien: ev.giao_dien };
+          case "tro_ly": return { ...t, tro_ly: ev.du_lieu };
           default: return t;
         }
       });
@@ -129,7 +130,7 @@ function App() {
     ${noi_dung}
     ${co_doi && html`<${KhuQuyen} the=${tt.the} lenh=${lenh} />`}
     ${co_doi && html`<${KhuPopup} ...${p} popup=${popup} thu_nho=${thu_nho} dat_thu_nho=${dat_thu_nho} dong=${dong_popup} />`}
-    <${TroLy} tt=${tt} lenh=${lenh} bao=${bao} mo=${mo_tro_ly} dat_mo=${dat_mtl} />
+    <${TroLy} tt=${tt} lenh=${lenh} bao=${bao} mo=${mo_tro_ly} dat_mo=${dat_mtl} mo_cai_dat=${() => mo_hop("cai_dat")} />
     <div class="khu-bao" aria-live="polite">
       ${bao_ds.map((b) => html`<button key=${b.id} class=${"bao" + (b.loai ? " " + b.loai : "")}
         onClick=${() => { dat_bao((ds) => ds.filter((x) => x.id !== b.id)); if (b.mo && !popup.includes(b.mo)) bat_tat(b.mo); }}>${b.noi_dung}</button>`)}

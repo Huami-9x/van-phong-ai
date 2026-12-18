@@ -21,6 +21,7 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
    - Trưởng nhóm hỏi lại bằng thẻ chọn: lựa chọn nên dùng đứng đầu, ghi "(khuyên dùng)".
    - Trưởng nhóm lập kế hoạch rồi trình cho bạn: thẻ "Duyệt kế hoạch" ở góc phải trên.
 3. **Trưởng nhóm giao việc.** Thanh "Xong 1/4 · 25%" ở đầu trang cho biết đội làm tới đâu, bấm vào thì mở Bảng việc.
+   - Ô **Tệp đang khóa** ở đầu Bảng việc (chữ xám, có ổ khóa) cho biết tệp nào đang có nhân viên giữ, việc nào và đang ở bước nào. Trong lúc đó app không cho giao việc khác sửa các tệp này. Việc xong (đã gộp) hay bị hủy thì tệp tự mở.
    - Mỗi việc làm trong một thư mục riêng `.van-phong-ai\viec\<mã>`, trên nhánh riêng `vp/viec-<mã>`.
    - Nhân viên chỉ được sửa tệp trong phạm vi được giao. Chưa rõ thì nhân viên hỏi trưởng nhóm, không hỏi bạn.
 4. **Nhân viên làm xong.** App tự commit vào nhánh của việc, rồi chạy cổng kiểm tra:
@@ -58,6 +59,7 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
 - Bấm tên dự án để mở, các trang của nó bung ra ngay bên dưới. Thứ tự dự án giữ nguyên.
 - Di chuột vào tên dự án để **ghim** lên đầu hoặc bỏ khỏi danh sách. Nút ba vạch cạnh chữ DỰ ÁN để sắp xếp.
 - **Trợ lý** là bong bóng tròn nổi trên mọi trang. Kéo đi đâu cũng được, bấm để mở, thả vào dấu ✕ ở đáy để ẩn. Bấm “Trợ lý” ở cuối thanh bên để hiện lại. Nút “Tới đâu rồi?” cho xem việc của mọi dự án, không tốn lượt AI. Số đỏ là số thẻ đang chờ bạn bấm.
+- Muốn **hỏi trợ lý** bất cứ điều gì (việc tới đâu, kỹ năng nào dùng cho việc gì, tra cứu trên mạng) thì chọn AI cho trợ lý trong **Cài đặt**, mục “AI của trợ lý”. Trợ lý chỉ xem và tra cứu: không sửa tệp, không chạy lệnh, không giao việc. Muốn mở một trang web thì nó hỏi bạn trước (riêng Codex tự mở trang, app có ghi cảnh báo). Antigravity có thể tự sửa tệp mà không hỏi; hễ thấy vậy app dừng nó ngay và báo đỏ tên tệp. Nhờ trợ lý “cài kỹ năng” thì nó soạn rồi hiện thẻ: bạn xem nội dung, bỏ bớt vai nếu muốn, bấm “Lưu vào kho” thì kỹ năng mới vào kho chung và nhân viên các vai đó ở mọi dự án đều có. Mỗi câu hỏi tính một lượt. “Chuyện mới” để bắt đầu cuộc chat mới; chat cũ vẫn giữ để trợ lý tra lại.
 - Văn phòng, Bảng việc, Kỹ năng, Bộ nhớ là riêng từng dự án. **Kho kỹ năng**, Tài khoản, Cài đặt ở cuối thanh bên là của cả app.
 
 ## Trưởng nhóm làm việc với bạn thế nào

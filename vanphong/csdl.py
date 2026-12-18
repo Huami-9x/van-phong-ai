@@ -10,7 +10,7 @@ COT_JSON = {"tieu_chi", "pham_vi", "bi_chan_boi", "tep_doc", "tep_doi", "cong", 
 
 
 class CSDL:
-    def __init__(self, duong: Path, chi_doc: bool = False):
+    def __init__(self, duong: Path, chi_doc: bool = False, thu_muc_sql: Path = THU_MUC_SQL):
         self.duong = Path(duong)
         self._k = threading.RLock()
         if chi_doc:  # xem dự án đang đóng: không tạo tệp, không nâng cấp
@@ -19,6 +19,7 @@ class CSDL:
             self.cn.row_factory = sqlite3.Row
             return
         self.duong.parent.mkdir(parents=True, exist_ok=True)
+        self.thu_muc_sql = thu_muc_sql
         self.cn = sqlite3.connect(str(self.duong), check_same_thread=False, isolation_level=None, timeout=10)
         self.cn.row_factory = sqlite3.Row
         self.cn.execute("PRAGMA journal_mode=WAL")
@@ -29,7 +30,7 @@ class CSDL:
         with self._k:
             self.cn.execute("CREATE TABLE IF NOT EXISTS _phien_ban (ten TEXT PRIMARY KEY)")
             da = {r[0] for r in self.cn.execute("SELECT ten FROM _phien_ban")}
-            for f in sorted(THU_MUC_SQL.glob("*.sql")):
+            for f in sorted(self.thu_muc_sql.glob("*.sql")):
                 if f.name not in da:
                     self.cn.executescript(f.read_text("utf-8"))
                     self.cn.execute("INSERT INTO _phien_ban VALUES (?)", (f.name,))

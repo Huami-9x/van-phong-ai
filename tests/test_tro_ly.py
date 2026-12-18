@@ -1,5 +1,6 @@
-"""Trợ lý của công ty: tóm tắt mọi phòng (không tốn lượt AI), chỗ đặt bong bóng."""
+"""Trợ lý của công ty: tóm tắt mọi phòng (không tốn lượt AI), chỗ đặt bong bóng, hỏi đáp bằng AI."""
 
+import json
 import sqlite3
 import sys
 import time
@@ -72,3 +73,115 @@ class TroLy(NenLuong):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HoiDap(NenLuong):
+    def setUp(self):
+        super().setUp()
+        self.lenh("tro_ly_chon_ai", ai="claude")
+
+    def tl(self):
+        return self.vp.tl_trang_thai()
+
+    def hoi(self, chu, cho="tro_ly"):
+        n = len(self.tl()["tin"])
+        self.lenh("tro_ly_gui", noi_dung=chu)
+        return self.cho(lambda: not self.tl()["ban"] and len(self.tl()["tin"]) > n + 0 and self.tl()["tin"][-1]["nguoi"] == cho
+                        and self.tl()["tin"][-1], mo_ta="trợ lý trả lời")["noi_dung"]
+
+    def test_phai_chon_ai_truoc(self):
+        self.lenh("tro_ly_chon_ai", ai="")
+        kq = self.vp.xu_ly("tro_ly_gui", {"noi_dung": "chào"})
+        self.assertFalse(kq["ok"])
+        self.assertIn("Cài đặt", kq["loi"])
+        self.assertFalse(self.vp.xu_ly("tro_ly_chon_ai", {"ai": "deepseek"})["ok"])
+
+    def test_cong_cu_tra_cuu(self):
+        self.vp.db.them("viec", {"tieu_de": "Nút tắt tiếng", "nguoi": "laptrinh1", "trang_thai": "dang_lam",
+                                 "luc_tao": time.time(), "luc_cap_nhat": time.time()})
+        self.vp.them_tin("tin", "truong_nhom", "Đã giao việc tắt tiếng cho Lập trình 1")
+        self.assertIn("du-an", self.hoi("#GỌI xem_cac_phong {}"))
+        self.assertIn("Nút tắt tiếng", self.hoi('#GỌI xem_phong {"ten": "DU-AN"}'))
+        self.assertIn("không có phòng", self.hoi('#GỌI xem_phong {"ten": "khác"}').lower())
+        self.assertIn("giao việc tắt tiếng", self.hoi('#GỌI tim_trong_phong {"tu_khoa": "tắt tiếng"}'))
+        self.assertIn("data-visualization", self.hoi('#GỌI tim_ky_nang {"tu_khoa": "biểu đồ"}'))
+        self.assertIn("---", self.hoi('#GỌI doc_ky_nang {"ten": "data-visualization"}'))
+        self.assertIn("xem_phong", self.hoi('#GỌI tim_chuyen_cu {"tu_khoa": "DU-AN"}'), "tìm được tin cũ của chính trợ lý")
+
+    def test_chi_xem_khong_sua_khong_chay_lenh(self):
+        tep = self.goc / "ngoai.txt"
+        self.assertIn("Bị từ chối", self.hoi(f"#SỬA {tep} xin chào"))
+        self.assertFalse(tep.exists())
+        self.assertIn("Bị từ chối", self.hoi("#LỆNH hostname"))
+        self.assertIn("link web", self.hoi("#GỌI doc_tai_lieu " + json.dumps({"nguon": str(tep)})))
+
+    def test_mo_trang_thi_hoi_nguoi_dung(self):
+        self.lenh("tro_ly_chon_ai", ai="codex")  # Codex giả xin quyền mỗi lần gọi công cụ, như CLI thật
+        self.lenh("tro_ly_gui", noi_dung='#GỌI doc_tai_lieu {"nguon": "https://example.invalid/a"}')
+        h = self.cho(lambda: self.tl()["hoi"], mo_ta="hỏi mở trang")
+        self.assertEqual(h["url"], "https://example.invalid/a")
+        self.lenh("tro_ly_tra_loi", id=h["id"], cho=False)
+        self.cho(lambda: not self.tl()["ban"], mo_ta="xong lượt")
+        self.assertIn("Bị từ chối", self.tl()["tin"][-1]["noi_dung"])
+
+    def test_nho_chuyen_khi_doi_ai_va_chuyen_moi(self):
+        self.hoi("Tên dự án là Sen Tím")
+        self.lenh("tro_ly_chon_ai", ai="codex")
+        self.lenh("tro_ly_chon_ai", ai="claude")
+        self.hoi("#GỌI tim_chuyen_cu {\"tu_khoa\": \"x\"}")
+        nk = "".join(f.read_text("utf-8") for f in (self.vp.thu_muc_tro_ly() / "nhat-ky").rglob("*.jsonl"))
+        self.assertIn("Sen Tím", nk.split("bat_dau_luot")[-1], "kết nối mới được nạp đoạn chat trước")
+        self.lenh("tro_ly_moi")
+        self.assertEqual(self.tl()["tin"], [])
+
+    def test_doi_phong_khong_lam_tro_ly_dung(self):
+        self.hoi("chào")
+        kn = self.vp.tl["kn"]
+        hai = self.goc / "hai"
+        hai.mkdir()
+        git(hai, "init", "-q", "-b", "main")
+        git(hai, "commit", "-qm", "d", "--allow-empty")
+        self.lenh("mo_du_an", duong_dan=str(hai))
+        self.assertIs(self.vp.tl["kn"], kn)
+        self.assertIsNone(kn._proc.poll(), "tiến trình vẫn chạy")
+        self.hoi("chào lần nữa")
+
+    def test_agy_duoc_chon_kem_canh_bao(self):
+        tep = self.goc / "agy.json"
+        tep.write_text('{"permissions": {"allow": ["mcp(agy-fast_fast/apply_edits)", "mcp(vanphong/xem_phong)"]}}', "utf-8")
+        from vanphong import p_tro_ly
+        cu, p_tro_ly.CAI_DAT_AGY = p_tro_ly.CAI_DAT_AGY, tep
+        self.addCleanup(setattr, p_tro_ly, "CAI_DAT_AGY", cu)
+        agy = next(x for x in self.tl()["ds_ai"] if x["ai"] == "antigravity")
+        self.assertIn("agy-fast_fast/apply_edits", agy["canh_bao"])
+        self.assertNotIn("vanphong", agy["canh_bao"])
+        self.lenh("tro_ly_chon_ai", ai="antigravity")
+        self.assertIn("tự mở trang", next(x for x in self.tl()["ds_ai"] if x["ai"] == "codex")["canh_bao"])
+
+    def test_tu_sua_tep_thi_dung_va_bao_do(self):
+        self.lenh("tro_ly_chon_ai", ai="antigravity")  # agy giả ghi tệp không xin quyền, như agy thật với apply_edits
+        tra = self.hoi("#SỬA lo.txt xin chào\n#NGỦ 5", cho="canh_bao")
+        self.assertIn("lo.txt", tra)
+        self.assertIn("tự sửa tệp", tra)
+        self.assertLess(time.time() - self.tl()["tin"][-2]["luc"], 5, "dừng ngay, không chờ hết lượt")
+
+    def test_de_xuat_ky_nang_bam_luu_moi_vao_kho_va_gan_vai(self):
+        from vanphong import kho_vai, kien_thuc
+        cu, kien_thuc.KHO_KY_NANG = kien_thuc.KHO_KY_NANG, self.goc / "kho"
+        self.addCleanup(setattr, kien_thuc, "KHO_KY_NANG", cu)
+        self.assertIn("Lập trình", self.hoi("#GỌI tim_ky_nang {}"), "trợ lý thấy danh sách vai để chọn")
+        ts = {"ten": "viet-tai-lieu", "mo_ta": "Viết tài liệu", "noi_dung": "Các bước viết", "vai": ["Lập trình", "Viết báo cáo"]}
+        self.assertIn("bấm Lưu", self.hoi("#GỌI de_xuat_ky_nang " + json.dumps(ts, ensure_ascii=False)))
+        the = self.tl()["ky_nang"][0]
+        self.assertFalse((kien_thuc.KHO_KY_NANG / "viet-tai-lieu").exists(), "chưa bấm thì chưa lưu")
+        self.lenh("tro_ly_ky_nang", id=the["id"], chon="luu", vai=["Lập trình"])  # người dùng bỏ một vai
+        self.assertIn("Các bước viết", kien_thuc.doc_ky_nang("viet-tai-lieu"))
+        self.assertIn("viet-tai-lieu", kho_vai.cua(self.vp._tep_vai, "lap-trinh"))
+        self.assertNotIn("viet-tai-lieu", kho_vai.cua(self.vp._tep_vai, "viet-bao-cao"))
+        self.assertEqual(self.tl()["ky_nang"], [])
+        self.assertIn("Đã lưu", self.tl()["tin"][-1]["noi_dung"])
+        self.hoi("#GỌI de_xuat_ky_nang " + json.dumps(ts, ensure_ascii=False))
+        the = self.tl()["ky_nang"][0]
+        self.assertTrue(the["trung"], "báo sẽ ghi đè kỹ năng cùng tên")
+        self.lenh("tro_ly_ky_nang", id=the["id"], chon="bo")
+        self.assertEqual(self.tl()["ky_nang"], [])

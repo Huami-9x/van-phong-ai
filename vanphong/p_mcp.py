@@ -22,6 +22,8 @@ def _ds(x) -> list:
 class PhanMCP:
     def xu_ly_mcp(self, ma_rieng: str, cong_cu: str, ts: dict) -> dict:
         kn = self.ma_kn.get(ma_rieng)
+        if kn and getattr(kn, "loai", "") == "tro_ly":
+            return self.cc_tro_ly(kn, cong_cu, ts or {})
         if not kn or getattr(kn, "loai", "") != "thuong":
             return {"text": "Kết nối không hợp lệ hoặc đã đóng.", "loi": True}
         self.dem_mcp = getattr(self, "dem_mcp", {})

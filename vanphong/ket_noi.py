@@ -729,7 +729,8 @@ class KetNoiCodex(KetNoiRPC):
         self.mo_may()
         cau_hinh = {"windows.sandbox": "unelevated",  # mxc lỗi 0x80070005 trên máy đã thử; elevated cần quyền quản trị
                     "project_doc_max_bytes": 0,  # quy tắc của dự án đã nằm trong lời dặn
-                    "web_search": "disabled", **{f"features.{x}": False for x in self.TAT}}
+                    "web_search": getattr(self, "tim_web", "disabled"),
+                    **{f"features.{x}": False for x in self.TAT + getattr(self, "tat_them", ())}}
         if self.mcp:
             cau_hinh["mcp_servers.vanphong"] = self.mcp
         if self.muc_nghi:

@@ -458,11 +458,12 @@ class PhanKetNoi:
                     self._dong_kn(k)
 
     def tat_moi_ket_noi(self):
-        for k in {*self.kn.values(), *self.ma_kn.values()}:  # ma_kn có cả lượt riêng (rà độc lập, bài thử)
+        tro_ly = {m: k for m, k in self.ma_kn.items() if k.loai == "tro_ly"}  # trợ lý không thuộc dự án: tắt riêng khi tắt app
+        for k in {*self.kn.values(), *self.ma_kn.values()} - set(tro_ly.values()):  # ma_kn có cả lượt riêng (rà độc lập, bài thử)
             k.tat_cung()
             if k.loai == "mot_luot":
                 k.xong_su_kien.set()
-        self.kn, self.ma_kn = {}, {}
+        self.kn, self.ma_kn = {}, tro_ly
         for o in list(self._cho_quyen.values()):
             o["kq"] = ("tu_choi", "App đang tắt.")
             o["su_kien"].set()
@@ -905,7 +906,8 @@ class PhanKetNoi:
         kn = self.ma_kn.get(ma_rieng)
         if not kn:
             return {"cho_phep": False, "ly_do": "Kết nối không hợp lệ."}
-        dap, ly_do = self._quyet_quyen(kn, {"loai": "claude", "ten": ten, "dau_vao": dau_vao or {}})
+        quyet = self._tl_quyen if kn.loai == "tro_ly" else self._quyet_quyen
+        dap, ly_do = quyet(kn, {"loai": "claude", "ten": ten, "dau_vao": dau_vao or {}})
         return {"cho_phep": dap in ("cho_phep", "luon"), "ly_do": ly_do}
 
     def kn_xin_quyen(self, kn, yc: dict):

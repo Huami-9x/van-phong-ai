@@ -32,11 +32,27 @@ function Phieu({ tt, v, lenh, mo_hop }) {
   </article>`;
 }
 
+// Tệp đang khóa: phạm vi của việc chưa xong. App không cho giao việc khác có phạm vi chồng lên (p_viec.tao_viec);
+// việc xong (đã gộp) hay hủy thì phạm vi tự mở.
+const DANG_GIU = ["cho_lam", "dang_lam", "bi_chan", "cho_duyet", "dang_sua_lai"];
+
+function KhoaTep({ tt }) {
+  const giu = tt.viec.filter((v) => DANG_GIU.includes(v.trang_thai) && v.pham_vi.length);
+  if (!giu.length) return null;
+  return html`<section class="khoa-tep" aria-label="Tệp đang khóa">
+    <h2>${BT.khoa} Tệp đang khóa</h2>
+    <p class="phu">Nhân viên khác không được giao sửa các tệp này cho tới khi việc giữ chúng xong và được gộp.</p>
+    <ul>${giu.flatMap((v) => v.pham_vi.map((p) => html`<li key=${v.ma + p}>
+      ${BT.khoa}<code>${p}</code><span class="phu">${v.nguoi ? ten_nguoi(tt, v.nguoi) : "chưa giao"} · việc #${v.ma} ${v.tieu_de} · ${TEN_TT_VIEC[v.trang_thai]}</span></li>`))}</ul>
+  </section>`;
+}
+
 export function BangViec({ tt, lenh, mo_hop }) {
   const giai_doan = [...new Set(tt.viec.map((v) => v.giai_doan))].sort((a, b) => a - b);
   return html`<main class="trang" id="noi-dung">
     <div class="dau-trang"><h1>Bảng việc</h1><span class="phu">${tt.du_an.ten} · ${tt.viec.length} việc</span><span class="gian"></span>
       <button class="nut nho" onClick=${() => mo_hop({ loai: "quay_lai", ma: 0 })} title="Đưa dự án chính về trước một lần gộp">${BT.quay_lai} Quay lại mốc cũ</button></div>
+    <${KhoaTep} tt=${tt} />
     ${!tt.viec.length && html`<div class="bang-mau" role="note">Chưa có việc nào. Nhắn cho Trưởng nhóm mô tả việc bạn muốn làm; trưởng nhóm sẽ lập kế hoạch và chia việc.</div>`}
     ${giai_doan.map((g) => {
       const ds = tt.viec.filter((v) => v.giai_doan === g);

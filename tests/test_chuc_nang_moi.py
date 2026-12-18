@@ -1012,5 +1012,13 @@ class ChonMoHinh(NenLuong):
         self.assertNotIn("khong_dat_duoc", nk())
 
 
+
+class KhoaTep(unittest.TestCase):
+    def test_giao_dien_khoa_dung_cac_trang_thai_ma_app_cam_chong_pham_vi(self):
+        import re
+        from vanphong.p_viec import MO
+        js = (Path(__file__).resolve().parent.parent / "giao_dien" / "js" / "bang-viec.js").read_text("utf-8")
+        self.assertEqual(set(re.findall(r'"(\w+)"', re.search(r"DANG_GIU = \[(.*?)\]", js).group(1))), set(MO))
+
 if __name__ == "__main__":
     unittest.main()

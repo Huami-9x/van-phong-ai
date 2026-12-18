@@ -47,6 +47,9 @@ MAC_DINH = {
     "tai_khoan_claude": [],
     # Chỉ định đường dẫn CLI riêng (để trống: tự tìm). Ví dụ {"claude": ["C:/.../claude.exe"]}
     "lenh_ai": {},
+    # Trợ lý của công ty: AI đang dùng ("" = chưa chọn), số thứ tự cuộc chat hiện tại
+    "tro_ly_ai": "",
+    "tro_ly_chuyen": 1,
 }
 
 

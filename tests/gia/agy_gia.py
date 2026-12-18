@@ -20,6 +20,7 @@ if sys.argv[1:2] == ["models"]:
     sys.exit(0)
 
 khoa = threading.Lock()
+huy = threading.Event()
 cho: dict = {}
 n = [1000]
 phien = {"id": None, "cwd": ".", "mode": "default", "mcp": None}
@@ -67,8 +68,13 @@ def prompt(id_, p):
         chu(sid, "XONG")
         ra({"id": id_, "result": {"stopReason": "end_turn", "usage": {"inputTokens": 500, "outputTokens": 20}}})
         return
+    huy.clear()
     for loai, noi in lenh_trong(tin):
-        if loai == "LỆNH":
+        if loai == "NGỦ":
+            if huy.wait(float(noi)):
+                ra({"id": id_, "result": {"stopReason": "cancelled", "usage": {"inputTokens": 10, "outputTokens": 1}}})
+                return
+        elif loai == "LỆNH":
             kq = hoi("session/request_permission", {"sessionId": sid, "toolCall": {"toolCallId": "t1", "kind": "execute",
                                                                                     "title": noi, "rawInput": {"command": noi}},
                                                      "options": [{"optionId": "a1", "kind": "allow_once", "name": "Cho"},
@@ -151,6 +157,6 @@ for dong in sys.stdin:
     elif pt == "session/prompt":
         threading.Thread(target=prompt, args=(id_, p), daemon=True).start()
     elif pt == "session/cancel":
-        pass
+        huy.set()
     else:
         ra({"id": id_, "error": {"code": -32601, "message": "không hỗ trợ"}})

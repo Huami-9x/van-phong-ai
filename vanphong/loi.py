@@ -67,6 +67,7 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
         self.phien_ban_cli: dict = {}
         self._khoi_tao_ket_noi()
         self._khoi_tao_moc()
+        self._khoi_tao_tro_ly()
         threading.Thread(target=self._kiem_phien_ban, daemon=True).start()
         if self.cd["du_an_dang_mo"]:
             try:
@@ -253,6 +254,7 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
                 "ten_ai": TEN_AI,
                 "trang_thai_ten": {k: {"ten": v[0], "mau": v[1]} for k, v in TRANG_THAI.items()},
                 "phien_ban_cli": self.phien_ban_cli,
+                "tro_ly": self.tl_trang_thai(),
             }
 
     def _gan_day(self) -> list[dict]:
@@ -354,6 +356,7 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
     def tat_app(self):
         self.cho_gop_xong()
         self.tat_moi_ket_noi()
+        self._tl_dong()
 
     # ---------- lệnh JSON từ giao diện ----------
     def xu_ly(self, lenh: str, d: dict) -> dict:

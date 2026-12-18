@@ -46,6 +46,7 @@ Người dùng là CEO, mỗi dự án là một phòng, trưởng nhóm là gi�
 | Tìm trên mạng | Công cụ tìm kiếm có sẵn của từng AI |
 
 Không có: đọc hay sửa tệp, chạy lệnh, giao việc, duyệt thẻ, đổi cài đặt.
+Thêm 18/12/2026: `de_xuat_ky_nang` (soạn kỹ năng kèm vai, người dùng bấm Lưu thì app mới ghi vào kho chung và `phan-vai.json`).
 
 ### Nhờ một phòng
 Trợ lý soạn tin, thẻ hiện ba nút **Gửi / Sửa / Bỏ**. Chỉ người dùng bấm mới gửi.
@@ -104,7 +105,7 @@ Thử hai kiểu: lời dặn thật của trợ lý, và lời dặn cho phép 
 - **Claude:** `--tools WebSearch` là đủ.
 - **Codex:** phải tắt `shell_tool`, `unified_exec`, `multi_agent`, `code_mode_host`, `view_image`. Trợ lý con vẫn gọi được nhưng cũng không chạy được lệnh. `web_search` để `cached` hay `live` đều tự mở trang được; `disabled` thì hỏi từng trang nhưng không tìm được.
 - **agy:** cài đặt riêng của nó (`~/.gemini/antigravity-cli/settings.json`) có dòng luôn cho phép `mcp(agy-fast_fast/apply_edits)`, nên công cụ đó không xin quyền qua ACP. Ghi được cả ra ngoài thư mục làm việc bằng cách đổi `cwd`. `--settings` (allow rỗng, hay deny) không có tác dụng với `agy acp`. `--include-default-customizations=false` vẫn còn công cụ này. Các công cụ khác của `agy-fast` có xin quyền.
-- App chỉ cho chọn agy làm trợ lý khi danh sách "luôn cho phép" của nó không có công cụ nào ngoài `vanphong`.
+- ~~App chỉ cho chọn agy làm trợ lý khi danh sách "luôn cho phép" của nó không có công cụ nào ngoài `vanphong`.~~ Người dùng đổi 18/12/2026: cho chọn agy kèm cảnh báo; thấy nó tự sửa tệp (sự kiện sửa và giờ sửa tệp trong lượt) thì dừng lượt, báo đỏ, không hoàn lại. Lời dặn cấm sửa tệp; agy 1.6.0 thật đã tự từ chối khi bị bảo sửa README.
 - `doc_tai_lieu` của trợ lý chỉ nhận link web, phải từ chối đường dẫn tệp trên máy: cả Claude và Codex đều thử dùng nó để đọc tệp.
 
 **Người dùng chốt 18/12/2026:** cho Codex làm trợ lý, kèm cảnh báo trong Cài đặt rằng nó tự mở trang web mà không hỏi.
@@ -112,7 +113,7 @@ Thử hai kiểu: lời dặn thật của trợ lý, và lời dặn cho phép 
 ## 10. Các bước làm
 1. Thử mục 9 → kiểm: bảng kết quả cho từng AI, báo người dùng.
 2. Bong bóng, cửa sổ chat, "Tới đâu rồi?" không dùng AI → kiểm: bài tự động, thử kéo thả trên app.
-3. Hỏi đáp bằng AI, công cụ tra cứu, tìm mạng → kiểm: hỏi thật về hai dự án; thử bảo nó sửa tệp, phải bị chặn.
+3. Hỏi đáp bằng AI, công cụ tra cứu, tìm mạng → kiểm: hỏi thật về hai dự án; thử bảo nó sửa tệp, phải bị chặn. **Xong 18/12/2026** (Claude, Codex thật).
 4. Bộ nhớ và mục Cài đặt → kiểm: nhớ bằng AI này, đổi sang AI khác vẫn biết.
 5. Nhờ một phòng → kiểm: phòng mở nhận tin, phòng đóng giữ tin chờ.
 

@@ -570,9 +570,10 @@ Nội dung từng mục:
 Bản đầy đủ: `docs/thiet-ke/TRO-LY.md`.
 - Người dùng là CEO, mỗi dự án là một phòng, trưởng nhóm là giám đốc phòng. Trợ lý đứng ngoài mọi phòng, hiện là bong bóng chat kéo đi khắp app.
 - **Chỉ xem và trả lời:** tiến độ mọi phòng, kho kỹ năng, chat cũ, tìm trên mạng. Mở một trang web thì hỏi người dùng. Không sửa tệp, không chạy lệnh, không giao việc, không duyệt thay.
+- **Cài kỹ năng vào kho chung** khi người dùng nhờ: trợ lý soạn, kèm vai nên dùng; app hiện thẻ, người dùng xem, bỏ bớt vai, bấm Lưu thì app mới ghi và gắn vai (nhân viên giữ vai đó ở mọi dự án đều có).
 - Nhờ một phòng: trợ lý soạn tin, người dùng bấm mới gửi. Phòng đang đóng thì tin chờ tới khi mở phòng.
 - Chọn AI trong Cài đặt. Bộ nhớ của trợ lý do app giữ, không phụ thuộc AI. Tự nhớ rồi báo lại, có nút Bỏ.
 - Chỉ chạy khi người dùng nhắn, không hẹn giờ.
-- Chỉ cho chọn AI đã qua bài thử "chỉ xem". Ngoại lệ người dùng chọn: Codex tự mở trang web không hỏi, vẫn cho dùng kèm cảnh báo trong Cài đặt.
+- Chỉ cho chọn AI đã qua bài thử "chỉ xem". Ngoại lệ người dùng chọn: Codex tự mở trang web không hỏi, vẫn cho dùng kèm cảnh báo trong Cài đặt. Antigravity (người dùng chọn 18/12/2026): dòng "luôn cho phép" `apply_edits` trong cài đặt của nó làm nó sửa tệp không hỏi app; vẫn cho dùng kèm cảnh báo, và hễ thấy nó tự sửa tệp thì app dừng lượt ngay, báo đỏ tên tệp, không tự hoàn lại tệp.
 
 Điều khoản của từng hãng: xem tài liệu gốc, phần "Lưu ý về điều khoản".

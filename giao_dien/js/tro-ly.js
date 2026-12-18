@@ -1,7 +1,8 @@
-// Trợ lý của công ty: bong bóng kéo đi khắp app, đứng ngoài mọi dự án. "Tới đâu rồi?" do app tự trả lời, không tốn lượt AI.
+// Trợ lý của công ty: bong bóng kéo đi khắp app, đứng ngoài mọi dự án. "Tới đâu rồi?" do app tự trả lời, không tốn lượt AI;
+// hỏi khác thì AI chọn trong Cài đặt trả lời, chỉ xem và tra cứu.
 import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { goi } from "./api.js";
-import { BT, ngay_gio } from "./tien-ich.js";
+import { BT, chu_dep, ngay_gio } from "./tien-ich.js";
 
 const CO = 58, LE = 10, NGUONG_KEO = 6;
 
@@ -20,8 +21,24 @@ function Phong({ p }) {
   </section>`;
 }
 
-export function TroLy({ tt, lenh, bao, mo, dat_mo }) {
-  const dat = tt.giao_dien.tro_ly;
+// Kỹ năng trợ lý soạn: người dùng xem, bỏ bớt vai, bấm Lưu thì app mới ghi vào kho chung.
+function TheKyNang({ k, lenh }) {
+  const [vai, dat_vai] = useState(k.vai);
+  return html`<div class="bong-tin the-ky-nang">
+    <b>Kỹ năng “${k.ten}”</b><span class="phu">${k.mo_ta}</span>
+    ${k.trung && html`<p class="canh-bao">Kho đã có kỹ năng cùng tên. Lưu sẽ ghi đè bản cũ.</p>`}
+    <details><summary>Xem nội dung</summary><pre>${k.noi_dung}</pre></details>
+    ${k.vai.length ? html`<fieldset><legend>Gắn cho vai (nhân viên vai này ở mọi dự án sẽ có kỹ năng)</legend>
+      ${k.vai.map((v) => html`<label key=${v} class="cong-tac"><input type="checkbox" checked=${vai.includes(v)}
+        onChange=${(e) => dat_vai(e.target.checked ? [...vai, v] : vai.filter((x) => x !== v))} />${v}</label>`)}</fieldset>`
+      : html`<p class="phu">Chưa gắn vai nào. Gắn sau ở trang Kho kỹ năng.</p>`}
+    <div class="nhom-nut"><button class="nut nho chinh" onClick=${() => lenh("tro_ly_ky_nang", { id: k.id, chon: "luu", vai })}>Lưu vào kho</button>
+      <button class="nut nho" onClick=${() => lenh("tro_ly_ky_nang", { id: k.id, chon: "bo" })}>Bỏ</button></div></div>`;
+}
+
+export function TroLy({ tt, lenh, bao, mo, dat_mo, mo_cai_dat }) {
+  const dat = tt.giao_dien.tro_ly, tl = tt.tro_ly;
+  const [chu, dat_chu] = useState("");
   const [cua, dat_cua] = useState({ w: innerWidth, h: innerHeight });
   const [keo, dat_keo] = useState(null);  // chỗ bong bóng khi đang kéo
   const [phong, dat_phong] = useState([]);
@@ -40,8 +57,8 @@ export function TroLy({ tt, lenh, bao, mo, dat_mo }) {
   }, []);
   useEffect(() => { xem(); }, [tt.du_an && tt.du_an.duong_dan, tt.gan_day.length]);
   useEffect(() => dat_keo(null), [dat]);  // chỗ mới đã về tới nơi: thôi kéo lúc này thì bong bóng không giật về chỗ cũ
-  useEffect(() => { if (mo && !dat.an && o_chat.current) o_chat.current.querySelector(".goi button").focus(); }, [mo, dat.an]);
-  useEffect(() => { if (cuon.current) cuon.current.scrollTop = cuon.current.scrollHeight; }, [tin, mo]);
+  useEffect(() => { if (mo && !dat.an && o_chat.current) o_chat.current.querySelector("textarea, .goi button").focus(); }, [mo, dat.an]);
+  useEffect(() => { if (cuon.current) cuon.current.scrollTop = cuon.current.scrollHeight; }, [tin, mo, tl.tin.length, tl.dang]);
 
   if (dat.an) return null;
   const kep = (v, tran) => Math.max(LE, Math.min(tran - LE, v));
@@ -82,8 +99,16 @@ export function TroLy({ tt, lenh, bao, mo, dat_mo }) {
   };
   const toi_dau = async () => {
     const kq = await xem();
-    dat_tin((ds) => [...ds, { hoi: "Tới đâu rồi?" }, kq.ok ? { phong: kq.phong } : { loi: kq.loi || "Có lỗi." }]);
+    const luc = Date.now() / 1000;  // để xếp chung với tin chat AI theo giờ
+    dat_tin((ds) => [...ds, { hoi: "Tới đâu rồi?", luc }, kq.ok ? { phong: kq.phong, luc } : { loi: kq.loi || "Có lỗi.", luc }]);
   };
+
+  const gui = async (e) => {
+    e.preventDefault();
+    if (!chu.trim() || tl.ban) return;
+    if ((await lenh("tro_ly_gui", { noi_dung: chu })).ok) dat_chu("");
+  };
+  const moi = async () => { if ((await lenh("tro_ly_moi", {})).ok) dat_tin([]); };
 
   const hien = mo && !keo, cao = Math.min(540, cua.h - 2 * LE), rong = Math.min(380, cua.w - 2 * LE);
   const cx = x > cua.w / 2 ? x - rong - LE : x + CO + LE;
@@ -96,16 +121,31 @@ export function TroLy({ tt, lenh, bao, mo, dat_mo }) {
       onClick=${() => { if (vua_keo.current) vua_keo.current = false; else dat_mo(!mo); }}>
       ${MAT}${cho > 0 && html`<span class="so-cho">${cho > 99 ? "99+" : cho}</span>`}</button>
     ${hien && html`<section ref=${o_chat} class="popup khung-tro-ly" style=${khung} role="dialog" aria-label="Chat với trợ lý">
-      <div class="dau-pop"><div class="ten"><b>Trợ lý</b><small>Chỉ xem, không sửa dự án</small></div>
+      <div class="dau-pop"><div class="ten"><b>Trợ lý</b><small>${tl.ai ? tl.ten_ai + " · chỉ xem, không sửa dự án" : "Chỉ xem, không sửa dự án"}</small></div>
+        ${tl.tin.length > 0 && html`<button class="nut nho" title="Bắt đầu cuộc chat mới. Chat cũ vẫn giữ để trợ lý tra lại." onClick=${moi} disabled=${tl.ban}>Chuyện mới</button>`}
         <button class="nut-bieu-tuong" aria-label="Thu về bong bóng" title="Thu về bong bóng" onClick=${dong}>${BT.thu_nho}</button></div>
       <div class="ds-tin" ref=${cuon} aria-live="polite">
-        <div class="bong-tin">Chào bạn. Bấm “Tới đâu rồi?” để xem việc của mọi phòng.</div>
-        ${tin.map((m, i) => m.hoi ? html`<div key=${i} class="bong-tin cua-toi">${m.hoi}</div>`
-          : m.loi ? html`<div key=${i} class="bong-tin canh-bao">${m.loi}</div>`
-          : html`<div key=${i} class="bong-tin tom-tat">${m.phong.length ? m.phong.map((p) => html`<${Phong} key=${p.duong_dan} p=${p} />`) : "Chưa có phòng nào. Hãy mở một dự án."}</div>`)}
+        <div class="bong-tin">Chào bạn. Bấm “Tới đâu rồi?” để xem việc của mọi phòng${tl.ai ? ", hoặc hỏi mình bất cứ điều gì." : "."}</div>
+        ${[...tl.tin, ...tin.map((m, i) => ({ ...m, i }))].sort((a, b) => a.luc - b.luc).map((m) => m.noi_dung !== undefined
+          ? html`<div key=${"t" + m.id} class=${"bong-tin" + (m.nguoi === "nguoi_dung" ? " cua-toi" : m.nguoi === "he_thong" ? " he-thong" : m.nguoi === "canh_bao" ? " canh-bao" : "")}>${chu_dep(m.noi_dung)}</div>`
+          : m.hoi ? html`<div key=${m.i} class="bong-tin cua-toi">${m.hoi}</div>`
+          : m.loi ? html`<div key=${m.i} class="bong-tin canh-bao">${m.loi}</div>`
+          : html`<div key=${m.i} class="bong-tin tom-tat">${m.phong.length ? m.phong.map((p) => html`<${Phong} key=${p.duong_dan} p=${p} />`) : "Chưa có phòng nào. Hãy mở một dự án."}</div>`)}
+        ${tl.ky_nang.map((k) => html`<${TheKyNang} key=${k.id} k=${k} lenh=${lenh} />`)}
+        ${tl.hoi && html`<div class="bong-tin the-hoi-trang">Trợ lý muốn mở trang <b>${tl.hoi.url}</b>
+          <div class="nhom-nut"><button class="nut nho chinh" onClick=${() => lenh("tro_ly_tra_loi", { id: tl.hoi.id, cho: true })}>Cho mở</button>
+            <button class="nut nho" onClick=${() => lenh("tro_ly_tra_loi", { id: tl.hoi.id, cho: false })}>Không</button></div></div>`}
+        ${tl.ban && html`<div class="bong-tin he-thong dang-nghi">${tl.dang || "Đang suy nghĩ"}…</div>`}
       </div>
       <div class="goi"><button class="nut nho" onClick=${toi_dau}>Tới đâu rồi?</button></div>
-      <p class="ghi-chu">Hỏi đáp bằng AI đang được làm, sẽ có ở bước sau.</p>
+      ${tl.ai ? html`<form class="o-nhap" onSubmit=${gui}>
+          <label class="an-chu" for="nhap-tro-ly">Hỏi trợ lý</label>
+          <textarea id="nhap-tro-ly" rows="1" title="Enter gửi, Shift+Enter xuống dòng" placeholder="Hỏi trợ lý…" value=${chu}
+            onInput=${(e) => dat_chu(e.target.value)} onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey) gui(e); }}></textarea>
+          ${tl.ban ? html`<button class="nut" type="button" onClick=${() => lenh("tro_ly_dung", {})}>Dừng</button>`
+            : html`<button class="nut chinh" type="submit" aria-label="Gửi">${BT.gui}</button>`}
+        </form>`
+        : html`<p class="ghi-chu">Muốn hỏi đáp bằng AI thì <button class="nut-chu" onClick=${mo_cai_dat}>chọn AI cho trợ lý trong Cài đặt</button>.</p>`}
     </section>`}
   </div>`;
 }

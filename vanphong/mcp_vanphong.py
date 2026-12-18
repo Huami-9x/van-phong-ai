@@ -95,6 +95,19 @@ CONG_CU = {
     "ghi_bo_nho": _o("Ghi một dữ kiện cần nhớ lâu. pham_vi: chung (cả đội) hoặc rieng (sổ tay của bạn). "
                      "thay_cho: tên tệp cũ bị thay (tệp cũ chuyển sang lưu trữ, không xóa).",
                      {"pham_vi": S, "tep": S, "mo_ta": S, "noi_dung": S, "thay_cho": S}, ("tep", "mo_ta", "noi_dung")),
+    # ----- trợ lý của công ty (chỉ xem) -----
+    "xem_cac_phong": _o("Tóm tắt mọi phòng (dự án): số việc xong, việc đang dở, số thẻ chờ người dùng bấm.", {}),
+    "xem_phong": _o("Chi tiết một phòng: các việc, người làm, tin nhắn gần đây. ten: tên phòng như trong xem_cac_phong.",
+                    {"ten": S}, ("ten",)),
+    "tim_trong_phong": _o("Tìm theo từ khóa trong tin nhắn và việc của mọi phòng (hoặc chỉ phòng ten).", {"tu_khoa": S, "ten": S}, ("tu_khoa",)),
+    "tim_chuyen_cu": _o("Tìm theo từ khóa trong các cuộc chat cũ giữa bạn và người dùng.", {"tu_khoa": S}, ("tu_khoa",)),
+    "tim_ky_nang": _o("Tìm trong kho kỹ năng của app: tên, mô tả, vai nào đang dùng. Bỏ trống tu_khoa thì liệt kê tất cả.", {"tu_khoa": S}),
+}
+MO_TA_TRO_LY = {  # cùng công cụ, lời mô tả riêng cho trợ lý
+    "doc_ky_nang": "Đọc toàn văn một kỹ năng trong kho (tên lấy từ tim_ky_nang). tep: mở tệp kèm theo của kỹ năng đó.",
+    "doc_tai_lieu": "Mở một trang web (link http hoặc https) và lấy phần chữ. App hỏi người dùng trước khi mở.",
+    "de_xuat_ky_nang": "Gửi một kỹ năng (nội dung SKILL.md) để lưu vào kho chung khi người dùng nhờ. vai: các vai nên dùng, tên lấy từ "
+                       "tim_ky_nang; nhân viên giữ vai đó ở mọi dự án sẽ tự có kỹ năng. Người dùng xem và bấm Lưu thì app mới lưu.",
 }
 
 THEO_VAI = {
@@ -103,6 +116,7 @@ THEO_VAI = {
                     "ghi_bai_hoc", "phan_vai", "de_xuat_ky_nang", "ghi_bai_thu", "tim_lich_su", "ghi_bo_nho", "doc_ky_nang", "ghi_ky_nang", "doc_tai_lieu"],
     "nhan_vien": ["nhan_viec", "bao_cao_xong", "hoi_truong_nhom", "tim_lich_su", "ghi_bo_nho", "doc_ky_nang", "ghi_ky_nang", "doc_tai_lieu"],
     "ra_soat": [],
+    "tro_ly": ["xem_cac_phong", "xem_phong", "tim_trong_phong", "tim_chuyen_cu", "tim_ky_nang", "doc_ky_nang", "doc_tai_lieu", "de_xuat_ky_nang"],
 }
 
 
@@ -144,7 +158,8 @@ def main():
             tra(id_, {"protocolVersion": (tin.get("params") or {}).get("protocolVersion", "2025-06-18"),
                       "capabilities": {"tools": {}}, "serverInfo": {"name": "vanphong", "version": "2.0"}})
         elif pt == "tools/list":
-            tra(id_, {"tools": [{"name": t, **CONG_CU[t]} for t in ds]})
+            tra(id_, {"tools": [{"name": t, **CONG_CU[t], **({"description": MO_TA_TRO_LY[t]} if VAI == "tro_ly" and t in MO_TA_TRO_LY else {})}
+                                for t in ds]})
         elif pt == "tools/call":
             p = tin.get("params") or {}
             ten, ts = p.get("name"), p.get("arguments") or {}
