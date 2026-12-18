@@ -1,6 +1,6 @@
 # Thiết kế: Phòng Kiểm định
 
-Trạng thái: **người dùng đã duyệt** (18/12/2026). Bước 1, 2, 3 đã xong.
+Trạng thái: **người dùng đã duyệt** (18/12/2026). Bước 1–4 đã xong.
 
 ## 1. Để làm gì
 Rà soát độc lập hiện chỉ có cho từng việc, và chỉ chạy khi người dùng bấm "Nhờ rà độc lập". Nút đó vẫn giữ như cũ.
@@ -50,11 +50,16 @@ Mỗi AI rà chạy song song, một lượt riêng:
 - Lỗi đã thống nhất, hoặc người dùng chọn Sửa, thì trưởng nhóm dự án giao việc sửa bằng `giao_viec`, kèm danh sách mã lỗi.
 - Không cần trình kế hoạch mới: việc sửa thuộc đợt kiểm định này.
 - Việc sửa đi qua cổng kiểm tra và rà soát như mọi việc khác.
+- Trưởng nhóm quên giao lỗi nào thì app nhắc một lần; còn sót thì ghi trong thẻ kiểm lại, kèm nút "Nhắc trưởng nhóm giao" (người dùng chọn 18/12/2026).
+- Việc sửa bị hủy thì các lỗi của nó trở về "sẽ sửa".
 
 ### Bước 6. Kiểm lại
 - Mọi việc sửa đã xong thì app hiện thẻ **"Đã sửa N lỗi. Kiểm lại?"**.
 - Nếu kiểm lại: AI đã tìm ra mỗi lỗi xem lại lỗi đó đã được sửa đúng chưa. AI đó hết lượt thì AI khác xem thay.
-- Lỗi chưa sửa đúng thì quay lại bước 4.
+- Lỗi chưa sửa đúng thì quay lại bước 4, bàn lại từ vòng 1 (tối đa 3 vòng mới; người dùng chọn 18/12/2026).
+- Người kiểm lại trả lời bằng chữ: `- ĐẠT K12 | nhận xét` hoặc `- CHƯA K12 | còn thiếu gì`. Sai mẫu thì hỏi lại một lần; vẫn sai thì lỗi giữ "đã sửa" kèm ghi chú.
+- Thẻ có nút **Kết thúc kiểm định**: đợt xong, không kiểm lại.
+- Cả đợt có nhiều lượt AI nói với nhau, nên có thể chạm ngưỡng "các AI đã trao đổi N lượt liền không có bạn". Khi đó app tạm dừng như mọi lúc; bấm làm tiếp.
 
 ## 4. Trang Kiểm định
 - Danh sách các đợt kiểm định. Mỗi đợt ghi ngày, trạng thái, các AI rà và tiến độ của từng AI.
@@ -93,7 +98,7 @@ Rà toàn dự án lớn sẽ dài, vì mỗi AI tự đọc tệp. Thẻ hỏi 
    - Người rà trả lời không đúng mẫu (không có dòng lỗi, cũng không chỉ ghi "Không thấy lỗi") thì tính là rà hỏng và báo.
    - Lưu ý khi thử: hộp cát của Codex chạy lệnh bằng danh tính riêng, không vào được thư mục do `tempfile.mkdtemp` tạo (chỉ chủ máy vào, không kế thừa quyền), nên lệnh rơi về thư mục của PowerShell. Dự án thật không bị. Script thử phải bật kế thừa quyền (`icacls <thư mục> /inheritance:e`).
 3. Tranh luận 3 vòng và thẻ "chờ bạn". **Xong 18/12/2026.** Với AI thật: trưởng nhóm Claude trả lời đủ 12 lỗi bằng `tra_loi_kiem_dinh` (đồng ý 10, bác bỏ 2 kèm lý do), Antigravity xem và rút cả 2; cả đợt khoảng 4 phút. Một lần chạy trước, app không đọc được câu trả lời của trưởng kiểm định ở vòng 1–2 (không giữ được nguyên văn): nay app chuẩn hóa dấu, chịu chữ đậm/ngoặc, hỏi lại một lần, vẫn sai thì chuyển "chờ bạn" kèm nguyên văn.
-4. Giao sửa, kiểm lại.
+4. Giao sửa, kiểm lại. **Xong 18/12/2026.** Với AI thật (bắt đầu từ 5 lỗi đã thống nhất, để đỡ tốn lượt): trưởng nhóm Claude giao đủ 5 lỗi thành 3 việc theo tệp, ghi đúng `loi_kiem_dinh`; Antigravity sửa, cả 3 việc qua cổng và được đưa vào dự án chính; kiểm lại Antigravity xác nhận 5/5 đạt, có dẫn dòng code. Cả đoạn khoảng 6 phút. Lần thử đầu bị dừng giữa chừng vì Claude hết lượt.
 5. Trang Kiểm định.
 
 ## 8. Phải sửa trong tài liệu tổng hợp

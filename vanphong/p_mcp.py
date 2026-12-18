@@ -104,9 +104,10 @@ class PhanMCP:
         nv = self.tv(v["nguoi"])
         self.them_tin("giao_viec", t["ma"], f"{v['tieu_de']}\n{v['muc_tieu']}\nPhạm vi: {', '.join(v['pham_vi'])}"
                       + (f"\nGiai đoạn {v['giai_doan']}" if v["giai_doan"] > 1 else ""), den=v["nguoi"], ma_viec=ma)
+        gan = self.kd_gan_viec(ma, ts.get("loi_kiem_dinh"))
         self.phan_viec()
         mo = self._ly_do_chua_mo(v, self.db.nhieu("SELECT * FROM viec"))
-        return f"Đã tạo việc #{ma} cho {nv['ten']}." + (f" Việc chưa mở ({mo}), sẽ tự mở khi đủ điều kiện." if mo else "")
+        return f"Đã tạo việc #{ma} cho {nv['ten']}." + gan + (f" Việc chưa mở ({mo}), sẽ tự mở khi đủ điều kiện." if mo else "")
 
     def cc_tra_loi_nhan_vien(self, kn, t, ts):
         return self.tra_loi_nhan_vien(int(ts["ma_viec"]), str(ts.get("quyet_dinh", "")), str(ts.get("ly_do") or ""))

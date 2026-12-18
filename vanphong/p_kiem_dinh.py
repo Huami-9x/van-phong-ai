@@ -11,7 +11,7 @@ from .du_an import LoiDuAn, git
 AI_RA = ("claude", "antigravity", "codex")  # DeepSeek tính tiền theo token: không dùng
 DONG_LOI = re.compile(r"^\s*- \[(nghiêm trọng|nên sửa|nhỏ)\]\s*(.+)$")
 DONG_BO = re.compile(r"^\s*- BỎ\s+((?:R\d+[,\s]*)+)\|\s*(.*)$")
-DONG_XET = re.compile(r"^\s*[-*]?\s*\**(RÚT|GIỮ)\**\s+\**\[?K(\d+)\]?\**\s*[|:—–-]?\s*(.*)$", re.I)
+DONG_XET = re.compile(r"^\s*[-*]?\s*\**(RÚT|GIỮ|ĐẠT|CHƯA)\**\s+\**\[?K(\d+)\]?\**\s*[|:—–-]?\s*(.*)$", re.I)
 SO_VONG = 3  # người dùng chọn: sau 3 vòng chưa thống nhất thì hỏi người dùng
 
 LD_RA = ("Bạn là người kiểm định độc lập của một phòng kiểm định. Chỉ đọc, không sửa gì, không chạy lệnh. Trả lời bằng tiếng Việt.\n"
@@ -27,6 +27,9 @@ LD_GOP = ("Bạn là trưởng nhóm của phòng kiểm định độc lập. C
 LD_XET = ("Bạn là trưởng nhóm của phòng kiểm định độc lập. Chỉ đọc, không sửa gì, không chạy lệnh. Trả lời bằng tiếng Việt.\n"
           "Trưởng nhóm dự án bác bỏ một số lỗi phòng bạn tìm ra. Mở code ra xem lý do của họ có đúng không, rồi với mỗi lỗi viết đúng một dòng:\n"
           "- RÚT K12 | lý do (họ đúng, đây không phải lỗi hoặc không đáng sửa)\n- GIỮ K12 | lý do (vẫn là lỗi, giải thích vì sao lý do của họ chưa đúng)")
+LD_KIEM_LAI = ("Bạn là người kiểm định độc lập. Chỉ đọc, không sửa gì, không chạy lệnh. Trả lời bằng tiếng Việt.\n"
+               "Các lỗi bạn tìm ra trước đây đã được sửa. Mở code ra xem từng lỗi đã sửa đúng và đủ chưa, rồi với mỗi lỗi viết đúng một dòng:\n"
+               "- ĐẠT K12 | nhận xét ngắn\n- CHƯA K12 | còn thiếu gì, sai ở đâu")
 
 
 def tach_loi(chu: str) -> list[dict]:
@@ -173,7 +176,7 @@ class PhanKiemDinh:
         return f"K{x['id']} [{x['muc']}] {x['vi_tri']} | {x['mo_ta']} | {x['cach_sua']}"
 
     def _kd_lich_su(self, loi: int) -> str:
-        ten = {"du_an": "Trưởng nhóm dự án", "kiem_dinh": "Trưởng kiểm định", "app": "App", "nguoi_dung": "Người dùng"}
+        ten = {"du_an": "Trưởng nhóm dự án", "kiem_dinh": "Trưởng kiểm định", "app": "App", "nguoi_dung": "Người dùng", "kiem_lai": "Kiểm lại"}
         return "".join(f"\n  (trước) {ten.get(r['ben'], r['ben'])}: {r['noi_dung']}"
                        for r in self.db.nhieu("SELECT * FROM kd_trao_doi WHERE loi=? ORDER BY id", (loi,)))
 
@@ -215,10 +218,21 @@ class PhanKiemDinh:
                 + (f" Còn chưa trả lời: {', '.join(con)}." if con else " Đã trả lời đủ, chờ phòng Kiểm định."))
 
     def kd_sau_luot(self):
-        """Sau lượt trưởng nhóm dự án: lỗi chưa trả lời thì nhắc một lần, vẫn thiếu thì hỏi người dùng; lỗi bị bác bỏ thì gửi trưởng kiểm định."""
-        kd = self._kd_dang_ban()
+        """Sau lượt trưởng nhóm dự án: lỗi chưa trả lời thì nhắc một lần, vẫn thiếu thì hỏi người dùng; lỗi bị bác bỏ thì gửi trưởng kiểm định.
+        Đợt đang chờ sửa: lỗi chưa giao thì nhắc một lần."""
         tn = self.truong_nhom()
-        if not kd or not tn or self.db.mot("SELECT 1 AS c FROM hang_doi WHERE thanh_vien=? AND ma_luot IS NULL", (tn["ma"],)):
+        if not self.db or not tn or self.db.mot("SELECT 1 AS c FROM hang_doi WHERE thanh_vien=? AND ma_luot IS NULL", (tn["ma"],)):
+            return
+        sua = self.db.mot("SELECT * FROM kiem_dinh WHERE trang_thai='cho_sua' ORDER BY id DESC LIMIT 1")
+        if sua:
+            sot = self.db.nhieu("SELECT * FROM kd_loi WHERE kd=? AND trang_thai='se_sua' AND nhac=0 ORDER BY id", (sua["id"],))
+            if sot:
+                self.db.chay(f"UPDATE kd_loi SET nhac=1 WHERE id IN ({','.join('?' * len(sot))})", [x["id"] for x in sot])
+                self._kd_nhan_giao(sot, "Bạn chưa giao sửa các lỗi kiểm định sau.")
+            else:
+                self.kd_xet_kiem_lai(sua["id"])
+        kd = self._kd_dang_ban()
+        if not kd:
             return
         thieu = self.db.nhieu("SELECT * FROM kd_loi WHERE kd=? AND trang_thai='dang_ban' AND vong>0 ORDER BY id", (kd["id"],))
         chua_nhac = [x for x in thieu if not x["nhac"]]
@@ -288,8 +302,120 @@ class PhanKiemDinh:
             return self.he_thong(f"Phòng Kiểm định: {len(cho)} lỗi hai bên chưa thống nhất, chờ bạn quyết.")
         dem = {r["trang_thai"]: r["n"] for r in self.db.nhieu("SELECT trang_thai, COUNT(*) AS n FROM kd_loi WHERE kd=? GROUP BY trang_thai", (id_,))}
         self.db.chay("UPDATE kiem_dinh SET trang_thai=? WHERE id=?", ("cho_sua" if dem.get("se_sua") else "xong", id_))
-        self.he_thong(f"Phòng Kiểm định: bàn xong. {dem.get('se_sua', 0)} lỗi sẽ sửa, {dem.get('bac_bo', 0)} lỗi rút sau khi bàn, "
-                      f"{dem.get('bo_qua', 0)} lỗi bạn bỏ qua.")
+        ten = {"dat": "đã sửa đạt", "se_sua": "sẽ sửa", "bac_bo": "rút sau khi bàn", "bo_qua": "bạn bỏ qua", "da_sua": "đã sửa, chưa kiểm lại được"}
+        self.he_thong("Phòng Kiểm định: " + ", ".join(f"{dem[k]} lỗi {v}" for k, v in ten.items() if dem.get(k)) + ".")
+        sot = self.db.nhieu("SELECT * FROM kd_loi WHERE kd=? AND trang_thai='se_sua' ORDER BY id", (id_,))
+        if sot:
+            self.db.chay("UPDATE kd_loi SET nhac=0 WHERE kd=? AND trang_thai='se_sua'", (id_,))
+            self._kd_nhan_giao(sot, "Phòng Kiểm định đã bàn xong với bạn. Giao việc sửa các lỗi dưới đây.")
+
+    # ---------- giao sửa và kiểm lại ----------
+    def _kd_phuong_an(self, loi: int) -> str:
+        r = self.db.mot("SELECT noi_dung FROM kd_trao_doi WHERE loi=? AND ben IN ('du_an','nguoi_dung') ORDER BY id DESC", (loi,))
+        return (r["noi_dung"] if r else "").removeprefix("Đồng ý: ")
+
+    def _kd_nhan_giao(self, ds: list, dau: str):
+        tn = self.truong_nhom()
+        if tn:
+            self.xep_hang(tn["ma"], 0, f"{dau}\nDùng giao_viec như thường (gộp các lỗi cùng tệp vào một việc nếu hợp) và ghi mã lỗi vào trường "
+                          f"loi_kiem_dinh. Không cần trình kế hoạch mới.\n\n"
+                          + "\n".join(f"{self._kd_dong_loi(x)}\n  Phương án: {self._kd_phuong_an(x['id'])}" for x in ds))
+
+    def kd_gan_viec(self, ma_viec: int, ds) -> str:
+        """giao_viec có loi_kiem_dinh: gắn các lỗi "sẽ sửa" vào việc. Trả lời một câu cho trưởng nhóm."""
+        ma = [int(re.sub(r"\D", "", str(x)) or 0) for x in (ds if isinstance(ds, list) else str(ds or "").split(","))]
+        ma = [m for m in ma if m]
+        if not ma:
+            return ""
+        gan = [m for m in ma if self.db.chay("UPDATE kd_loi SET trang_thai='dang_sua', viec=? WHERE id=? AND trang_thai='se_sua'", (ma_viec, m)).rowcount]
+        sai = [f"K{m}" for m in ma if m not in gan]
+        return (f" Gắn {len(gan)} lỗi kiểm định." if gan else "") + (f" Không gắn được {', '.join(sai)} (sai mã hoặc lỗi không ở trạng thái sẽ sửa)." if sai else "")
+
+    def kd_viec_doi(self, ma_viec: int, trang_thai: str):
+        """Việc sửa lỗi kiểm định xong thì lỗi thành "đã sửa"; việc hủy thì lỗi trở về "sẽ sửa"."""
+        if not self.db:
+            return
+        r = self.db.mot("SELECT kd FROM kd_loi WHERE viec=? AND trang_thai='dang_sua'", (ma_viec,))
+        if not r:
+            return
+        if trang_thai == "xong":
+            self.db.chay("UPDATE kd_loi SET trang_thai='da_sua' WHERE viec=? AND trang_thai='dang_sua'", (ma_viec,))
+        else:
+            self.db.chay("UPDATE kd_loi SET trang_thai='se_sua', viec=NULL, nhac=0 WHERE viec=? AND trang_thai='dang_sua'", (ma_viec,))
+        self.kd_xet_kiem_lai(r["kd"])
+
+    def kd_xet_kiem_lai(self, id_: int):
+        """Hết việc sửa đang chạy và lỗi chưa giao đều đã được nhắc: hiện thẻ "Đã sửa N lỗi. Kiểm lại?" (ghi kèm lỗi chưa giao)."""
+        if not self.db.mot("SELECT 1 AS c FROM kiem_dinh WHERE id=? AND trang_thai='cho_sua'", (id_,)) or \
+                self.db.mot("SELECT 1 AS c FROM kd_loi WHERE kd=? AND (trang_thai='dang_sua' OR (trang_thai='se_sua' AND nhac=0))", (id_,)) or \
+                any(x["loai"] == "kd_kiem_lai" and x.get("kd") == id_ for x in self.ds_the()):
+            return
+        da = self.db.nhieu("SELECT * FROM kd_loi WHERE kd=? AND trang_thai='da_sua' ORDER BY id", (id_,))
+        sot = self.db.nhieu("SELECT * FROM kd_loi WHERE kd=? AND trang_thai='se_sua' ORDER BY id", (id_,))
+        if not da and not sot:
+            return
+        self.them_the("kd_kiem_lai", {"kd": id_, "ngan": f"Đã sửa {len(da)} lỗi kiểm định. Kiểm lại?" if da else
+                                      f"Còn {len(sot)} lỗi kiểm định chưa được giao sửa",
+                                      "da_sua": [{"ma": x["id"], "mo_ta": x["mo_ta"], "viec": x["viec"]} for x in da],
+                                      "chua_giao": [{"ma": x["id"], "muc": x["muc"], "mo_ta": x["mo_ta"]} for x in sot]})
+
+    def the_kd_kiem_lai(self, the: dict, d: dict):
+        id_, chon = the["kd"], d.get("chon")
+        if chon == "kiem_lai":
+            if not self.db.mot("SELECT 1 AS c FROM kd_loi WHERE kd=? AND trang_thai='da_sua'", (id_,)):
+                raise LoiDuAn("Chưa có lỗi nào sửa xong để kiểm lại.")
+            self.db.chay("UPDATE kiem_dinh SET trang_thai='kiem_lai' WHERE id=?", (id_,))
+            self.he_thong("Phòng Kiểm định: đang kiểm lại các lỗi đã sửa.")
+            self._nen(self._kd_kiem_lai, id_)
+        elif chon == "nhac":
+            sot = self.db.nhieu("SELECT * FROM kd_loi WHERE kd=? AND trang_thai='se_sua' ORDER BY id", (id_,))
+            self.db.chay("UPDATE kd_loi SET nhac=1 WHERE kd=? AND trang_thai='se_sua'", (id_,))
+            self._kd_nhan_giao(sot, "Người dùng nhắc: giao sửa các lỗi kiểm định sau.")
+        else:
+            self.db.chay("UPDATE kiem_dinh SET trang_thai='xong' WHERE id=?", (id_,))
+            self.he_thong("Phòng Kiểm định: bạn chọn kết thúc đợt kiểm định, không kiểm lại.")
+
+    def _kd_kiem_lai(self, id_: int):
+        """Mỗi lỗi đã sửa: AI đã tìm ra nó xem lại (AI đó hết lượt thì AI khác). Chưa đạt thì quay lại bàn, vòng mới."""
+        con = self._ai_kiem_dinh()
+        theo_ai = {}
+        for x in self.db.nhieu("SELECT * FROM kd_loi WHERE kd=? AND trang_thai='da_sua' ORDER BY id", (id_,)):
+            ai = next((a for a in x["nguoi_tim"].split(", ") if a in con), con[0] if con else "")
+            if ai:
+                theo_ai.setdefault(ai, []).append(x)
+        th = [threading.Thread(target=self._kd_kiem_lai_mot, args=(ai, ds), daemon=True) for ai, ds in theo_ai.items()]
+        for x in th:
+            x.start()
+        for x in th:
+            x.join()
+        if not theo_ai:
+            self.he_thong("Phòng Kiểm định: không còn AI nào có lượt để kiểm lại.")
+        self.db.chay("UPDATE kiem_dinh SET trang_thai='dang_ban' WHERE id=?", (id_,))
+        self._kd_gui_tn(id_)
+
+    def _kd_kiem_lai_mot(self, ai: str, ds: list):
+        du_an = self.du_an["duong_dan"]
+        tin = "Kiểm lại các lỗi đã sửa:\n\n" + "\n".join(
+            f"{self._kd_dong_loi(x)}\n  Phương án đã thống nhất: {self._kd_phuong_an(x['id'])} (việc #{x['viec']})" for x in ds)
+        xet, loi = {}, None
+        for lan in range(2):
+            kq = self._mot_luot(ai, du_an, LD_KIEM_LAI if not lan else LD_KIEM_LAI + "\nLần trước bạn chưa viết đúng mẫu: mỗi lỗi một dòng bắt đầu bằng '- ĐẠT K' hoặc '- CHƯA K'.",
+                                tin, "chi_doc", self._chinh_sach_chi_doc(du_an))
+            loi, xet = kq.get("loi"), doc_xet(kq.get("van_ban"))
+            if loi or xet:
+                break
+        for x in ds:
+            kieu, ly = xet.get(x["id"], ("", ""))
+            if kieu == "ĐẠT":
+                self.db.chay("UPDATE kd_loi SET trang_thai='dat' WHERE id=?", (x["id"],))
+                self._kd_ghi(x["id"], "kiem_lai", "Đạt: " + ly)
+            elif kieu == "CHƯA":
+                self.db.chay("UPDATE kd_loi SET trang_thai='dang_ban', vong=0, nhac=0, viec=NULL WHERE id=?", (x["id"],))
+                self._kd_ghi(x["id"], "kiem_lai", "Chưa đạt: " + ly)
+            else:
+                self._kd_ghi(x["id"], "app", f"{self.ten_ai(ai)} không kiểm lại được" + (f" ({str(loi)[:200]})." if loi else " (trả lời không đúng mẫu)."))
+        if loi:
+            self.he_thong(f"Phòng Kiểm định: {self.ten_ai(ai)} không kiểm lại được ({str(loi)[:200]}).")
 
     def _kd_du_lieu_the(self, id_: int, cho: list) -> dict:
         ten = {"du_an": "Trưởng nhóm dự án", "kiem_dinh": "Trưởng kiểm định", "app": "App"}

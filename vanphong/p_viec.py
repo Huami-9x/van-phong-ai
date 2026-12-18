@@ -119,6 +119,8 @@ class PhanViec:
 
     def _doi_trang_thai(self, ma: int, trang_thai: str, **them):
         self.db.sua("viec", "ma", ma, {"trang_thai": trang_thai, "luc_cap_nhat": time.time(), **them})
+        if trang_thai in ("xong", "huy"):
+            self.kd_viec_doi(ma, trang_thai)
 
     # ---------- tạo việc ----------
     def tao_viec(self, nguoi: str, tieu_de: str, muc_tieu: str, tieu_chi: list, pham_vi: list, giai_doan: int = 1,

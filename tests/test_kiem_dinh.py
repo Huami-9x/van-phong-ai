@@ -54,9 +54,9 @@ class KiemDinh(NenLuong):
         self.assertEqual(r["trang_thai"], "loi")
         self.assertTrue(self.vp.db.mot("SELECT 1 AS c FROM tin WHERE noi_dung LIKE '%Codex không rà được%không đúng mẫu%'"))
 
-    def ban_xong(self):
+    def ban_xong(self, tn="cho"):
         """Kế hoạch xong → bấm Kiểm định → chờ bàn lỗi xong (trưởng nhóm giả trả lời, trưởng kiểm định giả rút hoặc giữ)."""
-        os.environ["GIA_TN"] = "cho"
+        os.environ["GIA_TN"] = tn
         self.ke_hoach_xong()
         self.vp.kd_xet_hoi()
         self.lenh("tra_loi_the", id=self.the()["id"], chon="kiem_dinh")
@@ -111,6 +111,46 @@ class KiemDinh(NenLuong):
         self.assertEqual(doc_xet("- **RÚT** **K12** | đúng\n* GIỮ [K3]: vẫn lỗi\n- rút K4 — ok\nlinh tinh"),
                          {12: ("RÚT", "đúng"), 3: ("GIỮ", "vẫn lỗi"), 4: ("RÚT", "ok")})
         self.assertEqual(doc_xet(unicodedata.normalize("NFD", "- GIỮ K7 | x")), {7: ("GIỮ", "x")})
+
+    def toi_kiem_lai(self):
+        """Bàn xong (lỗi codex bạn chọn Sửa) → trưởng nhóm giao sửa lỗi "cộng sai", quên lỗi codex → gộp việc sửa → thẻ kiểm lại."""
+        self.vp.cd.du_lieu["toi_da_luot_noi_bo"] = 50  # cả đợt nhiều lượt AI nói với nhau; ngoài đời quá ngưỡng thì bạn bấm làm tiếp
+        kd, loi = self.ban_xong("duyet")
+        the = next(x for x in self.vp.ds_the() if x["loai"] == "kd_cho_ban")
+        self.lenh("tra_loi_the", id=the["id"], loi=loi["codex"]["id"], chon="sua")
+        mot = lambda ma: self.vp.db.mot("SELECT * FROM kd_loi WHERE id=?", (ma,))
+        self.cho(lambda: mot(loi["cong"]["id"])["trang_thai"] == "dang_sua", mo_ta="giao sửa")
+        ma_viec = mot(loi["cong"]["id"])["viec"]
+        self.cho(lambda: mot(loi["codex"]["id"])["nhac"] == 1, mo_ta="nhắc giao lỗi còn sót")
+        gop = self.cho(lambda: NenLuong.the(self, "gop", viec=ma_viec), giay=90, mo_ta="thẻ gộp việc sửa")
+        self.assertIn("K", self.viec(ma_viec)["muc_tieu"])
+        self.lenh("tra_loi_the", id=gop["id"], chon="dua_vao")
+        the = self.cho(lambda: next((x for x in self.vp.ds_the() if x["loai"] == "kd_kiem_lai"), None), giay=60, mo_ta="thẻ kiểm lại")
+        self.assertEqual(mot(loi["cong"]["id"])["trang_thai"], "da_sua")
+        self.assertEqual([x["ma"] for x in the["da_sua"]], [loi["cong"]["id"]])
+        self.assertEqual([x["ma"] for x in the["chua_giao"]], [loi["codex"]["id"]], "lỗi trưởng nhóm quên giao ghi trong thẻ")
+        return kd, loi, the, mot, ma_viec
+
+    def test_giao_sua_roi_kiem_lai_dat(self):
+        kd, loi, the, mot, _ = self.toi_kiem_lai()
+        self.lenh("tra_loi_the", id=the["id"], chon="kiem_lai")
+        self.cho(lambda: mot(loi["cong"]["id"])["trang_thai"] == "dat", giay=60, mo_ta="kiểm lại đạt")
+        self.assertEqual(self.trao_doi(loi["cong"], "kiem_lai"), ["Đạt: đã sửa đúng"])
+        the = self.cho(lambda: next((x for x in self.vp.ds_the() if x["loai"] == "kd_kiem_lai"), None), giay=60, mo_ta="thẻ còn lỗi chưa giao")
+        self.assertEqual(the["da_sua"], [])
+        self.lenh("tra_loi_the", id=the["id"], chon="khong")
+        self.assertEqual(self.vp.db.mot("SELECT trang_thai FROM kiem_dinh WHERE id=?", (kd["id"],))["trang_thai"], "xong")
+
+    def test_kiem_lai_chua_dat_thi_ban_lai(self):
+        os.environ["GIA_KD_CHUA"] = "1"
+        self.addCleanup(os.environ.pop, "GIA_KD_CHUA", None)
+        kd, loi, the, mot, ma_viec = self.toi_kiem_lai()
+        self.lenh("tra_loi_the", id=the["id"], chon="kiem_lai")
+        self.cho(lambda: self.trao_doi(loi["cong"], "kiem_lai"), giay=60, mo_ta="kiểm lại")
+        self.assertEqual(self.trao_doi(loi["cong"], "kiem_lai"), ["Chưa đạt: còn thiếu kiểm đầu vào"])
+        self.cho(lambda: mot(loi["cong"]["id"])["viec"] not in (None, ma_viec), giay=60, mo_ta="bàn lại rồi giao sửa lần 2")
+        self.assertEqual(self.trao_doi(loi["cong"], "du_an")[-1], "Đồng ý: Thêm kiểm tra đầu vào", "trưởng nhóm được trả lời lại")
+        self.assertEqual(mot(loi["cong"]["id"])["vong"], 1, "bàn lại từ vòng 1")
 
     def test_khong_hoi_khi_con_viec_mo_hoac_khong_kiem(self):
         os.environ["GIA_TN"] = "cho"

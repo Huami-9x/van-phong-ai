@@ -60,6 +60,9 @@ def kiem_dinh_gia(tin: str, ai: str) -> str:
     if "Mục tiêu của kế hoạch đã duyệt" in tin:
         return (f"Mình đã rà xong.\n- [nghiêm trọng] tinh_toan.py:2 | cộng sai khi a rỗng | kiểm đầu vào\n"
                 f"- [nhỏ] giao_dien.py:1 | lỗi riêng của {ai} | sửa đi")
+    if "Kiểm lại các lỗi đã sửa" in tin:  # người tìm ra lỗi xem lại: đạt, trừ khi GIA_KD_CHUA
+        kq = "CHƯA" if os.environ.get("GIA_KD_CHUA") else "ĐẠT"
+        return "".join(f"- {kq} {k} | {'còn thiếu kiểm đầu vào' if kq == 'CHƯA' else 'đã sửa đúng'}\n" for k in re.findall(r"^(K\d+) ", tin, re.M))
     if "Trưởng nhóm dự án bác bỏ" in tin:  # trưởng kiểm định: rút lỗi khi trưởng nhóm nói đã có kiểm tra, trừ khi GIA_KD_GIU
         if os.environ.get("GIA_KD_RAC"):
             return "Tôi đã xem các lỗi."
@@ -85,3 +88,12 @@ def kd_truong_nhom_gia(tin: str) -> dict | None:
         elif "codex" not in nd:
             tl.append({"ma": k, "dong_y": False, "noi_dung": "Không phải lỗi, đã có kiểm tra ở nơi gọi"})
     return {"tra_loi": tl}
+
+
+def kd_giao_sua_gia(tin: str) -> dict | None:
+    """Trưởng nhóm giao sửa lỗi kiểm định: một việc cho mọi lỗi, trừ lỗi riêng của codex (để thử nhắc giao)."""
+    if "Dùng giao_viec" not in tin:
+        return None
+    ma = [k for k, nd in re.findall(r"^(K\d+) \[[^\]]+\] (.*)$", tin, re.M) if "codex" not in nd]
+    return {"nguoi": "laptrinh1", "tieu_de": "Sửa lỗi kiểm định", "muc_tieu": "Sửa " + ", ".join(ma), "tieu_chi_xong": ["hết lỗi"],
+            "pham_vi": ["tinh_toan.py"], "loi_kiem_dinh": ma} if ma else {}

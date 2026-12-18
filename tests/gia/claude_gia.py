@@ -7,7 +7,7 @@ import time
 import uuid
 
 sys.path.insert(0, os.path.dirname(__file__))
-from chung import MCP, kd_truong_nhom_gia, kiem_dinh_gia, lenh_trong, ma_viec, pham_vi_dau  # noqa: E402
+from chung import MCP, kd_giao_sua_gia, kd_truong_nhom_gia, kiem_dinh_gia, lenh_trong, ma_viec, pham_vi_dau  # noqa: E402
 
 ts = sys.argv[1:]
 if "--version" in ts:
@@ -89,7 +89,9 @@ def luot(tin):
         elif loai == "LỖI":
             return None, noi
     # hành vi mặc định
-    if kd_truong_nhom_gia(tin) is not None:
+    if kd_giao_sua_gia(tin) is not None:
+        tra_loi.append(mcp.cong("giao_viec", kd_giao_sua_gia(tin)) if kd_giao_sua_gia(tin) else "Không giao thêm.")
+    elif kd_truong_nhom_gia(tin) is not None:
         tra_loi.append(mcp.cong("tra_loi_kiem_dinh", kd_truong_nhom_gia(tin)))
     elif kiem_dinh_gia(tin, "claude"):
         tra_loi.append(kiem_dinh_gia(tin, "claude"))

@@ -35,10 +35,11 @@ CONG_CU = {
         "Giao một việc cho một nhân viên. App tạo thư mục riêng (git worktree) và nhánh riêng cho việc. "
         "pham_vi là danh sách tệp hoặc mẫu tệp nhân viên được sửa (ví dụ src/auth/**); các việc đang mở không được "
         "có phạm vi chồng nhau. giai_doan: số thứ tự giai đoạn, khớp với cac_buoc đã trình (việc cùng giai đoạn chạy song song, giai đoạn sau chỉ mở "
-        "khi giai đoạn trước xong). bi_chan_boi: mã các việc phải xong trước.",
+        "khi giai đoạn trước xong). bi_chan_boi: mã các việc phải xong trước. loi_kiem_dinh: mã các lỗi phòng Kiểm định "
+        "mà việc này sửa (ví dụ [\"K12\", \"K13\"]).",
         {"nguoi": {**S, "description": "mã nhân viên, ví dụ laptrinh1"}, "tieu_de": S, "muc_tieu": S,
          "tieu_chi_xong": DS, "pham_vi": DS, "giai_doan": {"type": "integer"},
-         "bi_chan_boi": {"type": "array", "items": {"type": "integer"}}, "linh_vuc": S},
+         "bi_chan_boi": {"type": "array", "items": {"type": "integer"}}, "linh_vuc": S, "loi_kiem_dinh": DS},
         ("nguoi", "tieu_de", "muc_tieu", "tieu_chi_xong", "pham_vi")),
     "tra_loi_nhan_vien": _o("Trả lời câu hỏi của nhân viên về một việc. Việc được mở lại cho nhân viên làm tiếp.",
                             {"ma_viec": {"type": "integer"}, "quyet_dinh": S, "ly_do": S}, ("ma_viec", "quyet_dinh")),

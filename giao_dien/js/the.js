@@ -247,5 +247,15 @@ export function KhuThe({ tt, lenh, mo_hop }) {
         <b>K${x.ma} · ${x.muc} · ${x.vi_tri}</b><p>${x.mo_ta}</p>${x.cach_sua && html`<p class="ghi-chu">Cách sửa đề xuất: ${x.cach_sua}</p>`}
         <ul class="ghi-chu">${x.trao_doi.map((r, i) => html`<li key=${i}><b>${r.ben}:</b> ${r.noi_dung}</li>`)}</ul>
         <div class="nhom-nut"><button class="nut chinh nho" onClick=${() => lenh("tra_loi_the", { id: t.id, loi: x.ma, chon: "sua" })}>Sửa</button>
-          <button class="nut nho" onClick=${() => lenh("tra_loi_the", { id: t.id, loi: x.ma, chon: "bo_qua" })}>Bỏ qua</button></div></div>`)}</section>`)}`;
+          <button class="nut nho" onClick=${() => lenh("tra_loi_the", { id: t.id, loi: x.ma, chon: "bo_qua" })}>Bỏ qua</button></div></div>`)}</section>`)}
+    ${the.filter((t) => t.loai === "kd_kiem_lai").map((t) => html`<section class="the-gop" key=${t.id} aria-label=${t.ngan}>
+      <b style="font-size: 15px">${t.ngan}</b>
+      ${t.da_sua.length > 0 && html`<p class="ghi-chu">Kiểm lại: AI đã tìm ra mỗi lỗi xem lỗi đó đã sửa đúng chưa (mỗi AI một lượt). Lỗi sửa chưa đạt sẽ được bàn lại với trưởng nhóm.</p>
+        <ul>${t.da_sua.map((x) => html`<li key=${x.ma}>K${x.ma}: ${x.mo_ta} (việc #${x.viec})</li>`)}</ul>`}
+      ${t.chua_giao.length > 0 && html`<p class="ghi-chu">Trưởng nhóm chưa giao sửa (đã nhắc một lần):</p>
+        <ul>${t.chua_giao.map((x) => html`<li key=${x.ma}>K${x.ma} · ${x.muc}: ${x.mo_ta}</li>`)}</ul>`}
+      <div class="nhom-nut">
+        ${t.da_sua.length > 0 && html`<button class="nut chinh" onClick=${() => lenh("tra_loi_the", { id: t.id, chon: "kiem_lai" })}>Kiểm lại</button>`}
+        ${t.chua_giao.length > 0 && html`<button class="nut" onClick=${() => lenh("tra_loi_the", { id: t.id, chon: "nhac" })}>Nhắc trưởng nhóm giao</button>`}
+        <button class="nut" onClick=${() => lenh("tra_loi_the", { id: t.id, chon: "khong" })}>Kết thúc kiểm định</button></div></section>`)}`;
 }
