@@ -252,4 +252,4 @@ Nội dung đã duyệt: mục 2.1 của tài liệu tổng hợp.
 - **Trưởng nhóm không thấy git của nhân viên:** phần code đã đổi được gửi kèm trong tin nhắn báo cáo, tối đa 30.000 ký tự.
 - **Việc giao thẳng** có phạm vi trống, nghĩa là không giới hạn phạm vi và không kiểm chồng phạm vi. Bù lại có phần báo việc bị ảnh hưởng.
 - **Bài học tầng 1** app tự ghi khi việc bị trả lại. Phần "sửa tay ở dự án chính" **chưa làm**, vì khó phân biệt sửa tay với các commit khác.
-- **Tệp thừa:** `vanphong/mau.py` (dữ liệu mẫu của bước 1) không còn dùng nhưng vẫn nằm trên máy. Cần quyền xóa của người dùng mới bỏ được.
+- **Tệp thừa:** đã xóa `vanphong/mau.py` và `tao-git.bat` (18/12/2026, người dùng cho phép).
