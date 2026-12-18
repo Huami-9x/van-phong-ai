@@ -18,10 +18,39 @@ import time
 from http.cookies import CookieError, SimpleCookie
 from urllib.parse import urlparse
 
+from .cai_dat import GOC_APP
 from .deepseek import _dpapi
 from .du_an import LoiDuAn
 from .tien_ich import chay_lenh
 from .trung_gian import NoiTrungGian
+
+
+# Câu người dùng chép cho một AI bất kỳ. Chỉ có bản băm của khóa, không có bí mật nào.
+HUONG_DAN_CLOUDFLARE = """\
+Hãy hướng dẫn tôi từng bước đưa "máy trung gian" của app Văn phòng AI lên tài khoản Cloudflare miễn phí của tôi, để điều khiển app từ điện thoại.
+
+Cách làm việc với tôi:
+- Tôi không rành kỹ thuật. Nói tiếng Việt, mỗi lần chỉ một bước, chờ tôi báo kết quả rồi mới sang bước sau.
+- Tôi tự đăng nhập Cloudflare trên trình duyệt. Đừng hỏi mật khẩu, mã xác nhận hay API token của tôi.
+- Chỉ dùng gói Free. Nếu trang nào đòi thẻ thanh toán hoặc nâng gói thì bảo tôi dừng lại.
+- Chương trình đã viết sẵn trong thư mục bên dưới. Đừng sửa hay viết lại.
+- Nếu bạn chạy được lệnh trên máy tôi thì hỏi tôi trước khi chạy. Nếu không thì đưa từng lệnh để tôi dán vào PowerShell.
+
+Các bước:
+1. Kiểm tra máy Windows của tôi có Node.js chưa: node -v
+   Chưa có thì chỉ tôi cài bản LTS từ https://nodejs.org, rồi mở lại PowerShell. Node.js chỉ cần lúc cài đặt này.
+2. Nếu tôi chưa có tài khoản Cloudflare: chỉ tôi tạo ở https://dash.cloudflare.com/sign-up và xác nhận email. Không cần mua tên miền.
+3. Vào thư mục chương trình:
+   cd "{thu_muc}"
+4. Đăng nhập (trình duyệt sẽ mở ra, tôi tự bấm cho phép):
+   npx.cmd --yes wrangler@4 login
+5. Đưa chương trình lên:
+   npx.cmd --yes wrangler@4 deploy --var BAM_KHOA:{bam}
+   Nếu nó hỏi đăng ký tên miền con workers.dev thì chọn có, rồi đặt một tên ngắn không dấu.
+6. Lệnh trên in ra một địa chỉ dạng https://van-phong-ai.<tên của tôi>.workers.dev. Bảo tôi chép địa chỉ đó, vào app Văn phòng AI, mở Cài đặt, mục "Điều khiển từ điện thoại", chọn Cloudflare, dán vào ô địa chỉ, bấm Lưu địa chỉ, rồi bật điều khiển. Địa chỉ mới tạo có thể phải chờ vài phút mới dùng được.
+
+Nếu có lỗi, hỏi tôi nguyên văn dòng báo lỗi rồi mới chỉ cách sửa.
+"""
 
 
 def lenh_tailscale() -> str | None:
@@ -183,9 +212,12 @@ class PhanDienThoai:
         if u.scheme != "https" or not re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", u.netloc.lower()):
             raise LoiDuAn("Địa chỉ không đúng. Địa chỉ Cloudflare có dạng https://van-phong-ai.ten-ban.workers.dev")
         self._dt_ghi(dia_chi=f"https://{u.netloc.lower()}")
-        if self.dt_noi:
+        if self._dt()["bat"] and self._dt()["cach"] == "cloudflare":
             self._dt_mo_cong()
         return self.lenh_dien_thoai()
+
+    def lenh_dien_thoai_huong_dan(self, d):
+        return {"cau": HUONG_DAN_CLOUDFLARE.format(thu_muc=GOC_APP / "trung-gian", bam=_bam(self._dt_khoa()))}
 
     def lenh_dien_thoai_qr(self, d):
         if not self.dt_host:

@@ -10,7 +10,7 @@ Cách làm với người dùng:
 
 ## Trạng thái (15/12/2026, đầu phiên)
 - **Bước 1–10 đã xong** trong đợt làm liền một mạch theo yêu cầu của người dùng. **Bước 11:** đã gắn Codex và DeepSeek, còn Copilot.
-- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, `test_tro_ly.py`, `test_kiem_dinh.py`, `test_dien_thoai.py`, `test_trung_gian.py`, 195 bài, đều đạt (khoảng 6 phút).
+- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, `test_tro_ly.py`, `test_kiem_dinh.py`, `test_dien_thoai.py`, `test_trung_gian.py`, 197 bài, đều đạt (khoảng 6 phút).
   - Chạy với CLI giả lập trong `tests/gia/` (`claude_gia.py` nói stream-json, `agy_gia.py` nói ACP).
   - Chạy trên máy: `chay-thu-tu-dong.bat`.
 - **Chưa thử với CLI thật.** Người dùng cần chạy `thu-cli-that.bat` rồi gửi `thu-cli-that-ket-qua.txt`. Tệp này kiểm:
@@ -168,12 +168,13 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
 - Thử thật 18/12 (Android, Chrome, cách mạng riêng): vào được. Lỗi gặp: điện thoại chưa bật Tailscale thì `ERR_NAME_NOT_RESOLVED`. `index.html` có đoạn hiện lỗi "Không mở được app: …" thay vì đứng ở "Đang mở…".
 - Cách nối `dien_thoai.cach`: `rieng` (serve) | `moi_noi` (funnel); lệnh `dien_thoai_cach` (đang bật thì đóng cổng cũ, mở lại theo cách mới); `dt_lenh` nhớ lệnh đã mở để đóng đúng.
 - Còn: bước 4 (thử thật, cần người dùng cài Tailscale). Chưa thử Tailscale thật: chưa chắc Serve giữ nguyên Host hay đổi, nên app nhận cả hai cách.
-- Bản thử qua Cloudflare, thiết kế `docs/thiet-ke/CLOUDFLARE.md` (đã duyệt). **Bước 1 xong**, chưa có gì trong Cài đặt, chưa đưa lên Cloudflare:
+- Bản thử qua Cloudflare, thiết kế `docs/thiet-ke/CLOUDFLARE.md` (đã duyệt). **Bước 1 và 2 xong**, chưa đưa lên Cloudflare thật:
   - `trung-gian/` (Worker + Durable Object): chuyển yêu cầu của điện thoại qua WebSocket mà app mở sẵn; chỉ giữ bản băm của khóa máy tính (`BAM_KHOA`).
   - `vanphong/trung_gian.py` (`NoiTrungGian`, dùng `websocket-client`, `cai-dat.bat` tự cài): nối ra, tự nối lại, gọi vào 127.0.0.1 kèm `X-Forwarded-For` nên `may_chu.py` vẫn đòi mã điện thoại.
   - `p_dien_thoai.py`: cách nối `cloudflare`, lệnh `dien_thoai_dia_chi`; khóa máy tính do Windows mã hóa, nằm trong `cai_dat`.
   - `api.js`: mất kết nối thì thử lại thưa dần (2 tới 30 giây).
-  - Còn: bước 2 (Cài đặt, câu hướng dẫn cho AI), bước 3 (thử thật), bước 4 (hỏi rồi mới bỏ Tailscale).
+  - Cài đặt: `CaiDatCloudflare` trong `dien-thoai.js` (chép câu hướng dẫn cho AI, dán địa chỉ); lệnh `dien_thoai_huong_dan`.
+  - Còn: bước 3 (thử thật), bước 4 (hỏi rồi mới bỏ Tailscale).
 
 ## Lỗi để sửa sau
 - **Antigravity sửa tệp không qua app** (thấy 18/12/2026, agy 1.6.0; trợ lý đã có chặn sau khi sửa, nhân viên thì chưa). Cài đặt riêng của agy trên máy này luôn cho phép `mcp(agy-fast_fast/apply_edits)`, nên công cụ đó bỏ qua luật phạm vi và lệnh cấm trưởng nhóm sửa code, ghi được cả ra ngoài thư mục của việc. Nhật ký hai dự án: 22 lần gọi, đều nằm trong thư mục của việc. App không chặn được từ ngoài; cần người dùng bỏ dòng đó trong cài đặt của agy, và app nên cảnh báo khi thấy dòng như vậy.

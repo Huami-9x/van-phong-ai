@@ -1,6 +1,6 @@
 # Điều khiển từ điện thoại qua Cloudflare (bản thử)
 
-Trạng thái: đã duyệt (18/12/2026), **bước 1 xong**, chờ duyệt bước 2. Chạy tốt thì bỏ phần Tailscale (`DIEN-THOAI.md`) ở một bước riêng, hỏi lại trước khi xóa.
+Trạng thái: đã duyệt (18/12/2026), **bước 1 và 2 xong**, chờ người dùng đưa lên Cloudflare (bước 3). Chạy tốt thì bỏ phần Tailscale (`DIEN-THOAI.md`) ở một bước riêng, hỏi lại trước khi xóa.
 
 ## Mục đích
 - Máy tính và điện thoại không cài thêm phần mềm chạy nền nào. Điện thoại chỉ quét mã QR.
@@ -58,3 +58,8 @@ Chạy chương trình trung gian bằng `wrangler dev` ngay trên máy, app th�
 - Điện thoại đóng trang: khoảng 44–60 giây sau app mới thôi gửi sự kiện (nhận ra nhờ nhịp giữ kết nối 15 giây), tốn vài tin.
 
 Đưa lên Cloudflare (bước 3): `npx wrangler deploy --var BAM_KHOA:<bản băm>` trong thư mục `trung-gian/`.
+
+## Cài đặt (bước 2, 18/12/2026)
+- Cách nối thứ ba "Cloudflare (bản thử)": nút "Chép câu hướng dẫn cho AI", ô địa chỉ, Lưu địa chỉ.
+- Câu hướng dẫn (`HUONG_DAN_CLOUDFLARE` trong `p_dien_thoai.py`) trỏ tới thư mục `trung-gian/` có sẵn trong app nên không phải dán code; chỉ chứa bản băm của khóa. Dặn AI: không hỏi mật khẩu hay token, chỉ dùng gói Free, hỏi trước khi chạy lệnh.
+- Đường dùng nút "Deploy to Cloudflare" (không cần Node.js) để sau khi thử thật.

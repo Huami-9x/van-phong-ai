@@ -1,10 +1,13 @@
 """Nối qua máy trung gian Cloudflare (docs/thiet-ke/CLOUDFLARE.md): phần trong app, với máy trung gian giả.
 Đường đi thật với chương trình trung gian: chạy bằng `wrangler dev`, xem mục "Đã thử" trong tài liệu thiết kế."""
 
+import hashlib
 import json
+import re
 import threading
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from test_buoc_1 import MayChuTest
@@ -136,6 +139,19 @@ class TrungGianTest(MayChuTest):
         self.assertNotIn(khoa, json.dumps(self.lenh("dien_thoai")))
         self.assertEqual(self.loi._dt_khoa(), khoa, "mở app lại vẫn khóa cũ")
         self.assertEqual(CaiDat(self.cd.duong)["dien_thoai"]["dia_chi"], f"https://{HOST}")
+
+    def test_cau_huong_dan(self):
+        chu = self.lenh("dien_thoai_huong_dan")["cau"]
+        khoa = self.loi._dt_khoa()
+        self.assertIn("BAM_KHOA:" + hashlib.sha256(khoa.encode()).hexdigest(), chu)
+        self.assertNotIn(khoa, chu, "câu hướng dẫn đưa cho AI nào cũng được nên không có bí mật")
+        thu_muc = Path(re.search(r'cd "(.+)"', chu).group(1))
+        self.assertTrue((thu_muc / "wrangler.jsonc").is_file() and (thu_muc / "trung-gian.js").is_file())
+        self.assertEqual(self.bat().khoa, khoa, "khóa trong câu hướng dẫn là khóa app dùng để nối")
+
+    def test_dang_bat_ma_chua_co_dia_chi(self):
+        self.loi._dt_ghi(bat=True, cach="cloudflare")  # đang bật kiểu khác rồi chuyển sang Cloudflare
+        self.assertTrue(self.lenh("dien_thoai_dia_chi", dia_chi=HOST)["da_noi"], "dán địa chỉ xong thì nối luôn")
 
     def test_sai_khoa_thi_bao_va_khong_bat(self):
         with mock.patch.object(NoiGia, "noi_duoc", False):
