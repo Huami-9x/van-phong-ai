@@ -67,6 +67,8 @@ class CaiDatTest(NenTang):
         self.assertEqual(cu["giao_dien"]["bo_cuc"], "van_phong", "cài đặt cũ chưa có khóa này thì giữ bố cục đang dùng")
         self.assertEqual(cu.cap_nhat_giao_dien({"bo_cuc": "dong_gio"})["bo_cuc"], "dong_gio")
         self.assertEqual(cu.cap_nhat_giao_dien({"bo_cuc": "la"})["bo_cuc"], "dong_gio")
+        for bc in ("co_dien", "tro_chuyen", "so_do", "van_phong"):
+            self.assertEqual(cu.cap_nhat_giao_dien({"bo_cuc": bc})["bo_cuc"], bc)
         self.assertEqual(CaiDat(self.goc / "cu.json")["giao_dien"]["che_do"], "toi", "đổi bố cục không đụng sáng tối")
 
     def test_cai_dat_chung_co_gioi_han(self):

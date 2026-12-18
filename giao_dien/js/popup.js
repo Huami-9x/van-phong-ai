@@ -1,13 +1,13 @@
 // Cột phải của trang Văn phòng: tab Chat (mỗi lúc một người) và tab Phòng chung.
 import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { NutModel } from "./chon-mo-hinh.js";
-import { TheHoi } from "./the.js";
+import { KhoiQuyet, TheHoi } from "./the.js";
 import { Avatar, DongLam, PhongChung, SoHanMuc } from "./van-phong.js";
 import { AnhTin, BT, chu_dep, doc_anh, gon } from "./tien-ich.js";
 
 const TOI_DA_ANH = 6;
 
-function Chat({ tt, id, an, hep, lenh, mo_hop, xac_nhan, bao }) {
+function Chat({ tt, id, an, hep, bo_cuc, lenh, mo_hop, xac_nhan, bao }) {
   const t = tt.doi.find((x) => x.id === id);
   const [chu, dat_chu] = useState("");
   const [anh, dat_anh] = useState([]);
@@ -15,8 +15,8 @@ function Chat({ tt, id, an, hep, lenh, mo_hop, xac_nhan, bao }) {
   const [keo, dat_keo] = useState(false);
   const cuon = useRef(null), chon_tep = useRef(null);
   const tin = tt.tin.filter((m) => m.nguoi === id || m.den === id);
-  // màn rộng thì thẻ hỏi đã nằm ngay bên cạnh; hiện hai bản cùng lúc thì ô chọn giành nhau
-  const hoi = hep ? tt.the.filter((x) => x.loai === "hoi" && x.nguoi === id) : [];
+  // màn rộng và Văn phòng cổ điển thì thẻ hỏi đã nằm ngay bên cạnh; hiện hai bản cùng lúc thì ô chọn giành nhau
+  const hoi = hep && bo_cuc !== "co_dien" ? tt.the.filter((x) => x.loai === "hoi" && x.nguoi === id) : [];
   useEffect(() => { if (cuon.current) cuon.current.scrollTop = cuon.current.scrollHeight; }, [tin.length, an, hoi.length]);
   useEffect(() => { if (t && !an && t.chua_doc) lenh("da_doc", { nguoi: id }, true); }, [an, t && t.chua_doc]);
   if (!t || an) return null;  // vẫn giữ tin đang gõ dở
@@ -99,12 +99,12 @@ function Chat({ tt, id, an, hep, lenh, mo_hop, xac_nhan, bao }) {
 const TAB = [["chat", "Chat"], ["phong", "Phòng chung"]];
 
 export function CotPhai(p) {
-  const { tt, chat, hien, hep, dat_tab, dong } = p;
+  const { tt, chat, hien, hep, bo_cuc, dat_tab, dong } = p;
   const id = tt.doi.some((t) => t.id === chat.id) ? chat.id : tt.doi.find((t) => t.la_truong_nhom).id;
   // ai đã mở chat thì giữ lại (ẩn đi) để không mất tin đang gõ dở
   const da_mo = useRef(new Set());
   da_mo.current.add(id);
-  const nut_dong = useRef(null);
+  const nut_dong = useRef(null), the_dang = useRef(null);
   useEffect(() => { if (hep && hien) nut_dong.current.focus(); }, [hep, hien]);
   return html`<aside class="cot-phai" hidden=${!hien} aria-label="Chat và Phòng chung" onKeyDown=${(e) => { if (hep && e.key === "Escape") dong(); }}>
     <div class="tab-cot"><div role="group" aria-label="Chọn nội dung">
@@ -112,5 +112,6 @@ export function CotPhai(p) {
       ${hep && html`<button class="nut-bieu-tuong" ref=${nut_dong} aria-label="Đóng" title="Đóng" onClick=${dong}>${BT.dong}</button>`}</div>
     ${[...da_mo.current].map((x) => html`<${Chat} key=${x} ...${p} id=${x} an=${!hien || chat.tab !== "chat" || x !== id} />`)}
     ${hien && chat.tab === "phong" && html`<${PhongChung} tt=${tt} lenh=${p.lenh} them_tin_cu=${p.them_tin_cu} />`}
+    ${bo_cuc === "tro_chuyen" && (tt.the.length > 0 || tt.du_an.tam_dung) && html`<div class="quyet-chat"><${KhoiQuyet} tt=${tt} lenh=${p.lenh} mo_hop=${p.mo_hop} dang=${the_dang} /></div>`}
   </aside>`;
 }

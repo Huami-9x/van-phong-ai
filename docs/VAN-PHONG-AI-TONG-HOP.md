@@ -68,13 +68,19 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 ## 2. Giao diện
 
 ### 2.1 Bố cục
-**Hai bố cục (người dùng duyệt 18/12/2026), chọn trong Cài đặt, tách riêng với sáng/tối:** *Văn phòng* (mẫu G, dưới đây) và *Dòng thời gian* (mẫu B, đã làm):
+**Năm bố cục (người dùng duyệt 18/12/2026), chọn trong Cài đặt, tách riêng với sáng/tối.** Cửa sổ từ 1000px trở xuống và điện thoại luôn dùng bố cục Văn phòng.
+- *Văn phòng* (mặc định, mẫu G, dưới đây).
+- *Văn phòng cổ điển*: khung ban đầu theo phong cách mới. Phòng chung ở giữa, khối vàng việc cần quyết ngay dưới tin mới nhất, dãy bàn cả đội ở đáy, bấm vào bàn thì mở cửa sổ chat nổi (phòng chung tự né sang trái).
+- *Trò chuyện*: danh sách người bên trái, chat ở giữa, kế hoạch theo từng việc bên phải; việc cần quyết nằm ngay trên ô nhắn.
+- *Sơ đồ việc*: mỗi việc một ô, đường nối theo thứ tự phải đợi và theo giai đoạn; ô vàng là việc đợi người dùng, bấm để mở thẻ. Dãy bàn và ô nhắn nhanh ở đáy.
+- *Dòng thời gian* (mẫu B):
+
+Chi tiết bố cục Dòng thời gian:
 - Trục giờ chiếm gần hết trang, mỗi người một hàng, vạch dọc là giờ hiện tại, đường nối giữa các việc phải đợi nhau.
 - Đáy trang có ô nhắn nhanh; bấm vào một người thì cột chat đầy đủ mở bên phải, đóng lại được.
 - Việc đợi người dùng quyết là thanh vàng, bấm vào mở thẻ đầy đủ ở khối màu lớn phía trên; xong hoặc bấm "Thu gọn thẻ" thì khối đóng lại.
-- Cửa sổ từ 1000px trở xuống và điện thoại luôn dùng bố cục Văn phòng.
 
-Dùng chung cho cả hai: giờ lấy từ lượt chạy thật, thanh tô màu theo hãng AI (Claude cam, Antigravity xanh dương, Codex xanh lá), việc chưa tới không ghi giờ đoán.
+Dùng chung: giờ lấy từ lượt chạy thật, thanh tô màu theo hãng AI (Claude cam, Antigravity xanh dương, Codex xanh lá), việc chưa tới không ghi giờ đoán.
 
 **Bố cục mẫu G (người dùng duyệt 18/12/2026), làm theo từng bước:**
 - Trái: thanh bên, mặc định thu nhỏ thành dải biểu tượng.

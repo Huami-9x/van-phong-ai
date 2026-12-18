@@ -28,6 +28,14 @@ export function Hop({ tieu_de, dong, children, rong }) {
   </div>`;
 }
 
+const BO_CUC = [
+  ["van_phong", "Văn phòng", "Việc cần bạn quyết ở trên, đội ở dưới, chat mở sẵn bên phải."],
+  ["co_dien", "Văn phòng cổ điển", "Phòng chung ở giữa, dãy bàn của đội ở đáy, bấm vào bàn thì mở cửa sổ chat nổi."],
+  ["tro_chuyen", "Trò chuyện", "Danh sách người bên trái, chat ở giữa, kế hoạch bên phải."],
+  ["dong_gio", "Dòng thời gian", "Trục giờ của cả đội chiếm hết trang, chat mở khi bạn bấm vào một người."],
+  ["so_do", "Sơ đồ việc", "Các việc nối với nhau theo thứ tự phải đợi, chat mở khi bạn bấm vào một người."],
+];
+
 export function HopCaiDat({ tt, lenh, dong, bao }) {
   const gd = tt.giao_dien;
   const [so, dat_so] = useState({
@@ -53,11 +61,10 @@ export function HopCaiDat({ tt, lenh, dong, bao }) {
   return html`<${Hop} tieu_de="Cài đặt" dong=${dong}>
     <label class="nhan">Bố cục trang Văn phòng</label>
     <div class="chon-che-do" role="group" aria-label="Bố cục trang Văn phòng">
-      ${[["van_phong", "Văn phòng"], ["dong_gio", "Dòng thời gian"]].map(([id, ten]) => html`<button key=${id} class="nut"
+      ${BO_CUC.map(([id, ten]) => html`<button key=${id} class="nut"
         aria-pressed=${gd.bo_cuc === id} onClick=${() => lenh("giao_dien", { bo_cuc: id })}>${ten}</button>`)}
     </div>
-    <p class="ghi-chu">“Văn phòng”: việc cần bạn quyết ở trên, đội ở dưới, chat mở sẵn bên phải. “Dòng thời gian”: trục giờ của cả đội chiếm hết trang, chat mở khi bạn bấm vào một người.
-      Điện thoại và cửa sổ hẹp luôn dùng bố cục Văn phòng.</p>
+    <p class="ghi-chu">${(BO_CUC.find(([id]) => id === gd.bo_cuc) || BO_CUC[0])[2]} Điện thoại và cửa sổ hẹp luôn dùng bố cục Văn phòng.</p>
     <label class="nhan">Sáng và tối</label>
     <div class="chon-che-do" role="group" aria-label="Chế độ sáng tối">
       ${[["sang", "Sáng"], ["toi", "Tối"], ["he_thong", "Theo hệ thống"]].map(([id, ten]) => html`<button key=${id} class="nut"

@@ -22,6 +22,7 @@ CHU_DE = {
     "xanh_dem": ("Xanh đêm", "toi"),
     "reu_rung": ("Rêu rừng", "toi"),
 }
+BO_CUC = ("van_phong", "co_dien", "tro_chuyen", "dong_gio", "so_do")
 SAP_XEP_DU_AN = ("co_dinh", "moi_nhat", "a_z")
 CHE_DO = ("sang", "toi", "he_thong")
 
@@ -94,7 +95,7 @@ class CaiDat:
         gd = dict(self.du_lieu["giao_dien"])
         if thay.get("che_do") in CHE_DO:
             gd["che_do"] = thay["che_do"]
-        if thay.get("bo_cuc") in ("van_phong", "dong_gio"):
+        if thay.get("bo_cuc") in BO_CUC:
             gd["bo_cuc"] = thay["bo_cuc"]
         for k, loai in (("chu_de_sang", "sang"), ("chu_de_toi", "toi")):
             if CHU_DE.get(thay.get(k), ("", ""))[1] == loai:

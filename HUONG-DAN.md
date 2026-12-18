@@ -44,7 +44,12 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
 - App tự hỏi lại số mỗi phút khi cửa sổ đang mở, không tốn lượt; nút ↻ để hỏi ngay. Riêng Codex chỉ có số mới khi đang kết nối. Giờ của số nằm ở đầu bảng.
 - **Xem chi tiết và ngữ cảnh** cho biết ngữ cảnh gồm những phần nào (chỉ Claude cho biết từng phần).
 - **Dòng thời gian** bên phải mỗi người: thanh màu là lúc người đó thật sự làm, màu theo hãng AI. Vạch dọc là bây giờ. Sau vạch, ô vàng là việc đợi bạn quyết (bấm để mở thẻ), ô nét đứt là việc chưa tới. Ngày dài thì kéo ngang để xem lại buổi sáng.
-- **Hai bố cục:** vào **Cài đặt**, mục “Bố cục trang Văn phòng”, chọn **Văn phòng** hoặc **Dòng thời gian**. Ở Dòng thời gian, trục giờ chiếm hết trang, đường nối cho biết việc nào đợi việc nào; nhắn nhanh trưởng nhóm ở đáy trang, bấm vào một người thì mở chat bên phải. Điện thoại và cửa sổ hẹp luôn dùng bố cục Văn phòng.
+- **Năm bố cục:** vào **Cài đặt**, mục “Bố cục trang Văn phòng”, bấm là đổi ngay. Điện thoại và cửa sổ hẹp luôn dùng bố cục Văn phòng.
+  - **Văn phòng:** việc cần bạn quyết ở trên, đội ở dưới, chat mở sẵn bên phải.
+  - **Văn phòng cổ điển:** phòng chung ở giữa, dãy bàn của đội ở đáy. Bấm vào bàn thì mở cửa sổ chat, bấm lần nữa thì đóng.
+  - **Trò chuyện:** chọn người bên trái, nhắn ở giữa, xem kế hoạch bên phải.
+  - **Dòng thời gian:** trục giờ chiếm hết trang, đường nối cho biết việc nào đợi việc nào; nhắn nhanh trưởng nhóm ở đáy trang, bấm vào một người thì mở chat.
+  - **Sơ đồ việc:** các việc nối với nhau theo thứ tự phải đợi. Ô vàng là việc đợi bạn, bấm để quyết; ô khác bấm để xem nhật ký.
 - **Ảnh đại diện** theo chức danh (lập trình, kiểm thử, thiết kế, kế toán… 42 ảnh), màu viền theo AI. Đổi chức danh thì ảnh tự đổi; chức danh lạ thì dùng ảnh “Hành chính Văn phòng”. Muốn đổi ảnh riêng một người: mở Cài đặt người đó → **Đổi ảnh** (chọn trong 42 ảnh) hoặc **Tải ảnh lên**; **Về ảnh theo chức danh** để bỏ.
 - **Đang làm gì:** ai đang chạy thì phòng chung và khung chat có một dòng mờ, ví dụ "Đang chạy lệnh… 6 giây ›". Bấm vào để xem các bước.
 - **Viền sáng chạy quanh ô:** người đó đang làm. Rảnh thì không có.

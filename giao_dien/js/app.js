@@ -24,12 +24,13 @@ function App() {
   const [hep_cot, dat_hep_cot] = useState(HEP_COT.matches);
   const [mo_tro_ly, dat_mtl] = useState(false);
   const [bao_ds, dat_bao] = useState([]);
-  const rong_gio = !hep_cot && !!tt && tt.giao_dien.bo_cuc === "dong_gio";  // bố cục Dòng thời gian, chỉ ở màn rộng
-  const dong_duoc = hep_cot || rong_gio;  // cột phải đóng mở được, không cố định
+  const bo_cuc = hep_cot || !tt ? "van_phong" : tt.giao_dien.bo_cuc;  // các bố cục khác chỉ ở màn rộng
+  const tro_chuyen = bo_cuc === "tro_chuyen", co_dien = bo_cuc === "co_dien";
+  const dong_duoc = hep_cot || !["van_phong", "tro_chuyen"].includes(bo_cuc);  // cột phải đóng mở được, không cố định
   // người đang được đọc chat: tin của người này không cần báo nổi
   const hien_cot = trang === "van_phong" && (!dong_duoc || chat.mo);
   const ref_dang_doc = useRef("");
-  ref_dang_doc.current = hien_cot && chat.tab === "chat" ? chat.id : "";
+  ref_dang_doc.current = hien_cot && (co_dien || chat.tab === "chat") ? chat.id : "";
 
   const bao = (noi_dung, mo = null, loai = "") => {
     const id = Math.random();
@@ -100,6 +101,7 @@ function App() {
   const mo_chat = (id) => { dat_trang("van_phong"); dat_chat({ id, tab: "chat", mo: true }); };
   const mo_hop = (h) => dat_hop(typeof h === "string" ? { loai: h } : h);
   const dong_hop = () => dat_hop(null);
+  const them_tin_cu = (ds) => dat_tt((t) => ({ ...t, tin: [...ds, ...t.tin] }));
 
   if (!tt) return html`<p class="dang-tai">Đang mở HM Ai Office…</p>`;
   const p = { tt, lenh, bao, mo_hop, xac_nhan };
@@ -122,19 +124,21 @@ function App() {
   else if (trang === "bo_nho") noi_dung = html`<${TrangBoNho} ...${p} />`;
   else if (trang === "kiem_dinh") noi_dung = html`<${TrangKiemDinh} ...${p} />`;
   else if (trang === "tai_khoan") noi_dung = html`<${TrangTaiKhoan} ...${p} />`;
-  else noi_dung = html`<${VanPhong} ...${p} chon_trang=${dat_trang} dang_chat=${ref_dang_doc.current} mo_chat=${mo_chat}
-    rong_gio=${rong_gio} mo_cot=${chat.mo}
-    mo_phong=${dong_duoc && (() => dat_chat({ ...chat, tab: "phong", mo: true }))} />`;
+  else noi_dung = html`<${VanPhong} ...${p} chon_trang=${dat_trang} them_tin_cu=${them_tin_cu} dang_chat=${ref_dang_doc.current}
+    mo_chat=${(id) => co_dien && ref_dang_doc.current === id ? dat_chat({ ...chat, mo: false }) : mo_chat(id)}
+    bo_cuc=${bo_cuc} mo_cot=${chat.mo} o_phong=${chat.tab === "phong"}
+    mo_phong=${(dong_duoc || tro_chuyen) && !co_dien && (() => dat_chat({ ...chat, tab: "phong", mo: true }))} />`;
 
   const co_doi = tt.du_an && tt.doi.length > 0;
-  return html`<div class=${"khung" + (co_doi && hien_cot && !hep_cot ? " co-cot" : "")}>
+  const co_cot = co_doi && hien_cot && !hep_cot && !tro_chuyen;
+  return html`<div class=${"khung" + (co_cot ? " co-cot" : "") + (co_doi && hien_cot && tro_chuyen ? " tro-chuyen" : "")}>
     <${ThanhBen} tt=${tt} trang=${trang} chon_trang=${dat_trang} mo_hop=${mo_hop} lenh=${lenh}
       goi_tro_ly=${async () => { if (tt.giao_dien.tro_ly.an) await lenh("giao_dien", { tro_ly: { an: false } }); dat_mtl(true); }} />
     ${noi_dung}
-    ${co_doi && html`<${CotPhai} key=${tt.du_an.duong_dan} ...${p} chat=${chat} hien=${hien_cot} hep=${dong_duoc} dat_tab=${(tab) => dat_chat({ ...chat, tab })}
-      dong=${() => dat_chat({ ...chat, mo: false })} them_tin_cu=${(ds) => dat_tt((t) => ({ ...t, tin: [...ds, ...t.tin] }))} />`}
+    ${co_doi && html`<${CotPhai} key=${tt.du_an.duong_dan} ...${p} bo_cuc=${bo_cuc} chat=${co_dien ? { ...chat, tab: "chat" } : chat} hien=${hien_cot} hep=${dong_duoc} dat_tab=${(tab) => dat_chat({ ...chat, tab })}
+      dong=${() => dat_chat({ ...chat, mo: false })} them_tin_cu=${them_tin_cu} />`}
     ${co_doi && !(trang === "van_phong" && !(hep_cot && chat.mo)) && html`<${KhuQuyen} tt=${tt} lenh=${lenh} />`}
-    <${TroLy} tt=${tt} lenh=${lenh} bao=${bao} mo=${mo_tro_ly} dat_mo=${dat_mtl} mo_cai_dat=${() => mo_hop("cai_dat")} co_cot=${co_doi && hien_cot && !hep_cot} />
+    <${TroLy} tt=${tt} lenh=${lenh} bao=${bao} mo=${mo_tro_ly} dat_mo=${dat_mtl} mo_cai_dat=${() => mo_hop("cai_dat")} co_cot=${co_cot} />
     <div class="khu-bao" aria-live="polite">
       ${bao_ds.map((b) => html`<button key=${b.id} class=${"bao" + (b.loai ? " " + b.loai : "")}
         onClick=${() => { dat_bao((ds) => ds.filter((x) => x.id !== b.id)); if (b.mo) mo_chat(b.mo); }}>${b.noi_dung}</button>`)}
