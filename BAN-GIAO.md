@@ -57,7 +57,7 @@ Cách làm với người dùng:
 - Một lượt dài vẫn có thể vượt ngưỡng giữa chừng; lượt sau mới làm mới.
 - **Đã thử trên app thật:** hạ tạm ngưỡng trưởng nhóm xuống 10.000 thì lượt sau tự mở phiên mới mà không cần tắt app (đã trả ngưỡng về như cũ); agy hiện 25.048/80.000.
 
-### Sửa tiếp sau mốc git `19dcd23`
+### Sửa tiếp sau mốc git `5bc19f4`
 - Lời nhắc chỉ bỏ khi lượt xong (`bo_nhac`, `kn.so_nhac`); lượt lỗi hoặc app tắt giữa lượt thì gửi lại ở lượt sau.
 - Đóng dự án hoặc tắt app giữa lúc gộp: `cho_gop_xong` đợi gộp và kiểm tra xong, tối đa 2 phút. Trước đây việc có thể kẹt ở "chờ duyệt" dù code đã vào dự án chính.
 - `dong_ket_noi_viec(cho=<giây>)` đợi lượt đang chạy kết thúc rồi mới tắt AI. Trước đây việc không đổi tệp (chỉ hỏi) bị tắt giữa câu, mất câu trả lời và số token, lượt treo ở "đang chạy". Đã thử lại với agy thật (việc #4 của dự án thử).
@@ -174,6 +174,8 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
   - `p_dien_thoai.py`: cách nối `cloudflare`, lệnh `dien_thoai_dia_chi`; khóa máy tính do Windows mã hóa, nằm trong `cai_dat`.
   - `api.js`: mất kết nối thì thử lại thưa dần (2 tới 30 giây).
   - Cài đặt: `CaiDatCloudflare` trong `dien-thoai.js` (chép câu hướng dẫn cho AI, dán địa chỉ); lệnh `dien_thoai_huong_dan`.
+  - Đã đưa lên Cloudflare của người dùng (18/12/2026), địa chỉ thật trả lời và chặn đúng; app chưa nối vào. AI chạy `wrangler deploy` mà tài khoản chưa có tên miền con thì lỗi ở lần đầu (wrangler thử tên `trung-gian`, đã có người dùng). Mở trang Workers & Pages trên web rồi chạy lại từ thư mục tên khác thì được, tên miền con lấy theo email; chưa rõ việc nào trong hai việc đã sửa được lỗi. Câu hướng dẫn cho AI ghi cả hai cách.
+  - Kho công khai: https://github.com/Huami-9x/van-phong-ai (nhánh `master`). Trước khi đưa lên đã thay email trong lịch sử git bằng email ẩn của GitHub nên mã các lần lưu đổi hết; bản cũ ở `C:\Claude\van-phong-ai-2-sao-luu-truoc-github.bundle`, không đưa tệp này lên.
   - Còn: bước 3 (thử thật), bước 4 (hỏi rồi mới bỏ Tailscale).
 
 ## Lỗi để sửa sau

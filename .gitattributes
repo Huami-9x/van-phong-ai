@@ -1,0 +1,2 @@
+# Người dùng tải ZIP từ GitHub: cmd.exe cần CRLF
+*.bat text eol=crlf

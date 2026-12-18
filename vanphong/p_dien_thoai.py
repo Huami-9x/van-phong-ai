@@ -46,7 +46,8 @@ Các bước:
    npx.cmd --yes wrangler@4 login
 5. Đưa chương trình lên:
    npx.cmd --yes wrangler@4 deploy --var BAM_KHOA:{bam}
-   Nếu nó hỏi đăng ký tên miền con workers.dev thì chọn có, rồi đặt một tên ngắn không dấu.
+   - Nếu nó hỏi đăng ký tên miền con workers.dev thì chọn có, rồi đặt một tên ngắn không dấu. Nhắc tôi: tên này nằm trong địa chỉ, ai có địa chỉ đều thấy.
+   - Nếu nó báo "Could not automatically register ... as your workers.dev subdomain" (hay gặp khi AI chạy lệnh thay tôi): bảo tôi mở https://dash.cloudflare.com, vào Compute, Workers & Pages một lần, rồi chạy lại lệnh. Vẫn lỗi thì chép hai tệp trung-gian.js và wrangler.jsonc sang một thư mục mới có tên khác, rồi chạy lại lệnh trong thư mục đó.
 6. Lệnh trên in ra một địa chỉ dạng https://van-phong-ai.<tên của tôi>.workers.dev. Bảo tôi chép địa chỉ đó, vào app Văn phòng AI, mở Cài đặt, mục "Điều khiển từ điện thoại", chọn Cloudflare, dán vào ô địa chỉ, bấm Lưu địa chỉ, rồi bật điều khiển. Địa chỉ mới tạo có thể phải chờ vài phút mới dùng được.
 
 Nếu có lỗi, hỏi tôi nguyên văn dòng báo lỗi rồi mới chỉ cách sửa.
