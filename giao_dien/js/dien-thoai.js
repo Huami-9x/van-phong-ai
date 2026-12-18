@@ -9,16 +9,19 @@ export function CaiDatDienThoai({ lenh }) {
   const [tt, dat_tt] = useState(null);
   const [qr, dat_qr] = useState(null);
   const [hoi_doi, dat_hoi_doi] = useState(false);
+  const [dang, dat_dang] = useState(false);  // Tailscale có thể đứng chờ tới 30 giây
   const goi = async (ten) => { const kq = await lenh(ten, {}, ten === "dien_thoai"); if (kq.ok) dat_tt(kq); return kq; };
   useEffect(() => { goi("dien_thoai"); }, []);
   useEffect(() => { if (!qr) return; const h = setTimeout(() => dat_qr(null), 120000); return () => clearTimeout(h); }, [qr]);
   if (!tt) return null;
   const mo_qr = async () => { const kq = await lenh("dien_thoai_qr"); if (kq.ok) dat_qr(kq.link); };
   return html`<label class="nhan">Điều khiển từ điện thoại</label>
-    <label class="cong-tac"><input type="checkbox" checked=${tt.bat}
-      onChange=${async (e) => { dat_qr(null); const o = e.target;
-        if (!(await goi(o.checked ? "dien_thoai_bat" : "dien_thoai_tat")).ok) { o.checked = tt.bat; goi("dien_thoai"); } }} />
+    <label class="cong-tac"><input type="checkbox" checked=${tt.bat} disabled=${dang}
+      onChange=${async (e) => { dat_qr(null); dat_dang(true); const o = e.target;
+        if (!(await goi(o.checked ? "dien_thoai_bat" : "dien_thoai_tat")).ok) { o.checked = tt.bat; await goi("dien_thoai"); }
+        dat_dang(false); }} />
       Bật điều khiển từ điện thoại</label>
+    ${dang && html`<p class="canh-bao" role="status">Đang nối với Tailscale, có thể mất tới 30 giây. Đừng đóng hộp này.</p>`}
     <p class="ghi-chu">Đi qua Tailscale, mạng riêng giữa máy này và điện thoại của bạn. Cần cài và đăng nhập Tailscale trên cả hai máy.
       Máy tính phải bật, không ngủ, và để app mở.</p>
     ${tt.link_bat && html`<p class="canh-bao">Mạng Tailscale của bạn chưa bật tính năng Serve. Mở link dưới đây bằng trình duyệt
