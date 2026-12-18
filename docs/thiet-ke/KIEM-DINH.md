@@ -1,6 +1,6 @@
 # Thiết kế: Phòng Kiểm định
 
-Trạng thái: **người dùng đã duyệt** (18/12/2026). Bước 1–4 đã xong.
+Trạng thái: **người dùng đã duyệt** (18/12/2026). Đã xong cả 5 bước.
 
 ## 1. Để làm gì
 Rà soát độc lập hiện chỉ có cho từng việc, và chỉ chạy khi người dùng bấm "Nhờ rà độc lập". Nút đó vẫn giữ như cũ.
@@ -99,7 +99,7 @@ Rà toàn dự án lớn sẽ dài, vì mỗi AI tự đọc tệp. Thẻ hỏi 
    - Lưu ý khi thử: hộp cát của Codex chạy lệnh bằng danh tính riêng, không vào được thư mục do `tempfile.mkdtemp` tạo (chỉ chủ máy vào, không kế thừa quyền), nên lệnh rơi về thư mục của PowerShell. Dự án thật không bị. Script thử phải bật kế thừa quyền (`icacls <thư mục> /inheritance:e`).
 3. Tranh luận 3 vòng và thẻ "chờ bạn". **Xong 18/12/2026.** Với AI thật: trưởng nhóm Claude trả lời đủ 12 lỗi bằng `tra_loi_kiem_dinh` (đồng ý 10, bác bỏ 2 kèm lý do), Antigravity xem và rút cả 2; cả đợt khoảng 4 phút. Một lần chạy trước, app không đọc được câu trả lời của trưởng kiểm định ở vòng 1–2 (không giữ được nguyên văn): nay app chuẩn hóa dấu, chịu chữ đậm/ngoặc, hỏi lại một lần, vẫn sai thì chuyển "chờ bạn" kèm nguyên văn.
 4. Giao sửa, kiểm lại. **Xong 18/12/2026.** Với AI thật (bắt đầu từ 5 lỗi đã thống nhất, để đỡ tốn lượt): trưởng nhóm Claude giao đủ 5 lỗi thành 3 việc theo tệp, ghi đúng `loi_kiem_dinh`; Antigravity sửa, cả 3 việc qua cổng và được đưa vào dự án chính; kiểm lại Antigravity xác nhận 5/5 đạt, có dẫn dòng code. Cả đoạn khoảng 6 phút. Lần thử đầu bị dừng giữa chừng vì Claude hết lượt.
-5. Trang Kiểm định.
+5. Trang Kiểm định. **Xong 18/12/2026.** Thêm trạng thái "Bỏ lúc gộp" (lỗi trưởng kiểm định bỏ khi gộp) và "Trưởng kiểm định đang xét" vào bảng lọc.
 
 ## 8. Phải sửa trong tài liệu tổng hợp
 Thêm vào mục 11 (Rà soát): "Phòng Kiểm định (người dùng chọn 18/12/2026)", tóm tắt mục 2 ở trên. Nút "Nhờ rà độc lập" cho từng việc giữ nguyên.

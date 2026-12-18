@@ -8,6 +8,7 @@ import { KhuPopup } from "./popup.js";
 import { ThanhBen } from "./thanh-ben.js";
 import { KhuQuyen } from "./the.js";
 import { TrangBoNho, TrangKhoKyNang, TrangKyNang, TrangTaiKhoan } from "./trang-them.js";
+import { TrangKiemDinh } from "./kiem-dinh.js";
 import { TroLy } from "./tro-ly.js";
 import { VanPhong } from "./van-phong.js";
 import { ten_nguoi } from "./tien-ich.js";
@@ -119,6 +120,7 @@ function App() {
   } else if (trang === "bang_viec") noi_dung = html`<${BangViec} ...${p} />`;
   else if (trang === "ky_nang") noi_dung = html`<${TrangKyNang} ...${p} />`;
   else if (trang === "bo_nho") noi_dung = html`<${TrangBoNho} ...${p} />`;
+  else if (trang === "kiem_dinh") noi_dung = html`<${TrangKiemDinh} ...${p} />`;
   else if (trang === "tai_khoan") noi_dung = html`<${TrangTaiKhoan} ...${p} />`;
   else noi_dung = html`<${VanPhong} ...${p} chon_trang=${dat_trang} popup=${popup} bat_tat=${bat_tat}
     them_tin_cu=${(ds) => dat_tt((t) => ({ ...t, tin: [...ds, ...t.tin] }))} />`;

@@ -69,6 +69,7 @@ export const BT = {
   tro_ly: net(html`<rect x="4" y="8" width="16" height="11" rx="5"/><path d="M12 8V4M2 13v2M22 13v2M9.5 15.5c1.5 1 3.5 1 5 0M9 12h.01M15 12h.01"/>`),
   kho: net(html`<path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5l3.5-.8 3 15-3.5.8z"/>`),
   bo_nho: net(html`<path d="M5 4h11l3 3v13H5z"/><path d="M9 4v5h6V4"/>`),
+  kiem_dinh: net(html`<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>`),
   khoa: net(html`<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>`),
   tai_khoan: net(html`<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>`),
   cai_dat: net(html`<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>`),

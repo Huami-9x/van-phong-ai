@@ -440,3 +440,26 @@ class PhanKiemDinh:
             return False
         self.xoa_the(the["id"])
         self._kd_xet_xong(the["kd"])
+
+    # ---------- trang Kiểm định ----------
+    def lenh_kiem_dinh(self, d):
+        self.can_du_an()
+        db, dot = self.db, []
+        for k in db.nhieu("SELECT * FROM kiem_dinh ORDER BY id DESC"):
+            loi = db.nhieu("SELECT * FROM kd_loi WHERE kd=? ORDER BY id", (k["id"],))
+            td = {}
+            for r in db.nhieu(f"SELECT * FROM kd_trao_doi WHERE loi IN (SELECT id FROM kd_loi WHERE kd=?) ORDER BY id", (k["id"],)):
+                td.setdefault(r["loi"], []).append({"ben": r["ben"], "noi_dung": r["noi_dung"], "luc": r["luc"]})
+            dot.append({**k, "nguoi_ra": [{"ai": r["ai"], "trang_thai": r["trang_thai"], "giay": r["giay"]}
+                                          for r in db.nhieu("SELECT * FROM kd_nguoi_ra WHERE kd=? ORDER BY ai", (k["id"],))],
+                        "loi": [{**x, "trao_doi": td.get(x["id"], [])} for x in loi]})
+        return {"dot": dot}
+
+    def lenh_kd_quyet(self, d):
+        """Sửa / Bỏ qua một lỗi "chờ bạn" ngay trên trang Kiểm định: làm như bấm trên thẻ gộp."""
+        self.can_du_an()
+        r = self.db.mot("SELECT kd FROM kd_loi WHERE id=? AND trang_thai='cho_ban'", (int(d.get("loi") or 0),))
+        the = r and next((x for x in self.ds_the() if x["loai"] == "kd_cho_ban" and x.get("kd") == r["kd"]), None)
+        if not the:
+            raise LoiDuAn("Lỗi này đã được quyết.")
+        self.lenh_tra_loi_the({"id": the["id"], "loi": d.get("loi"), "chon": d.get("chon")})

@@ -83,6 +83,21 @@ class KiemDinh(NenLuong):
         self.assertFalse([x for x in self.vp.ds_the() if x["loai"] == "kd_cho_ban"])
         self.assertEqual(self.vp.db.mot("SELECT trang_thai FROM kiem_dinh WHERE id=?", (kd["id"],))["trang_thai"], "cho_sua")
 
+    def test_trang_kiem_dinh(self):
+        kd, loi = self.ban_xong()
+        r = self.vp.xu_ly("kiem_dinh", {})
+        self.assertTrue(r["ok"])
+        dot = r["dot"][0]
+        self.assertEqual((dot["id"], dot["trang_thai"], dot["truong_kd"]), (kd["id"], "cho_ban", "antigravity"))
+        self.assertEqual(sorted(x["ai"] for x in dot["nguoi_ra"]), ["antigravity", "claude", "codex"])
+        theo = {x["id"]: x for x in dot["loi"]}
+        self.assertEqual(len(dot["loi"]), 4, "kể cả lỗi bỏ lúc gộp")
+        self.assertEqual([x["ben"] for x in theo[loi["antigravity"]["id"]]["trao_doi"]], ["du_an", "kiem_dinh"])
+        self.lenh("kd_quyet", loi=loi["codex"]["id"], chon="bo_qua")
+        self.assertEqual(self.vp.db.mot("SELECT trang_thai FROM kd_loi WHERE id=?", (loi["codex"]["id"],))["trang_thai"], "bo_qua")
+        self.assertFalse([x for x in self.vp.ds_the() if x["loai"] == "kd_cho_ban"], "quyết ở trang thì thẻ cũng xong")
+        self.assertFalse(self.vp.xu_ly("kd_quyet", {"loi": loi["codex"]["id"], "chon": "sua"})["ok"], "đã quyết rồi thì báo")
+
     def test_ba_vong_chua_thong_nhat_thi_hoi_ban(self):
         os.environ["GIA_KD_GIU"] = "1"
         self.addCleanup(os.environ.pop, "GIA_KD_GIU", None)

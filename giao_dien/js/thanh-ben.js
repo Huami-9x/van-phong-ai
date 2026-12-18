@@ -6,6 +6,7 @@ const MENU = [
   { id: "bang_viec", ten: "Bảng việc", bt: BT.bang_viec },
   { id: "ky_nang", ten: "Kỹ năng", bt: BT.ky_nang },
   { id: "bo_nho", ten: "Bộ nhớ", bt: BT.bo_nho },
+  { id: "kiem_dinh", ten: "Kiểm định", bt: BT.kiem_dinh },
 ];
 const SAP_XEP = [["co_dinh", "Giữ nguyên thứ tự"], ["moi_nhat", "Làm việc mới nhất"], ["a_z", "Tên A–Z"]];
 const CHAN = [{ id: "kho_ky_nang", ten: "Kho kỹ năng", bt: BT.kho }, { id: "tai_khoan", ten: "Tài khoản", bt: BT.tai_khoan }];
