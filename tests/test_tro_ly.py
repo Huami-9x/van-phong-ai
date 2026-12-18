@@ -44,6 +44,18 @@ class TroLy(NenLuong):
         self.assertEqual(self.phong("Phòng hai")["tong"], 0)
         self.assertTrue(self.vp.du_an["duong_dan"].endswith("Phòng hai"), "xem phòng khác không làm đổi phòng đang mở")
 
+    def test_da_xem_the_thi_nho(self):
+        the = self.vp.them_the("hoi", {"nguoi": "truong_nhom"})
+        self.assertEqual(self.vp.tl_trang_thai()["da_xem"], [])
+        self.lenh("tro_ly_da_xem", khoa=["C:/du-an|1", 5])
+        self.assertEqual(self.vp.tl_trang_thai()["da_xem"], ["C:/du-an|1"])
+        hai = self.goc / "hai"
+        hai.mkdir()
+        git(hai, "init", "-q", "-b", "main")
+        git(hai, "commit", "-qm", "dau", "--allow-empty")
+        self.lenh("mo_du_an", duong_dan=str(hai))
+        self.assertEqual(self.phong("du-an")["ma_the"], [the["id"]], "phòng đóng vẫn cho biết mã thẻ để so với đã xem")
+
     def test_phong_mat_thu_muc_hoac_hong_du_lieu(self):
         hong = self.goc / "hong"
         (hong / ".van-phong-ai").mkdir(parents=True)

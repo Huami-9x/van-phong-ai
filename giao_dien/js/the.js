@@ -1,6 +1,6 @@
 // Các thẻ cần người dùng quyết. Mỗi thẻ tự trả về một Khung; trang Văn phòng gom vào khối lớn (KhoiQuyet),
 // trang khác chỉ hiện ba loại gấp ở góc phải trên (KhuQuyen).
-import { html, useRef, useState } from "../thu-vien/preact-htm.module.js";
+import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { AnhVai } from "./chibi.js";
 import { ChonAI, sap_lua_chon, ten_nguoi } from "./tien-ich.js";
 
@@ -229,6 +229,7 @@ const THU_TU = Object.keys(THE);
 const cua_the = (t) => THE[t.loai] || THE.thong_bao;
 export const ten_the = (t) => cua_the(t)[0] + (t.viec ? ` #${t.viec}` : "");
 const GAP = ["quyen", "duyet_ke_hoach", "treo"];
+export const the_gap = (tt) => tt.the.findLast((t) => GAP.includes(t.loai));  // thẻ gấp mới nhất: AI đang đứng chờ
 
 // Góc phải trên, khi không nhìn thấy khối lớn: xin quyền, duyệt kế hoạch, AI im lặng.
 export function KhuQuyen({ tt, lenh }) {
@@ -243,7 +244,12 @@ export function KhoiQuyet({ tt, lenh, mo_hop, dang }) {
   const ds = [...tt.the].sort((a, b) => THU_TU.indexOf(a.loai) - THU_TU.indexOf(b.loai));
   const [, ve_lai] = useState(0);
   // Thẻ đang xem thì giữ nguyên tới khi xong, thẻ mới tới chỉ thêm tab: không đổi nút ngay dưới tay người dùng.
-  const luc_doi = useRef(0);
+  const luc_doi = useRef(0), o = useRef(null), gap = the_gap(tt);
+  useEffect(() => {  // thẻ gấp mới tới thì lên trước, trừ khi người dùng đang trỏ chuột hay gõ trong khối
+    const dang_xem = ds.find((t) => t.id === dang.current);
+    if (!gap || !dang_xem || GAP.includes(dang_xem.loai) || o.current.matches(":hover, :focus-within")) return;
+    dang.current = gap.id; luc_doi.current = Date.now(); ve_lai((n) => n + 1);
+  }, [gap && gap.id]);
   if (!ds.some((t) => t.id === dang.current)) {
     if (dang.current !== null) luc_doi.current = Date.now();
     dang.current = ds.length ? ds[0].id : null;
@@ -253,7 +259,7 @@ export function KhoiQuyet({ tt, lenh, mo_hop, dang }) {
   const lam = tt.doi.filter((t) => t.dang_chay).length;
   if (!ds.length) return html`<div class="khoi-quyet trong" role="status">${tt.du_an.tam_dung ? `${tt.du_an.tam_dung}. Nhắn cho nhóm để làm tiếp.`
     : `Không có gì cần bạn quyết. ${lam ? `${lam} người đang làm.` : "Nhắn Trưởng nhóm khi có việc."}`}</div>`;
-  return html`<section class="khoi-quyet" aria-label="Việc cần bạn quyết" onClickCapture=${chan}>
+  return html`<section class="khoi-quyet" ref=${o} aria-label="Việc cần bạn quyết" onClickCapture=${chan}>
     ${ds.map((t) => { const [, The] = cua_the(t);  // thẻ khác vẫn giữ (ẩn đi) để không mất chữ đang gõ
       return html`<div key=${t.id} hidden=${t.id !== dang.current}><${The} t=${t} tt=${tt} lenh=${lenh} mo_hop=${mo_hop} /></div>`; })}
     ${ds.length > 1 && html`<div class="sau" role="group" aria-label="Các việc đang chờ bạn">

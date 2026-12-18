@@ -33,6 +33,7 @@ MAC_DINH = {
     "du_an_luc": {},  # đường dẫn -> lần cuối người dùng nhắn tin trong dự án
     "giao_dien": {"che_do": "he_thong", "chu_de_sang": "van_phong_sang", "chu_de_toi": "van_phong_toi",
                   "bo_cuc": "van_phong", "thu_gon_thanh_ben": True, "sap_xep_du_an": "co_dinh",
+                  "thong_bao": {"taskbar": True, "noi": True, "tin": True},  # khi cửa sổ app không ở trước mặt
                   "tro_ly": {"an": False, "phai": True, "y": 0.55}},  # bong bóng: mép phải hay trái, cao bao nhiêu phần cửa sổ
     # Số lượt gọi tối đa mỗi AI trong 60 phút; AI không có tên ở đây thì không giới hạn
     "gioi_han_moi_gio": {"antigravity": 20},
@@ -53,6 +54,7 @@ MAC_DINH = {
     "tro_ly_chuyen": 1,
     "tro_ly_mo_hinh": "",
     "tro_ly_muc_nghi": "",
+    "tro_ly_da_xem": [],  # khóa các thẻ đã thấy khi mở trợ lý: số đỏ không đếm nữa
     # Điều khiển từ điện thoại qua Cloudflare: chỉ lưu bản băm mã của từng điện thoại đã quét QR
     "dien_thoai": {"bat": False, "ma_bam": [], "lan_cuoi": None,
                    "dia_chi": "", "khoa_may": ""},  # khoa_may do Windows mã hóa
@@ -109,6 +111,9 @@ class CaiDat:
             gd["tro_ly"] = {**gd["tro_ly"], **{k: tl[k] for k in ("an", "phai") if isinstance(tl.get(k), bool)}}
             if type(tl.get("y")) in (int, float) and 0 <= tl["y"] <= 1:
                 gd["tro_ly"]["y"] = tl["y"]
+        tb = thay.get("thong_bao")
+        if isinstance(tb, dict):
+            gd["thong_bao"] = {k: tb[k] if isinstance(tb.get(k), bool) else cu for k, cu in gd["thong_bao"].items()}
         self.dat("giao_dien", gd)
         return gd
 

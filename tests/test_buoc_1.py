@@ -18,6 +18,7 @@ from vanphong.cai_dat import CaiDat  # noqa: E402
 from vanphong.du_an import LoiDuAn  # noqa: E402
 from vanphong.loi import VanPhong  # noqa: E402
 from vanphong.may_chu import tao_may_chu  # noqa: E402
+from vanphong.thong_bao import LocTin  # noqa: E402
 
 
 class NenTang(unittest.TestCase):
@@ -50,6 +51,7 @@ class CaiDatTest(NenTang):
         moi = CaiDat(self.goc / "cai-dat.json")
         self.assertEqual(moi["giao_dien"], {"che_do": "toi", "chu_de_sang": "van_phong_sang",
                                             "chu_de_toi": "reu_rung", "bo_cuc": "van_phong", "thu_gon_thanh_ben": True, "sap_xep_du_an": "co_dinh",
+                                            "thong_bao": {"taskbar": True, "noi": True, "tin": True},
                                         "tro_ly": {"an": False, "phai": True, "y": 0.55}})
         self.assertTrue(CaiDat(self.goc / "chua-co.json")["giao_dien"]["thu_gon_thanh_ben"], "bố cục mẫu G: thanh bên thu gọn sẵn")
 
@@ -70,6 +72,39 @@ class CaiDatTest(NenTang):
         for bc in ("co_dien", "tro_chuyen", "so_do", "van_phong"):
             self.assertEqual(cu.cap_nhat_giao_dien({"bo_cuc": bc})["bo_cuc"], bc)
         self.assertEqual(CaiDat(self.goc / "cu.json")["giao_dien"]["che_do"], "toi", "đổi bố cục không đụng sáng tối")
+
+    def test_cai_dat_thong_bao(self):
+        (self.goc / "cu.json").write_text('{"giao_dien": {"che_do": "toi"}}', "utf-8")
+        cu = CaiDat(self.goc / "cu.json")
+        self.assertEqual(cu["giao_dien"]["thong_bao"], {"taskbar": True, "noi": True, "tin": True})
+        self.assertEqual(cu.cap_nhat_giao_dien({"thong_bao": {"noi": False, "tin": "x", "la": True}})["thong_bao"],
+                         {"taskbar": True, "noi": False, "tin": True})
+
+    def test_chon_tin_dang_bao(self):
+        class Loi:
+            cd = CaiDat(self.goc / "tb.json")
+            the = [{"id": 1, "loai": "treo", "chu": "cũ"}]
+            ds_the = lambda s: s.the  # noqa: E731
+            tv = lambda s, ma: {"ten": "Trưởng nhóm"}  # noqa: E731
+        loi = Loi()
+        loc = LocTin(loi)
+        the = lambda *ds: loc.xem({"loai": "phan", "du_lieu": {"the": list(ds)}})  # noqa: E731
+        tin = lambda **k: loc.xem({"loai": "tin", "tin": {"loai": "tin", "nguoi": "truong_nhom", "den": "", "noi_dung": "Xong.", **k}})  # noqa: E731
+        quyen = {"id": 2, "loai": "quyen", "ngan": "Lập trình 1 xin chạy lệnh"}
+        self.assertIsNone(the(loi.the[0]), "thẻ có sẵn lúc mở app")
+        self.assertEqual(the(loi.the[0], quyen), ("Cần bạn quyết", "Lập trình 1 xin chạy lệnh"))
+        self.assertIsNone(the(loi.the[0], quyen), "mỗi thẻ báo một lần")
+        self.assertIsNone(the({"id": 3, "loai": "lap_doi", "dang": True}), "đang soạn đội")
+        self.assertEqual(the({"id": 4, "loai": "gop", "viec": 7, "tieu_de": "Giỏ"})[1], "Đưa việc #7 “Giỏ” vào dự án chính?")
+        loi.the = [{"id": 5, "loai": "treo", "chu": "x"}]
+        loc.xem({"loai": "tai_lai"})
+        self.assertIsNone(the(loi.the[0]), "mở dự án khác không báo lại thẻ cũ")
+        self.assertIsNone(loc.xem({"loai": "phan", "du_lieu": {"doi": []}}))
+        self.assertEqual(tin(), ("Trưởng nhóm nhắn bạn", "Xong."))
+        for k in ({"nguoi": "nguoi_dung"}, {"nguoi": "he_thong"}, {"den": "laptrinh1"}, {"loai": "bao_cao"}):
+            self.assertIsNone(tin(**k), k)
+        loi.cd.cap_nhat_giao_dien({"thong_bao": {"tin": False}})
+        self.assertIsNone(tin())
 
     def test_cai_dat_chung_co_gioi_han(self):
         self.cd.cap_nhat_chung({"toi_da_luot_noi_bo": 999, "canh_treo": {"im_phut": 0, "toi_da_phut": 9999},

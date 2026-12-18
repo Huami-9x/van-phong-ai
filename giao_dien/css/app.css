@@ -270,7 +270,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px
 .tam ul { margin: 0; padding-left: 20px; line-height: 1.55; } .tam summary { cursor: pointer; font-weight: 600; } .tam .ghi-chu { color: var(--chu-mo); font-size: 13px; } .tam .nut { align-self: flex-start; }
 .tam .the-hoi { border: 0; padding: 0; } .khoi-quyet .mot-cau .cau { display: none; } /* câu hỏi đã là chữ lớn */ .tam .ke-hoach { font-family: inherit; line-height: 1.6; } .tam .nhan { font-size: 13px; font-weight: 600; }
 .loi-kd { display: flex; flex-direction: column; gap: 6px; } .loi-kd + .loi-kd { border-top: 1px solid var(--vien); padding-top: 10px; }
-.khoi-quyet .hanh-dong { gap: 8px; width: 100%; } .khoi-quyet .hanh-dong:empty { display: none; } .khoi-quyet .hanh-dong .o-chu { max-width: 620px; }
+.khoi-quyet .hanh-dong { gap: 8px; width: 100%; } .khoi-quyet .hanh-dong:empty { display: none; } .khoi-quyet .hanh-dong { position: sticky; bottom: 0; z-index: 1; background: var(--kq); padding-block: 8px; margin-block: -8px; } /* chi tiết dài thì nút vẫn nằm trong tầm mắt */ .khoi-quyet .hanh-dong .o-chu { max-width: 620px; }
 .khoi-quyet .hanh-dong .nut { min-height: 44px; padding: 0 18px; font-size: 14px; background: transparent; color: inherit; border: 1.5px solid currentColor; }
 .khoi-quyet .hanh-dong .nut.chinh { background: var(--tren-kq); color: var(--kq); border-color: var(--tren-kq); font-weight: 700; }
 .khoi-quyet .hanh-dong :focus-visible, .khoi-quyet .sau :focus-visible { outline-color: var(--tren-kq); }
@@ -432,7 +432,7 @@ select.o-chu { width: auto; }
 .vach-viec .xong { background: #16A34A; } .vach-viec .lam { background: var(--nhan); } .vach-viec .doi { background: #FFD23F; box-shadow: inset 0 0 0 1px #A67C00; } .vach-viec .ket { background: #DC2626; }
 
 /* khối việc cần quyết nằm trong dòng tin: màu vàng, việc kế tiếp là các dòng ở đáy khối */
-:is(.co-dien, .quyet-chat) .khoi-quyet { --kq: #FFD23F; --tren-kq: #1D1700; border-radius: 22px; padding: 22px 30px 0; overflow: hidden; }
+:is(.co-dien, .quyet-chat) .khoi-quyet { --kq: #FFD23F; --tren-kq: #1D1700; border-radius: 22px; padding: 22px 30px 0; overflow: clip; }
 :is(.co-dien, .quyet-chat) .khoi-quyet h2 { font-size: 26px; } :is(.co-dien, .quyet-chat) .khoi-quyet h2.dai { font-size: 19px; } :is(.co-dien, .quyet-chat) .khoi-quyet .viec-quyet { padding-bottom: 22px; }
 :is(.co-dien, .quyet-chat) .khoi-quyet .hanh-dong .nut:not(.chinh) { background: #FFE993; border-color: transparent; }
 :is(.co-dien, .quyet-chat) .sau { position: relative; flex-direction: column; gap: 0; margin: 0 -30px; max-width: none; max-height: 146px; overflow: auto; }
@@ -462,7 +462,7 @@ select.o-chu { width: auto; }
 .tro-chuyen .popup .ds-tin { flex: 1 1 0; min-height: 0; font-size: 15px; } .tro-chuyen .ds-tin > :first-child { margin-top: auto; }
 .tro-chuyen .ds-tin .bong-tin:not(.cua-toi, .he-thong, .khac) { background: none; padding-inline: 0; }
 .tro-chuyen .popup > :is(.o-nhap, .anh-cho) { order: 2; } .tro-chuyen .popup > .o-nhap { border: 0; padding-block: 12px 18px; } .tro-chuyen .keo-anh .o-nhap { outline: 2px dashed var(--nhan); outline-offset: -4px; }
-.quyet-chat { order: 1; flex: 0 1 auto; max-height: 60dvh; overflow-y: auto; position: relative; padding-block: 8px 4px; } .phong-chung ~ .quyet-chat { padding-bottom: 18px; } .tro-chuyen .khu-bao { bottom: 92px; }
+.quyet-chat { order: 1; flex: 0 1 auto; max-height: 60dvh; overflow-y: auto; position: relative; padding-block: 8px 4px; } .phong-chung ~ .quyet-chat { padding-bottom: 18px; } .quyet-chat .khoi-quyet .hanh-dong { bottom: -4px; } .tro-chuyen .khu-bao { bottom: 92px; }
 .ke-hoach-ben { grid-area: 2 / 4; overflow-y: auto; padding: 18px 16px; border-left: 1px solid var(--vien); } .ke-hoach-ben h2 { margin: 0; font-size: 16px; } .ke-hoach-ben p { margin: 4px 0 0; font-size: 13px; color: var(--chu-mo); } .ke-hoach-ben > .thanh-muc { height: 7px; border-radius: 4px; margin: 12px 0; }
 .ke-hoach-ben ol { list-style: none; margin: 0; padding: 0; } .ke-hoach-ben li { position: relative; } .ke-hoach-ben li:not(:last-child)::before { content: ""; position: absolute; left: 17px; top: 32px; bottom: -8px; width: 2px; background: var(--vien); }
 .buoc { display: flex; gap: 12px; width: 100%; padding: 8px 6px; border: 0; border-radius: 10px; background: none; text-align: left; cursor: pointer; } .buoc:hover { background: var(--chip); }
@@ -478,6 +478,13 @@ select.o-chu { width: auto; }
 .cac-o path { fill: none; stroke: var(--chu-mo); stroke-width: 2.2; stroke-dasharray: 6 6; } .cac-o path.da-xong { stroke: #16A34A; stroke-dasharray: none; }
 .dau-gd { position: relative; height: 34px; font-weight: 600; color: var(--chu-mo); } .dau-gd span { position: absolute; }
 .o-viec { width: 256px; min-height: 84px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 2px solid var(--vien); border-radius: 18px; background: var(--mat); color: var(--chu); text-align: left; cursor: pointer; } .o-viec:hover { filter: brightness(.96); }
+.o-viec { position: relative; } .vien-tia { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); overflow: visible; pointer-events: none; z-index: 1; }
+/* --k: khúc thứ mấy tính từ đầu tia. Nửa nhịp đầu chạy hết viền ô, nửa sau chạy hết dây. */
+.so-do-viec .tia { fill: none; stroke-width: 3.5; stroke-dasharray: 9px 9999px; stroke-dashoffset: calc((var(--k) + 1) * 8px); animation: tia-vien 2.6s linear infinite; }
+.so-do-viec .tia.ra-day { animation-name: tia-day; } .cac-o path.khe { stroke: #fff; stroke-width: 6; } /* tia trên dây đứt đoạn theo nét đứt: việc chưa xong */
+@keyframes tia-vien { 64%, to { stroke-dashoffset: calc((var(--k) - 11) * 8px - var(--dai)); } }
+@keyframes tia-day { 0%, 50% { stroke-dashoffset: calc((var(--k) + 1) * 8px); } to { stroke-dashoffset: calc((var(--k) - 11) * 8px - var(--dai)); } }
+@media (prefers-reduced-motion: reduce) { .so-do-viec .tia { display: none; } }
 .cac-o .o-viec { position: absolute; transform: translateY(-50%); } .chu-o { min-width: 0; flex: 1; } .o-viec .av { width: 46px; height: 46px; }
 .chu-o :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .chu-o b { font-size: 15px; } .chu-o small { font-size: 13px; color: var(--chu-mo); }
 .o-viec.xong { background: var(--xanh-nen); border-color: transparent; } .o-viec.xong small { color: var(--xanh-chu); } .o-viec.lam { border-color: var(--mau-ai, var(--nhan)); } .o-viec.lam .tinh { color: var(--chu); }

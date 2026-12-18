@@ -125,7 +125,7 @@ function App() {
   else if (trang === "kiem_dinh") noi_dung = html`<${TrangKiemDinh} ...${p} />`;
   else if (trang === "tai_khoan") noi_dung = html`<${TrangTaiKhoan} ...${p} />`;
   else noi_dung = html`<${VanPhong} ...${p} chon_trang=${dat_trang} them_tin_cu=${them_tin_cu} dang_chat=${ref_dang_doc.current}
-    mo_chat=${(id) => co_dien && ref_dang_doc.current === id ? dat_chat({ ...chat, mo: false }) : mo_chat(id)}
+    mo_chat=${(id) => dong_duoc && ref_dang_doc.current === id ? dat_chat({ ...chat, mo: false }) : mo_chat(id)}
     bo_cuc=${bo_cuc} mo_cot=${chat.mo} o_phong=${chat.tab === "phong"}
     mo_phong=${(dong_duoc || tro_chuyen) && !co_dien && (() => dat_chat({ ...chat, tab: "phong", mo: true }))} />`;
 

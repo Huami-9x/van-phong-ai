@@ -23,6 +23,7 @@ sys.path.insert(0, str(GOC))
 from vanphong.cai_dat import THU_MUC_DU_LIEU, CaiDat  # noqa: E402
 from vanphong.loi import VanPhong  # noqa: E402
 from vanphong.may_chu import tao_may_chu  # noqa: E402
+from vanphong.thong_bao import theo_doi  # noqa: E402
 
 TIEU_DE = "HM Ai Office"
 CONG = range(8410, 8430)  # khác bản cũ (8310-8330) để chạy được song song khi cần
@@ -101,7 +102,9 @@ def main():
                                                min_size=(960, 640), js_api=Api())
                 # tên riêng để thanh tác vụ hiện logo của app thay vì biểu tượng Python
                 ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("VanPhongAI")
-                webview.start(icon=str(GOC / "giao_dien" / "logo.ico"))
+                logo = str(GOC / "giao_dien" / "logo.ico")
+                theo_doi(loi, cua_so, TIEU_DE, logo)
+                webview.start(icon=logo)
                 loi.tat_app()
                 may.shutdown()
                 return

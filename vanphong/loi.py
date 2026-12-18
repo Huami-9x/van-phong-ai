@@ -56,7 +56,7 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
         self.cd = cai_dat
         self.url_app = url_app
         self._khoa = threading.RLock()
-        self._ma_tam = itertools.count(1_000_000)
+        self._ma_tam = itertools.count(int(time.time() * 1000))  # không trùng mã của lần mở app trước: "đã xem" nhớ theo mã
         self._nghe: list[queue.Queue] = []
         self._the_he = 0                       # tăng mỗi lần đóng dự án
         self._luong = threading.local()        # luồng nền nhớ nó thuộc lần mở dự án nào

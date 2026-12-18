@@ -3,7 +3,7 @@ import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module
 import { ANH_CEO, Chibi, duong_anh } from "./chibi.js";
 import { DongGio } from "./dong-gio.js";
 import { KeHoach, SoDoViec, tinh_viec, viec_ke_hoach } from "./so-do-viec.js";
-import { KhoiQuyet } from "./the.js";
+import { KhoiQuyet, the_gap } from "./the.js";
 import { AnhTin, BT, chu_con, chu_dep, chu_tat, con_bao_lau, con_lai, dang_lam, gio, gon, ngay_gio, muc_con, muc_dung, nhip, ten_cua_so, ten_nguoi } from "./tien-ich.js";
 
 export function Avatar({ t, nho, vong }) {
@@ -238,7 +238,7 @@ function NhanNhanh({ tt, an, mo_chat, lenh }) {
 }
 
 // bo_cuc: van_phong | co_dien | tro_chuyen | dong_gio | so_do, chọn trong Cài đặt (màn hẹp luôn là van_phong).
-// Dòng thời gian và Sơ đồ việc (rong_gio): khối việc cần quyết đóng sẵn, bấm ô vàng hoặc nút ở đầu trang mới mở.
+// Dòng thời gian và Sơ đồ việc (rong_gio): khối việc cần quyết đóng sẵn, bấm ô vàng hoặc nút ở đầu trang mới mở; AI xin quyền thì tự mở.
 // Trò chuyện: chat ở giữa vẫn là CotPhai (popup.js), trang này chỉ vẽ đầu trang, danh sách người và kế hoạch; app.css xếp vào lưới.
 export function VanPhong({ tt, dang_chat, mo_chat, mo_phong, o_phong, mo_cot, bo_cuc, lenh, mo_hop, chon_trang, them_tin_cu }) {
   const so_do = bo_cuc === "so_do", co_dien = bo_cuc === "co_dien", tro_chuyen = bo_cuc === "tro_chuyen", rong_gio = so_do || bo_cuc === "dong_gio";
@@ -249,6 +249,8 @@ export function VanPhong({ tt, dang_chat, mo_chat, mo_phong, o_phong, mo_cot, bo
   };
   const mo_the = (id) => { the_dang.current = id; ve_lai((n) => n + 1); len_dau(); };
   useEffect(() => { if (!tt.the.length) dat_mo_khoi(false); }, [tt.the.length]);
+  const gap = the_gap(tt);
+  useEffect(() => { if (rong_gio && gap) len_dau(); }, [gap && gap.id, rong_gio]);  // xin quyền thì khối tự mở, không đợi bấm
   const da = tt.du_an;
   const can_quyet = tt.the.length;
   const dang_chay = tt.doi.some((t) => t.dang_chay);

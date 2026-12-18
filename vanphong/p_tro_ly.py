@@ -97,7 +97,7 @@ class PhanTroLy:
 
     def _xem_phong(self, d: dict) -> dict:
         kq = {"ten": d["ten"], "duong_dan": d["duong_dan"], "dang_mo": d["dang_mo"], "xong": 0, "tong": 0, "viec": [],
-              "cho": 0, "luc": 0, "loi": ""}
+              "cho": 0, "ma_the": [], "luc": 0, "loi": ""}
         if not d["con"]:
             return {**kq, "loi": "Không tìm thấy thư mục."}
         if d["dang_mo"]:
@@ -116,13 +116,18 @@ class PhanTroLy:
                                             "WHERE trang_thai NOT IN ('xong','huy','cho_lam') ORDER BY giai_doan, ma")],
                     luc=db.mot("SELECT COALESCE(MAX(luc), 0) AS luc FROM tin")["luc"])
                 if not d["dang_mo"]:
-                    kq["cho"] = db.mot("SELECT COUNT(*) AS n FROM the")["n"]
+                    kq["ma_the"] = [r["id"] for r in db.nhieu("SELECT id FROM the")]
+                    kq["cho"] = len(kq["ma_the"])
         except sqlite3.Error:
             kq["loi"] = "Không đọc được dữ liệu của phòng này."
         return kq
 
     def lenh_tro_ly_tien_do(self, d):
         return {"phong": self.xem_cac_phong()}
+
+    def lenh_tro_ly_da_xem(self, d):
+        self.cd.dat("tro_ly_da_xem", [k for k in d.get("khoa") or [] if isinstance(k, str)][:500])
+        self._tl_phat()
 
     # ---------- trạng thái, tin ----------
     def _khoi_tao_tro_ly(self):
@@ -165,7 +170,7 @@ class PhanTroLy:
         ai, h = self.cd["tro_ly_ai"], self.tl["hoi"]
         return {"ai": ai, "ten_ai": self.ten_ai(ai) if ai else "", "tin": tin, "ban": self.tl["ban"], "dang": self.tl["dang"],
                 "hoi": h and {"id": h["id"], "url": h["url"]}, "ky_nang": self.tl["ky_nang"], "mo_hinh": self.cd["tro_ly_mo_hinh"], "muc_nghi": self.cd["tro_ly_muc_nghi"],
-                "tin_cho": self._tin_cho(),
+                "tin_cho": self._tin_cho(), "da_xem": self.cd["tro_ly_da_xem"],
                 "bo_nho": {p: {"ten": ten, "ds": self.bn_doc(p), "toi_da": toi_da} for p, (ten, _, toi_da) in PHAN_NHO.items()},
                 "ds_ai": self.ds_ai_tro_ly()}
 

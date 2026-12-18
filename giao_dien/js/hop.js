@@ -73,6 +73,11 @@ export function HopCaiDat({ tt, lenh, dong, bao }) {
     <p class="ghi-chu">“Theo hệ thống” dùng chủ đề sáng khi Windows đang sáng và chủ đề tối khi Windows đang tối. Bấm chủ đề là đổi ngay.</p>
     <label class="nhan">Chủ đề sáng</label>${luoi("sang", "chu_de_sang")}
     <label class="nhan">Chủ đề tối</label>${luoi("toi", "chu_de_toi")}
+    <label class="nhan">Thông báo khi app không ở trước mặt</label>
+    ${[["taskbar", "Làm sáng biểu tượng app ở thanh tác vụ"], ["noi", "Hiện thông báo nổi của Windows"], ["tin", "Báo cả khi AI nhắn tin cho bạn, không chỉ khi cần bạn quyết"]].map(([k, chu]) => html`
+      <label key=${k} class="cong-tac"><input type="checkbox" checked=${gd.thong_bao[k]} onChange=${(e) => lenh("giao_dien", { thong_bao: { [k]: e.target.checked } })} />
+        ${chu}</label>`)}
+    <p class="ghi-chu">Có trong cửa sổ app, không có khi mở bằng trình duyệt hay điện thoại. Windows đang bật Không làm phiền thì thông báo nổi không hiện.</p>
     <${CaiDatTroLy} tt=${tt} lenh=${lenh} />
     <${CaiDatDienThoai} lenh=${lenh} />
     <label class="nhan">Giới hạn lượt gọi trong 60 phút (0 = không giới hạn)</label>

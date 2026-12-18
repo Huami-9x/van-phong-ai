@@ -27,6 +27,15 @@ export function tinh_viec(tt, v) {
   return { kieu: "lam", chu: t && t.dang_chay && v.trang_thai !== "cho_duyet" ? dang_lam(tt, t).chu : TEN_TT_VIEC[v.trang_thai] };
 }
 
+// AI đang chạy đúng việc này: tia cầu vồng chạy theo viền ô từ trái sang phải rồi theo dây sang việc sau
+const dang_sang = (tt, v) => tinh_viec(tt, v).kieu === "lam" && ["dang_lam", "dang_sua_lai"].includes(v.trang_thai)
+  && tt.doi.some((x) => x.id === v.nguoi && x.dang_chay);
+
+// Một tia gồm 12 khúc màu nối đuôi, từ cam ở đầu qua đỏ, tím tới xanh dương; dai là độ dài đường, để tia dài như nhau trên mọi đường.
+const tia = (d, dai, o_day = "") => Array.from({ length: 12 }, (_, k) => html`<path key=${d + k} class=${"tia " + o_day} pathLength=${dai} style=${`stroke: hsl(${398 - k * 16} 92% 60%); --k: ${k}; --dai: ${dai}px`} d=${d} />`);
+// hai nửa viền của ô 256×84: từ giữa cạnh trái vòng lên trên và vòng xuống dưới, gặp nhau giữa cạnh phải
+const VIEN = ["M1 42V18A17 17 0 0 1 18 1H238A17 17 0 0 1 255 18V42", "M1 42V66A17 17 0 0 0 18 83H238A17 17 0 0 0 255 66V42"];
+
 const RONG = 256, CAO = 116;  // bề rộng một ô và chiều cao một hàng; RONG khớp .o-viec trong app.css
 
 export function SoDoViec({ tt, mo_the, mo_hop, chon_trang }) {
@@ -36,6 +45,8 @@ export function SoDoViec({ tt, mo_the, mo_hop, chon_trang }) {
     xem.observe(khung.current);
     return () => xem.disconnect();
   }, []);
+  // mọi tia chung một nhịp, để tia trên dây nối tiếp đúng lúc tia trên viền tới cạnh phải
+  useEffect(() => khung.current.getAnimations({ subtree: true }).forEach((a) => { if (/^tia-/.test(a.animationName)) a.startTime = 0; }));
 
   const mo = tt.viec.filter((v) => !dong(v)), can = new Set(mo.flatMap((v) => v.bi_chan_boi || []));
   const xong = tt.viec.filter((v) => v.trang_thai === "xong");
@@ -75,12 +86,16 @@ export function SoDoViec({ tt, mo_the, mo_hop, chon_trang }) {
     const { kieu, chu, the } = tinh_viec(tt, v), t = tt.doi.find((x) => x.id === v.nguoi), ten = t ? t.ten : "Chưa giao";
     return html`<button key=${v.ma} class=${`o-viec ${kieu} ${t ? t.ai : ""}`} style=${cho ? `left: ${cho.x}px; top: ${cho.y}px` : ""}
       title=${`#${v.ma} ${v.tieu_de}\n${ten}, ${chu}`} onClick=${() => the ? mo_the(the.id) : mo_viec(mo_hop, v)}>
+      ${dang_sang(tt, v) && html`<svg class="vien-tia" viewBox="0 0 256 84" preserveAspectRatio="none" aria-hidden="true">${VIEN.map((d) => tia(d, 321))}</svg>`}
       ${t && html`<${AnhVai} ...${t} />`}<span class="chu-o"><b>${v.tieu_de}</b><small>#${v.ma} ${ten}</small>
       <small class="tinh">${the ? "Bấm để quyết" : chu}</small></span></button>`;
   };
   const duong = noi.flatMap((v) => truoc(v).map((m) => {
     const a = vi_tri.get(m), b = vi_tri.get(v.ma), x1 = a.x + RONG, g = Math.max(28, Math.min(80, (b.x - x1) / 2));
-    return html`<path key=${m + "-" + v.ma} class=${dong(theo_ma.get(m)) ? "da-xong" : ""} d=${`M${x1} ${a.y}C${x1 + g} ${a.y} ${b.x - g} ${b.y} ${b.x} ${b.y}`} />`;
+    const d = `M${x1} ${a.y}C${x1 + g} ${a.y} ${b.x - g} ${b.y} ${b.x} ${b.y}`;
+    return html`<g key=${m + "-" + v.ma}><path class=${dong(theo_ma.get(m)) ? "da-xong" : ""} d=${d} />
+      ${dang_sang(tt, theo_ma.get(m)) && html`<mask id=${`dut-${m}-${v.ma}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%"><path class="khe" d=${d} /></mask>
+        <g mask=${`url(#dut-${m}-${v.ma})`}>${tia(d, Math.round(Math.hypot(b.x - x1, b.y - a.y)), "ra-day")}</g>`}</g>`;
   }));
   const an = xong.length - hien.filter((v) => v.trang_thai === "xong").length;
   return html`<section class="so-do-viec" ref=${khung} aria-label="Sơ đồ việc">

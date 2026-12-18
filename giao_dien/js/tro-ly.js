@@ -122,14 +122,19 @@ export function TroLy({ tt, lenh, bao, mo, dat_mo, mo_cai_dat, co_cot }) {
   useEffect(() => { if (mo && !dat.an && o_chat.current) o_chat.current.querySelector("textarea, .goi button").focus(); }, [mo, dat.an]);
   useEffect(() => { if (cuon.current) cuon.current.scrollTop = cuon.current.scrollHeight; }, [tin, mo, tl.tin.length, tl.dang]);
 
+  // thẻ của phòng đang mở lấy từ trạng thái sống, phòng đang đóng thì theo lần xem gần nhất. Mở trợ lý là coi như đã xem hết
+  const dang_mo = tt.du_an && tt.du_an.duong_dan;
+  const khoa = [...tt.the.map((t) => dang_mo + "|" + t.id), ...phong.flatMap((p) => p.duong_dan === dang_mo ? [] : p.ma_the.map((m) => p.duong_dan + "|" + m)),
+    ...tl.tin_cho.filter((m) => m.dang_mo).map((m) => "tin|" + m.id)];
+  const cho = mo ? 0 : khoa.filter((k) => !tl.da_xem.includes(k)).length;
+  useEffect(() => { if (mo && !dat.an && khoa.some((k) => !tl.da_xem.includes(k))) lenh("tro_ly_da_xem", { khoa }, true); }, [mo, dat.an, khoa.join()]);
+
   if (dat.an) return null;
   const kep = (v, tran) => Math.max(LE, Math.min(tran - LE, v));
   const cot = co_cot ? (cua.w < 1280 ? 340 : 380) : 0;  // bề rộng .cot-phai trong app.css; nằm cạnh cột phải, khỏi che ô nhắn tin
   const x = keo ? keo.x : dat.phai ? cua.w - CO - LE - cot : LE;
   const y = keo ? keo.y : kep(dat.y * cua.h, cua.h - CO);
   const trung = !!keo && Math.hypot(x + CO / 2 - cua.w / 2, y + CO / 2 - (cua.h - 58)) < 70;
-  // thẻ của phòng đang mở lấy từ trạng thái sống, phòng đang đóng thì theo lần xem gần nhất
-  const cho = tt.the.length + phong.reduce((n, p) => n + (p.dang_mo ? 0 : p.cho), 0) + cho_gui;
   const dat_cho = async (d) => dt ? (dat_cho_dt({ ...cho_dt, ...d }), { ok: true }) : luu(d);
   const luu = (d) => lenh("giao_dien", { tro_ly: d }, true);
   const dong = () => { dat_mo(false); nut.current.focus(); };
@@ -180,7 +185,7 @@ export function TroLy({ tt, lenh, bao, mo, dat_mo, mo_cai_dat, co_cot }) {
   return html`<div class="tro-ly" onKeyDown=${(e) => { if (e.key === "Escape" && mo) { e.stopPropagation(); dong(); } }}>
     ${keo && html`<div class=${"bo-tro-ly" + (trung ? " trung" : "")} aria-hidden="true">${BT.dong}</div>`}
     <button ref=${nut} class=${"bong-tro-ly" + (keo ? " keo" : "")} style=${`transform:translate(${x}px,${y}px)`} title="Trợ lý" aria-expanded=${hien}
-      aria-label=${`Trợ lý.${cho ? ` ${cho} thẻ chờ bạn.` : ""} Enter để mở, phím mũi tên để dời`}
+      aria-label=${`Trợ lý.${cho ? ` ${cho} thẻ mới chờ bạn.` : ""} Enter để mở, phím mũi tên để dời`}
       onPointerDown=${nhan} onPointerMove=${dich} onPointerUp=${tha} onPointerCancel=${bo_keo} onKeyDown=${phim}
       onClick=${() => { if (vua_keo.current) vua_keo.current = false; else dat_mo(!mo); }}>
       <img src=${duong_anh(ANH_TRO_LY)} alt="" draggable="false" />${cho > 0 && html`<span class="so-cho">${cho > 99 ? "99+" : cho}</span>`}</button>
@@ -189,7 +194,7 @@ export function TroLy({ tt, lenh, bao, mo, dat_mo, mo_cai_dat, co_cot }) {
         ${tl.tin.length > 0 && html`<button class="nut nho" title="Bắt đầu cuộc chat mới. Chat cũ vẫn giữ để trợ lý tra lại." onClick=${moi} disabled=${tl.ban}>Chuyện mới</button>`}
         <button class="nut-bieu-tuong" aria-label="Thu về bong bóng" title="Thu về bong bóng" onClick=${dong}>${BT.thu_nho}</button></div>
       <div class="ds-tin" ref=${cuon} aria-live="polite">
-        <div class="bong-tin">Chào bạn. Bấm “Tới đâu rồi?” để xem việc của mọi phòng${tl.ai ? ", hoặc hỏi mình bất cứ điều gì." : "."}</div>
+        <div class="bong-tin">Chào bạn. Bấm “Tới đâu rồi?” để xem việc của mọi phòng${tl.ai ? ", hoặc hỏi mình bất cứ điều gì." : "."}${khoa.length > 0 && html`<br />Đang có <b>${khoa.length} việc chờ bạn quyết</b>, trả lời ở trang Văn phòng của từng dự án.`}</div>
         ${[...tl.tin, ...tin.map((m, i) => ({ ...m, i }))].sort((a, b) => a.luc - b.luc).map((m) => m.nguoi === "nho"
           ? html`<div key=${"t" + m.id} class="bong-tin he-thong da-nho">${m.noi_dung}${m.du_lieu.da_hoan ? html` <span>(đã hoàn lại)</span>`
             : html` <button class="nut-chu" onClick=${() => lenh("tro_ly_hoan_nho", { id: m.id })}>${m.du_lieu.dieu && !m.du_lieu.cu ? "Bỏ" : "Hoàn lại"}</button>`}</div>`
