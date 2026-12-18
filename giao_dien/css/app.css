@@ -165,7 +165,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px
 .so-han-muc { display: inline-flex; align-items: center; gap: 3px; flex: none; padding: 3px 6px; min-height: 32px; border: 0; border-radius: 8px;
   background: transparent; font-size: 12px; cursor: pointer; font-variant-numeric: tabular-nums; }
 .so-han-muc:hover { background: var(--chip); } .so-han-muc > i { color: var(--chu-mo); font-style: normal; } .so-han-muc b { background: none; }
-.thanh-muc.xanh-duong { color: var(--nhan); }
+.so-han-muc b.xanh { color: var(--xanh-chu); } .so-han-muc b.vang { color: var(--vang-chu); } .so-han-muc b.do { color: var(--do-chu); } /* chữ đậm hơn vòng cho dễ đọc trên nền sáng */ .thanh-muc.xanh-duong { color: var(--nhan); }
 .tien-do { display: inline-flex; align-items: center; gap: 8px; flex: none; white-space: nowrap; } .tien-do .thanh-muc { width: 110px; height: 7px; margin: 0; border-radius: 4px; background: var(--vien); }
 .bang-han-muc { inset: auto; margin: 6px 0; position-area: top span-right; position-try-fallbacks: flip-block, flip-inline;
   width: min(320px, calc(100vw - 24px)); padding: 14px 16px; border: 1px solid var(--vien); border-radius: 14px;
@@ -430,8 +430,14 @@ select.o-chu { width: auto; }
   .thu-gon .trang-du-an { margin: 2px 0 8px 18px; padding: 0 0 0 8px; border-left: 1px solid var(--vien); border-bottom: 0; }
   .nut-thanh-ben { z-index: 55; }
   .man-che { position: fixed; inset: 0; z-index: 49; border: 0; background: rgb(0 0 0 / .45); }
-  .trang { padding: 14px 12px 24px; } .trang > .dau-trang { padding-left: 44px; min-height: 36px; }
-  .van-phong .dau-trang { padding: 10px 12px 10px 56px; } .tab-cot { padding-left: 52px; }
+  .trang { padding: 14px 12px 90px; } .trang > .dau-trang { padding-left: 44px; min-height: 36px; }
+  /* đầu trang Văn phòng hai hàng: tên và các nút biểu tượng, rồi tiến độ, thẻ chờ, nút gạt */
+  .van-phong .dau-trang { padding: 8px 12px; gap: 6px; } .van-phong .dau-trang > * { order: 3; } .van-phong .dau-trang h1 { order: 0; flex: 1; margin-left: 44px; }
+  .van-phong .dau-trang > :is(.nut-bieu-tuong, .nut-phong, .nguy) { order: 1; min-width: 40px; height: 40px; } .van-phong .dau-trang .gian { order: 2; flex: 0 0 100%; } .van-phong .gat { margin-left: auto; }
+  .an-hep, .van-phong .tien-do .thanh-muc { display: none; } .nut-phong { background: transparent; }
+  .nut.nho, .so-han-muc { min-height: 40px; } .nhan-ky-nang button { min-width: 32px; min-height: 32px; } .tieu-de-muc .nut-bieu-tuong { width: 40px; height: 40px; }
+  .bang select, .hang-so select { width: 100% !important; min-width: 0; } .hang-so { flex-wrap: wrap !important; } .bang form.hang-so input { width: 100%; } .bang:has(th:nth-child(3)) { display: block; overflow-x: auto; }
+  .tab-cot { padding-left: 52px; }
   .cot-viec { grid-template-columns: minmax(0, 1fr); }
   input, textarea, select { font-size: 16px; }  /* nhỏ hơn 16px thì iPhone tự phóng to khi bấm vào ô */
   .khu-quyen { left: 0; right: 0; width: auto; } .khoi-quyet { padding: 16px 12px 0; } .khoi-quyet.trong { padding: 12px; } .cot-giua { padding: 14px 12px 90px; }

@@ -238,17 +238,17 @@ export function VanPhong({ tt, dang_chat, mo_chat, mo_phong, mo_cot, rong_gio, l
       <h1 title=${da.ten + (da.nhanh ? "\nNhánh " + da.nhanh : "")}>${da.ten}</h1>
       <${TienDo} td=${tt.tien_do} mo=${() => chon_trang("bang_viec")} />
       ${can_quyet > 0 && html`<button class="nut nho chinh" aria-expanded=${rong_gio ? mo_khoi : null} onClick=${rong_gio && mo_khoi ? () => dat_mo_khoi(false) : len_dau}
-        title="Xem các thẻ đang chờ bạn">${rong_gio && mo_khoi ? "Thu gọn thẻ" : `${can_quyet} thẻ chờ bạn quyết`}</button>`}
+        title="Xem các thẻ đang chờ bạn">${rong_gio && mo_khoi ? "Thu gọn thẻ" : html`${can_quyet} thẻ chờ<span class="an-hep"> bạn quyết</span>`}</button>`}
       <span class="gian"></span>
       <button class=${"gat " + (da.tu_duyet ? "bat" : "")} role="switch" aria-checked=${da.tu_duyet ? "true" : "false"} onClick=${() => lenh("du_an_cai_dat", { tu_duyet: !da.tu_duyet })}
         title=${(da.tu_duyet ? "Đang BẬT: " : "Đang TẮT. Bật lên thì ") + "lệnh trong dự án này chạy luôn không hỏi bạn, việc đã rà soát tự vào dự án chính.\nVẫn hỏi khi: xóa hoặc sửa tệp ở ngoài, đổi cài đặt Windows, thanh toán, mật khẩu, gửi dữ liệu lên mạng, đọc thư mục riêng."}>
         <i aria-hidden="true"></i>Tự duyệt: ${da.tu_duyet ? "Bật" : "Tắt"}</button>
-      ${mo_phong && html`<button class="nut nho" onClick=${mo_phong}>Phòng chung</button>`}
+      ${mo_phong && html`<button class="nut nho nut-phong" aria-label="Phòng chung" title="Phòng chung" onClick=${mo_phong}>${BT.phong}<span class="an-hep"> Phòng chung</span></button>`}
       ${da.lenh_build && html`<button class="nut nho" onClick=${() => lenh("chay_build")} title=${da.lenh_build}>Chạy build</button>`}
       <button class="nut-bieu-tuong" aria-label="Thêm nhân viên" title="Thêm nhân viên" onClick=${() => mo_hop({ loai: "thanh_vien" })}>${BT.them_nguoi}</button>
       <button class="nut-bieu-tuong" aria-label="Cài đặt dự án" title="Cài đặt dự án" onClick=${() => mo_hop({ loai: "cai_dat_du_an" })}>${BT.banh_rang}</button>
       <button class=${dang_chay ? "nut nho nguy" : "nut-bieu-tuong"} aria-label="Dừng cả nhóm" onClick=${() => lenh("dung", { ma: "tat_ca" })}
-        title="Dừng cả nhóm: dừng lượt đang chạy của mọi người và bỏ các tin đang chờ">${BT.dung}${dang_chay && " Dừng cả nhóm"}</button>
+        title="Dừng cả nhóm: dừng lượt đang chạy của mọi người và bỏ các tin đang chờ">${BT.dung}${dang_chay && html`<span class="an-hep"> Dừng cả nhóm</span>`}</button>
     </div>
 
     <div class="cuon" ref=${cuon}>

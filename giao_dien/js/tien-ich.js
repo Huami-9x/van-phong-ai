@@ -74,6 +74,7 @@ export const BT = {
   tai_khoan: net(html`<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>`),
   cai_dat: net(html`<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>`),
   thu_muc: net(html`<path d="M3 6h6l2 2h10v11H3z"/>`),
+  phong: net(html`<path d="M4 5h16v11H10l-5 4v-4H4z"/>`),
   cong: net(html`<path d="M12 5v14M5 12h14"/>`),
   ghim: net(html`<path d="M9 4h6l-1 6 4 4H6l4-4zM12 14v6"/>`),
   sap_xep: net(html`<path d="M4 7h16M4 12h10M4 17h5"/>`),

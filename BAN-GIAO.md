@@ -10,7 +10,7 @@ Cách làm với người dùng:
 
 ## Trạng thái (15/12/2026, đầu phiên)
 - **Bước 1–10 đã xong** trong đợt làm liền một mạch theo yêu cầu của người dùng. **Bước 11:** đã gắn Codex và DeepSeek, còn Copilot.
-- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, `test_tro_ly.py`, `test_kiem_dinh.py`, `test_dien_thoai.py`, `test_trung_gian.py`, 194 bài, đều đạt (khoảng 6 phút).
+- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, `test_tro_ly.py`, `test_kiem_dinh.py`, `test_dien_thoai.py`, `test_trung_gian.py`, 198 bài, đều đạt (khoảng 11 phút).
   - Chạy với CLI giả lập trong `tests/gia/` (`claude_gia.py` nói stream-json, `agy_gia.py` nói ACP).
   - Chạy trên máy: `chay-thu-tu-dong.bat`.
 - **Chưa thử với CLI thật.** Người dùng cần chạy `thu-cli-that.bat` rồi gửi `thu-cli-that-ket-qua.txt`. Tệp này kiểm:
@@ -205,7 +205,7 @@ Nội dung đã duyệt: mục 2.1 của tài liệu tổng hợp.
 - **Bước 2, xong:** `KhoiQuyet` (`the.js`) gom đủ 19 loại thẻ thành khối màu lớn ở trang Văn phòng, mỗi lúc một thẻ, thẻ khác là tab. Mọi thẻ trả về `Khung`. Thêm loại thẻ mới ở Python thì thêm một dòng vào bảng `THE` (thứ tự trong bảng là thứ tự gấp); loại lạ thì hiện như thông báo. Thẻ đang xem không tự đổi khi có thẻ mới; thẻ vừa xong thì chặn bấm 0,5 giây để bấm đúp không rơi vào thẻ kế. `KhuQuyen` chỉ nổi khi không nhìn thấy khối lớn: ở trang khác, hoặc màn hẹp đang mở cột chat. Chữ trên khối dùng `--tren-nhan`, đo đủ 10 bộ màu đều từ 5:1.
 - **Bước 3, xong:** `DongGio` (`dong-gio.js`) thay lưới ô: mỗi người một hàng, ô trái là `Ban` cũ (truyền qua `o_nguoi`), bên phải là trục giờ. Dữ liệu là `luot_ngay` (`p_doi.xem_luot`), đi cùng phần `doi`: lượt cùng người, cùng việc, cùng AI nghỉ dưới 5 phút thì gộp một thanh; lượt `mat` lấy tin cuối của người đó làm giờ kết thúc, vì `ket_thuc` trong bảng là lúc mở lại app. Bên phải vạch hiện tại là thẻ đang đợi (vàng, bấm thì `KhoiQuyet` mở đúng thẻ qua ref `dang`) rồi việc `cho_lam` (nét đứt); `so_sau` là số ô tối đa mỗi hàng. Ngày dài thì cuộn ngang, ít nhất 3px một phút. Khung hẹp dưới 560px thì ẩn trục, còn danh sách người.
 - **Bố cục "Dòng thời gian" (mẫu B), xong:** `giao_dien.bo_cuc` = `van_phong` | `dong_gio`, chọn trong Cài đặt (`HopCaiDat`). `app.js` tính `rong_gio` (chỉ khi rộng hơn 1000px) và `dong_duoc` (cột chat đóng mở được). Vẫn là trang `VanPhong` và thành phần `DongGio` (`lon`): mọi hàng cao bằng nhau để đường nối (`svg.duong-noi`, theo `bi_chan_boi`) tính y theo phần trăm; không vẽ khi hai việc cùng người, hoặc khi việc trước hôm nay chưa chạy. `KhoiQuyet` đóng sẵn, vẫn mount để giữ chữ đang gõ. Đáy là `NhanNhanh`, ẩn khi cột chat mở.
-- **Bước 4, chưa làm:** điện thoại, soi 10 bộ màu, hướng dẫn.
+- **Bước 4, xong:** màn từ 760px trở xuống: đầu trang Văn phòng còn hai hàng (xếp bằng `order` trong `app.css`, chữ phụ có lớp `an-hep` thì ẩn), nút cao ít nhất 40px, bảng và ô chọn không tràn thẻ. Bong bóng trợ lý nằm góc dưới phải, chỗ kéo chỉ nhớ ở máy đó tới khi tải lại (`cho_dt` trong `tro-ly.js`), không đổi chỗ trên máy tính. Đã quét tương phản chữ trên cả 10 bộ màu cho hai bố cục, Bảng việc và màn điện thoại. **Chưa thử trên điện thoại thật và với AI thật.**
 
 ## Cấu trúc
 - **`vanphong/loi.py`**: lớp `VanPhong`, ghép từ các phần dưới đây. Lệnh của giao diện là các hàm `lenh_<tên>`, xử lý thẻ là các hàm `the_<loại>`, công cụ MCP là các hàm `cc_<tên>`.

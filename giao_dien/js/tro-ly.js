@@ -1,6 +1,6 @@
 // Trợ lý của công ty: bong bóng kéo đi khắp app, đứng ngoài mọi dự án. "Tới đâu rồi?" do app tự trả lời, không tốn lượt AI;
 // hỏi khác thì AI chọn trong Cài đặt trả lời, chỉ xem và tra cứu.
-import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
+import { html, useEffect, useMemo, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { goi } from "./api.js";
 import { ANH_TRO_LY, duong_anh } from "./chibi.js";
 import { ChonMoHinh } from "./chon-mo-hinh.js";
@@ -95,10 +95,12 @@ function TheKyNang({ k, lenh }) {
 }
 
 export function TroLy({ tt, lenh, bao, mo, dat_mo, mo_cai_dat, co_cot }) {
-  const dat = tt.giao_dien.tro_ly, tl = tt.tro_ly;
   const [chu, dat_chu] = useState("");
   const [cua, dat_cua] = useState({ w: innerWidth, h: innerHeight });
   const [keo, dat_keo] = useState(null);  // chỗ bong bóng khi đang kéo
+  // điện thoại: nằm góc dưới (trang chừa sẵn chỗ ở đáy), kéo đi đâu chỉ nhớ ở máy này, không đổi chỗ trên máy tính
+  const [cho_dt, dat_cho_dt] = useState({ phai: true, y: 1 }), dt = cua.w <= 760, chung = tt.giao_dien.tro_ly, tl = tt.tro_ly;
+  const dat = useMemo(() => dt ? { ...chung, ...cho_dt } : chung, [dt, chung, cho_dt]);
   const [phong, dat_phong] = useState([]);
   const [tin, dat_tin] = useState([]);
   const nam = useRef(null), vua_keo = useRef(false), nut = useRef(null), cuon = useRef(null), o_chat = useRef(null);
@@ -128,6 +130,7 @@ export function TroLy({ tt, lenh, bao, mo, dat_mo, mo_cai_dat, co_cot }) {
   const trung = !!keo && Math.hypot(x + CO / 2 - cua.w / 2, y + CO / 2 - (cua.h - 58)) < 70;
   // thẻ của phòng đang mở lấy từ trạng thái sống, phòng đang đóng thì theo lần xem gần nhất
   const cho = tt.the.length + phong.reduce((n, p) => n + (p.dang_mo ? 0 : p.cho), 0) + cho_gui;
+  const dat_cho = async (d) => dt ? (dat_cho_dt({ ...cho_dt, ...d }), { ok: true }) : luu(d);
   const luu = (d) => lenh("giao_dien", { tro_ly: d }, true);
   const dong = () => { dat_mo(false); nut.current.focus(); };
 
@@ -150,13 +153,13 @@ export function TroLy({ tt, lenh, bao, mo, dat_mo, mo_cai_dat, co_cot }) {
       dat_mo(false);
       await luu({ an: true });
       bao("Đã ẩn trợ lý. Bấm “Trợ lý” ở thanh bên để hiện lại.");
-    } else if (!(await luu({ phai: x + CO / 2 >= cua.w / 2, y: kep(y, cua.h - CO) / cua.h })).ok) dat_keo(null);
+    } else if (!(await dat_cho({ phai: x + CO / 2 >= cua.w / 2, y: kep(y, cua.h - CO) / cua.h })).ok) dat_keo(null);
   };
   const bo_keo = () => { nam.current = null; dat_keo(null); };
   const phim = (e) => {
     const d = { ArrowUp: { y: kep(y - 40, cua.h - CO) / cua.h }, ArrowDown: { y: kep(y + 40, cua.h - CO) / cua.h },
       ArrowLeft: { phai: false }, ArrowRight: { phai: true } }[e.key];
-    if (d) { e.preventDefault(); luu(d); }
+    if (d) { e.preventDefault(); dat_cho(d); }
   };
   const toi_dau = async () => {
     const kq = await xem();
