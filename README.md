@@ -48,6 +48,7 @@ Ngoài ra có thể nối qua Tailscale, xem [HUONG-DAN.md](HUONG-DAN.md).
   .venv\Scripts\python -m unittest discover -s tests
   ```
 
-## Nguồn bên ngoài
+## Giấy phép
+Code của dự án theo giấy phép [MIT](LICENSE). Các phần dưới đây giữ giấy phép riêng của chúng:
 - Một số kỹ năng trong `ky-nang` lấy từ các dự án khác, giấy phép nằm ở `ky-nang/giay-phep`.
 - Thư viện giao diện và phông chữ trong `giao_dien/thu-vien`, nguồn ghi ở `NGUON.txt`.
