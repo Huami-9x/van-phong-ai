@@ -1,0 +1,51 @@
+# Điều khiển từ điện thoại qua Cloudflare (bản thử)
+
+Trạng thái: **chờ người dùng duyệt** (18/12/2026). Chạy tốt thì bỏ phần Tailscale (`DIEN-THOAI.md`) ở một bước riêng, hỏi lại trước khi xóa.
+
+## Mục đích
+- Máy tính và điện thoại không cài thêm phần mềm chạy nền nào. Điện thoại chỉ quét mã QR.
+- Mỗi người dùng app tự có máy trung gian miễn phí trong tài khoản Cloudflare của mình, không dùng chung.
+- App có câu hướng dẫn chép sẵn: đưa cho AI nào cũng được, AI chỉ từng bước, xong dán địa chỉ Cloudflare vào app.
+
+## Cách chạy
+Điện thoại → `https://<tên>.<tài khoản>.workers.dev` (Worker + một Durable Object) → kết nối WebSocket do app mở sẵn ra ngoài → máy chủ 127.0.0.1 của app.
+
+- App vẫn chỉ nghe ở 127.0.0.1.
+- Máy trung gian chỉ chuyển yêu cầu và trả lời, không lưu nội dung.
+- Máy tính tắt hoặc chưa bật điều khiển: điện thoại thấy câu "Máy tính chưa kết nối".
+
+## An toàn
+- App tạo một khóa máy tính ngẫu nhiên, giữ trên máy. Trong chương trình trung gian chỉ ghi **bản băm** của khóa. Vì vậy câu hướng dẫn đưa cho AI không chứa bí mật, và người biết địa chỉ cũng không giả làm máy tính được.
+- Điện thoại vẫn vào bằng QR một lần, mã điện thoại, nút Đổi mã như hiện nay. Thiếu mã thì app chặn hết.
+- Không chuyển đường `/api/noi-bo/` (cửa dành cho AI trên máy).
+- Cloudflare về kỹ thuật đọc được dữ liệu đi qua. Bản thử chưa mã hóa hai đầu.
+
+## Hạn mức gói Free (tài liệu Cloudflare, đọc 18/12/2026)
+| Mục | Miễn phí mỗi ngày | Một người dùng (ước tính) |
+|---|---|---|
+| Yêu cầu Worker | 100.000 | dưới 10.000 khi dùng nhiều |
+| Yêu cầu Durable Object | 100.000 (20 tin WebSocket gửi vào tính 1) | dưới 10.000 khi dùng nhiều |
+| Thời gian Durable Object | 13.000 GB-giây | nối suốt 24 giờ: 10.800 |
+
+- Cơ sở ước tính: mở trang một lần khoảng 40 yêu cầu (16 tệp js, 2 css, 7 thư viện và phông, ảnh), hỏi hạn mức mỗi phút một lần, mỗi lệnh một yêu cầu. Thời gian: 86.400 giây × 128 MB.
+- Vượt mức thì báo lỗi tới 0 giờ UTC (7 giờ sáng Việt Nam).
+- Cloudflare nói địa chỉ `workers.dev` dành cho dự án cá nhân, không dành cho việc kinh doanh quan trọng.
+
+## Các cách đưa lên Cloudflare
+Tài liệu Cloudflare chỉ nêu cách dùng Wrangler (công cụ dòng lệnh, chạy trên Node.js) hoặc nút "Deploy to Cloudflare". Không thấy nói dán thẳng trên trang web được.
+
+| Cách | Cần | Đánh đổi |
+|---|---|---|
+| Lệnh `npx wrangler` | Node.js trên máy tính lúc cài | Phải có Node.js, nhưng chỉ dùng một lần |
+| Nút "Deploy to Cloudflare" | Tài khoản GitHub hoặc GitLab; mã nguồn để công khai | Không cài gì, thêm một tài khoản |
+
+Bản thử dùng lệnh, vì máy này đã có Node.js. Chọn cách cho người khác sau khi bản thử chạy.
+
+## Các bước
+1. Máy trung gian (`trung-gian/`) và phần nối trong app (`vanphong/trung_gian.py`, dùng thư viện Python `websocket-client`, `cai-dat.bat` tự cài).
+   → Kiểm: chạy Worker ngay trên máy bằng `wrangler dev`; trang, lệnh, luồng tin, ảnh gửi kèm, mất mạng nối lại, sai khóa bị chặn.
+2. Cài đặt: cách nối "Cloudflare", ô dán địa chỉ, nút chép câu hướng dẫn.
+   → Kiểm: trên trình duyệt và bài kiểm tra.
+3. Thử thật: người dùng đăng nhập Cloudflare, đưa lên, tắt Tailscale trên điện thoại, dùng 4G.
+   → Kiểm: người dùng báo; xem số yêu cầu thật trên trang Cloudflare so với ước tính.
+4. Ổn thì hỏi lại, rồi xóa phần Tailscale và sửa tài liệu tổng hợp.

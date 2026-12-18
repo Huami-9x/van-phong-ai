@@ -21,7 +21,7 @@ class TailscaleGia:
         self.da_goi.append(lenh[1:])
         if lenh[1] == "status":
             return 0, json.dumps({"BackendState": "Running" if self.chay else "NeedsLogin", "Self": {"DNSName": HOST + "."}})
-        if self.serve_chua_bat and lenh[1] == "serve":  # tailscale đứng chờ người dùng bật, app hết giờ chờ
+        if self.serve_chua_bat and lenh[1] in ("serve", "funnel"):  # tailscale đứng chờ người dùng bật, app hết giờ chờ
             return -1, ("Command '...' timed out after 30 seconds\nServe is not enabled on your tailnet.\nTo enable, visit:\n\n"
                         "         https://login.tailscale.com/f/serve?node=abc123\n")
         return 0, ""
@@ -148,6 +148,33 @@ class DienThoai(MayChuTest):
         tt = self.lenh("dien_thoai_bat")
         self.assertTrue(tt["bat"])
         self.assertEqual(tt["link_bat"], "", "bật được rồi thì bỏ link")
+
+    def test_mo_tu_moi_noi_dung_funnel(self):
+        self.assertEqual(self.lenh("dien_thoai")["cach"], "rieng", "mặc định chỉ mạng riêng")
+        self.assertFalse(self.lenh("dien_thoai_cach", cach="bua")["ok"])
+        self.lenh("dien_thoai_cach", cach="moi_noi")
+        kq = self.lenh("dien_thoai_bat")
+        self.assertTrue(kq["bat"])
+        self.assertIn(["funnel", "--bg", "--https=443", f"http://127.0.0.1:{self.cong}"], self.ts.da_goi)
+        self.assertNotIn("serve", [x[0] for x in self.ts.da_goi])
+        ck = self.quet_qr()
+        self.assertEqual(self.dt("GET", "/", None, ck)[0], 200)
+        self.assertEqual(self.dt("GET", "/tinh/js/app.js")[0], 403, "người ngoài không có mã thì không thấy gì")
+        # đổi cách khi đang bật: đóng funnel, mở serve, điện thoại đã vào vẫn dùng được
+        self.ts.da_goi.clear()
+        kq = self.lenh("dien_thoai_cach", cach="rieng")
+        goi = [x for x in self.ts.da_goi if x[0] != "status"]
+        self.assertEqual(goi, [["funnel", "--https=443", "off"], ["serve", "--bg", "--https=443", f"http://127.0.0.1:{self.cong}"]])
+        self.assertEqual((kq["cach"], kq["bat"], kq["host"]), ("rieng", True, HOST))
+        self.assertEqual(self.dt("GET", "/", None, ck)[0], 200)
+        self.assertEqual(CaiDat(self.cd.duong)["dien_thoai"]["cach"], "rieng")
+
+    def test_funnel_chua_bat_thi_hien_link(self):
+        self.lenh("dien_thoai_cach", cach="moi_noi")
+        self.ts.serve_chua_bat = True
+        kq = self.lenh("dien_thoai_bat")
+        self.assertIn("Funnel", kq["loi"])
+        self.assertTrue(self.lenh("dien_thoai")["link_bat"])
 
     def test_ten_may(self):
         self.assertEqual(p_dien_thoai.ten_may(UA), "iPhone, Safari")

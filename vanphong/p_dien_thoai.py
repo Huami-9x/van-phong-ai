@@ -1,6 +1,8 @@
 """Điều khiển từ điện thoại qua Tailscale Serve (docs/thiet-ke/DIEN-THOAI.md).
 
-App vẫn chỉ nghe ở 127.0.0.1; `tailscale serve` nhận kết nối trong mạng Tailscale của người dùng rồi chuyển vào.
+App vẫn chỉ nghe ở 127.0.0.1; Tailscale nhận kết nối rồi chuyển vào. Người dùng chọn cách:
+- "rieng": `tailscale serve`, chỉ máy trong mạng Tailscale của họ (điện thoại phải bật Tailscale);
+- "moi_noi": `tailscale funnel`, mở ra Internet, điện thoại không cần cài gì; ai không có mã điện thoại thì bị chặn hết.
 Điện thoại vào bằng mã QR dùng một lần, sau đó nhớ bằng mã điện thoại (app chỉ lưu bản băm).
 """
 
@@ -38,10 +40,11 @@ def ten_may(ua: str) -> str:
 
 class PhanDienThoai:
     dt_host = ""  # tên máy Tailscale đang mở cổng; rỗng = tắt
-    dt_link_bat = ""  # Tailscale đòi người dùng bật Serve cho mạng của họ: link để bật
+    dt_link_bat = ""  # Tailscale đòi người dùng bật Serve / Funnel cho mạng của họ: link để bật
+    dt_lenh = ""  # "serve" hoặc "funnel": lệnh đã mở cổng, để đóng đúng lệnh
 
     def _dt(self) -> dict:
-        return {"bat": False, "ma_bam": [], "lan_cuoi": None, **(self.cd.get("dien_thoai") or {})}
+        return {"bat": False, "cach": "rieng", "ma_bam": [], "lan_cuoi": None, **(self.cd.get("dien_thoai") or {})}
 
     def _dt_ghi(self, **thay):
         self.cd.dat("dien_thoai", {**self._dt(), **thay})
@@ -63,23 +66,24 @@ class PhanDienThoai:
         ten = ((tt.get("Self") or {}).get("DNSName") or "").rstrip(".")
         if tt.get("BackendState") != "Running" or not ten:
             raise LoiDuAn("Tailscale chưa đăng nhập hoặc đang tắt. Mở Tailscale trên máy tính, đăng nhập, rồi bấm Bật lại.")
+        lenh = "funnel" if self._dt()["cach"] == "moi_noi" else "serve"
         try:
-            self._tailscale("serve", "--bg", "--https=443", f"http://127.0.0.1:{urlparse(self.url_app).port}")
+            self._tailscale(lenh, "--bg", "--https=443", f"http://127.0.0.1:{urlparse(self.url_app).port}")
         except LoiDuAn as e:
-            # chưa bật Serve thì lệnh đứng chờ người dùng mở link, app hết giờ chờ
+            # chưa bật Serve / Funnel thì lệnh đứng chờ người dùng mở link, app hết giờ chờ
             link = re.search(r"https://login\.tailscale\.com/\S+", str(e))
             if not link:
                 raise
             self.dt_link_bat = link.group(0)
-            raise LoiDuAn("Mạng Tailscale của bạn chưa bật tính năng Serve. Mở link này, bấm bật, rồi bật lại ở đây: "
+            raise LoiDuAn(f"Mạng Tailscale của bạn chưa bật tính năng {lenh.capitalize()}. Mở link này, bấm bật, rồi bật lại ở đây: "
                           + self.dt_link_bat) from None
-        self.dt_host, self.dt_link_bat = ten, ""
+        self.dt_host, self.dt_link_bat, self.dt_lenh = ten, "", lenh
 
     def _dt_dong_cong(self):
         if self.dt_host:
             self.dt_host = ""
             try:
-                self._tailscale("serve", "--https=443", "off")
+                self._tailscale(self.dt_lenh or "serve", "--https=443", "off")
             except LoiDuAn:
                 pass  # app vẫn chặn mọi yêu cầu qua cổng khi dt_host rỗng
 
@@ -106,7 +110,7 @@ class PhanDienThoai:
     # ---------- lệnh giao diện ----------
     def lenh_dien_thoai(self, d=None):
         dt = self._dt()
-        return {"bat": dt["bat"], "host": self.dt_host, "so_may": len(dt["ma_bam"]), "lan_cuoi": dt["lan_cuoi"],
+        return {"bat": dt["bat"], "cach": dt["cach"], "host": self.dt_host, "so_may": len(dt["ma_bam"]), "lan_cuoi": dt["lan_cuoi"],
                 "link_bat": self.dt_link_bat}
 
     def lenh_dien_thoai_bat(self, d):
@@ -117,6 +121,15 @@ class PhanDienThoai:
     def lenh_dien_thoai_tat(self, d):
         self._dt_dong_cong()
         self._dt_ghi(bat=False)
+        return self.lenh_dien_thoai()
+
+    def lenh_dien_thoai_cach(self, d):
+        if d.get("cach") not in ("rieng", "moi_noi"):
+            raise LoiDuAn("Cách nối không hợp lệ.")
+        self._dt_ghi(cach=d["cach"])
+        if self.dt_host:  # đang bật: mở lại cổng theo cách mới
+            self._dt_dong_cong()
+            self._dt_mo_cong()
         return self.lenh_dien_thoai()
 
     def lenh_dien_thoai_qr(self, d):

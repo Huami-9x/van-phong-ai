@@ -7,7 +7,10 @@ Bạn để máy tính bật, ra ngoài vẫn dùng điện thoại xem và đi�
 Giống tính năng điều khiển từ xa của Claude / Antigravity.
 
 ## Đã chốt với người dùng
-- Đi qua **Tailscale** (mạng riêng giữa máy tính và điện thoại). Không dùng link công khai, không dùng Tailscale Funnel.
+- Đi qua **Tailscale**. Cài đặt có hai cách nối (người dùng chọn, 18/12/2026):
+  - **Chỉ mạng riêng** (mặc định): `tailscale serve`, điện thoại cũng phải cài và bật Tailscale.
+  - **Mở từ mọi nơi**: `tailscale funnel`, địa chỉ mở ra Internet, điện thoại không cần cài gì. Mọi yêu cầu thiếu mã điện thoại đều bị chặn (kể cả tệp giao diện).
+- Không dùng ngrok, Cloudflare.
 - Điện thoại vào app bằng **mã QR dùng một lần**. Vào được rồi thì **điện thoại nhớ luôn**, kể cả khi mở lại app.
 - Có **nút Đổi mã** trên máy tính: bấm là mọi điện thoại đã vào đều bị đẩy ra ngay, phải quét QR mới.
 - Có **nút Bật/Tắt trong Cài đặt**. App tự chạy lệnh `tailscale serve`, và tự đóng cổng khi tắt app.
@@ -34,7 +37,7 @@ Giống tính năng điều khiển từ xa của Claude / Antigravity.
 - Cài Tailscale và đăng nhập trên máy tính và điện thoại là việc bạn tự làm. App không đụng tới tài khoản Tailscale.
 
 ## Không làm
-- Không mở cổng ra Internet công khai (Funnel, ngrok, Cloudflare).
+- Không mở cổng ra Internet công khai, trừ khi người dùng chọn "Mở từ mọi nơi" (Funnel).
 - Không đổi nơi app nghe (vẫn 127.0.0.1).
 - Không để app tự chạy việc khi bạn vắng mặt. Điện thoại chỉ là chỗ bạn ra lệnh.
 
