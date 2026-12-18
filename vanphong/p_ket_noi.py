@@ -756,6 +756,7 @@ class PhanKetNoi:
             self.cap_nhat_ban_giao_chat(van_ban)
             if not kq["loi"] and not kq["bi_dung"]:
                 self.nhac_ra_soat()
+                self.kd_xet_hoi()
         elif t and kn.ma_viec and not kq["loi"]:
             self.sau_luot_nhan_vien(kn, kq)
         self.phat_phan("doi", "viec")
@@ -1204,7 +1205,7 @@ class PhanKetNoi:
     def the_duyet_ke_hoach(self, the: dict, d: dict):
         ok, gop_y = d.get("chon") == "cho_phep", (d.get("ly_do") or "").strip()
         if ok:
-            self.duyet_ke_hoach()
+            self.duyet_ke_hoach(the.get("chi_tiet", ""))
         self.them_tin("tin", "nguoi_dung", "Đã duyệt kế hoạch." if ok else f"Chưa duyệt kế hoạch. {gop_y}".strip(),
                       den=the.get("nguoi", ""))
         o = self._cho_quyen.get(the["id"])

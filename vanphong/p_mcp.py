@@ -3,7 +3,7 @@
 import time
 
 from . import kien_thuc, tai_lieu
-from .du_an import LoiDuAn
+from .du_an import LoiDuAn, git
 
 CHI_TRUONG_NHOM = {"giao_viec", "tra_loi_nhan_vien", "tra_lai_viec", "de_xuat_gop", "hoi_nguoi_dung", "trinh_ke_hoach", "xem_bang_viec",
                    "ghi_bai_hoc", "phan_vai", "de_xuat_ky_nang", "ghi_bai_thu"}
@@ -60,9 +60,11 @@ class PhanMCP:
     def ke_hoach_da_duyet(self) -> bool:
         return self.db.lay_cd("ke_hoach_duyet") is not None
 
-    def duyet_ke_hoach(self):
-        """Nhớ mã việc lớn nhất lúc duyệt: việc có mã lớn hơn là việc của kế hoạch này."""
+    def duyet_ke_hoach(self, chu: str = ""):
+        """Nhớ mã việc lớn nhất lúc duyệt: việc có mã lớn hơn là việc của kế hoạch này. Nhớ cả nội dung và commit làm mốc cho phòng Kiểm định."""
         self.db.dat_cd("ke_hoach_duyet", self.db.mot("SELECT COALESCE(MAX(ma), 0) AS m FROM viec")["m"])
+        self.db.dat_cd("ke_hoach_chu", chu)
+        self.db.dat_cd("ke_hoach_moc", git(self.du_an["duong_dan"], "rev-parse", self.nhanh_chinh())[1].strip() or None)
         self.nen_som_truong_nhom()
         self.phat_phan("viec")
 

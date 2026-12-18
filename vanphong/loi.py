@@ -29,6 +29,7 @@ from .p_lap_doi import PhanLapDoi, kiem_tai_lieu
 from .p_ket_noi import PhanKetNoi
 from .p_mcp import PhanMCP
 from .p_moc import PhanMoc
+from .p_kiem_dinh import PhanKiemDinh
 from .p_them import PhanThem
 from .p_tro_ly import PhanTroLy
 from .p_viec import PhanViec
@@ -48,7 +49,7 @@ class DuAnDaDong(Exception):
     """Luồng nền của dự án cũ chạm vào dữ liệu sau khi dự án đã đóng."""
 
 
-class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, PhanThem, PhanTroLy):
+class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, PhanThem, PhanTroLy, PhanKiemDinh):
     def __init__(self, cai_dat: CaiDat, url_app: str = ""):
         self.cd = cai_dat
         self.url_app = url_app

@@ -7,7 +7,7 @@ import time
 import uuid
 
 sys.path.insert(0, os.path.dirname(__file__))
-from chung import MCP, lenh_trong, ma_viec, pham_vi_dau  # noqa: E402
+from chung import MCP, kiem_dinh_gia, lenh_trong, ma_viec, pham_vi_dau  # noqa: E402
 
 ts = sys.argv[1:]
 if "--version" in ts:
@@ -89,7 +89,9 @@ def luot(tin):
         elif loai == "LỖI":
             return None, noi
     # hành vi mặc định
-    if "bằng công cụ giao_viec" in tin:  # dùng cho thử tệp thu_cli_that.py với CLI giả
+    if kiem_dinh_gia(tin, "claude"):
+        tra_loi.append(kiem_dinh_gia(tin, "claude"))
+    elif "bằng công cụ giao_viec" in tin:  # dùng cho thử tệp thu_cli_that.py với CLI giả
         tra_loi.append(mcp.cong("giao_viec", {"nguoi": "laptrinh1", "tieu_de": "Tạo xin_chao.py", "muc_tieu": "in xin chào",
                                               "tieu_chi_xong": ["chạy được"], "pham_vi": ["xin_chao.py"]}))
     elif "Ngữ cảnh của phiên này sắp đầy" in tin:

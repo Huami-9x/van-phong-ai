@@ -439,6 +439,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
   - Người rà là AI khác hãng với người làm.
   - Người rà chỉ nhận yêu cầu của việc và phần code đã đổi.
   - Trưởng nhóm trả lời từng lỗi. Lỗi nào hai bên không thống nhất thì app hỏi người dùng.
+- **Phòng Kiểm định** (người dùng chọn 18/12/2026, thiết kế `docs/thiet-ke/KIEM-DINH.md`): mỗi dự án có thêm mục Kiểm định. Kế hoạch xong thì app hỏi có kiểm định không. Mỗi hãng AI còn lượt (trừ DeepSeek) rà toàn dự án trong phiên mới, chỉ đọc, nhấn vào phần đổi từ lúc duyệt kế hoạch. Trưởng nhóm kiểm định (AI khác hãng với trưởng nhóm dự án) gộp lỗi rồi bàn từng lỗi với trưởng nhóm dự án; quá 3 vòng chưa thống nhất thì người dùng chọn sửa hay bỏ qua. Lỗi đã thống nhất thì trưởng nhóm dự án giao sửa; sửa xong app hỏi có kiểm lại không. Nút "Nhờ rà độc lập" cho từng việc giữ nguyên.
 - Việc nhỏ thì app tự chạy kiểm tra lỗi và test, không tốn token.
 
 ## 12. Tài khoản và cài AI

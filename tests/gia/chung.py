@@ -51,3 +51,18 @@ def pham_vi_dau(tin: str) -> str:
 def ma_viec(tin: str) -> int:
     m = re.search(r"[Vv]iệc #(\d+)", tin)
     return int(m.group(1)) if m else 0
+
+
+def kiem_dinh_gia(tin: str, ai: str) -> str:
+    """Phòng Kiểm định: người rà báo một lỗi chung và một lỗi riêng; trưởng nhóm kiểm định gộp lỗi chung, bỏ lỗi riêng của Claude."""
+    if "Mục tiêu của kế hoạch đã duyệt" in tin and os.environ.get("GIA_KD_HONG") == ai:
+        return "Không thể rà soát vì đường dẫn bị chuyển hướng, không tìm thấy tệp nào.\nVì vậy không đọc được mã nguồn.\nKhông thấy lỗi."
+    if "Mục tiêu của kế hoạch đã duyệt" in tin:
+        return (f"Mình đã rà xong.\n- [nghiêm trọng] tinh_toan.py:2 | cộng sai khi a rỗng | kiểm đầu vào\n"
+                f"- [nhỏ] giao_dien.py:1 | lỗi riêng của {ai} | sửa đi")
+    if "Các lỗi người rà tìm ra" in tin:
+        chung = re.findall(r"^(R\d+) .*cộng sai", tin, re.M)
+        rieng_claude = re.findall(r"^(R\d+) .*lỗi riêng của claude", tin, re.M)
+        return (f"- [nghiêm trọng] tinh_toan.py:2 | cộng sai khi a rỗng | kiểm đầu vào | {', '.join(chung)}\n"
+                + "".join(f"- BỎ {r} | không đúng, tệp chỉ là chỗ giữ chỗ\n" for r in rieng_claude))
+    return ""

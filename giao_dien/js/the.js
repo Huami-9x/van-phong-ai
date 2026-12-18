@@ -235,5 +235,9 @@ export function KhuThe({ tt, lenh, mo_hop }) {
     ${the.filter((t) => t.loai === "phan_vai").map((t) => html`<${ThePhanVai} key=${t.id} t=${t} lenh=${lenh} tt=${tt} />`)}
     ${the.filter((t) => t.loai === "lap_doi").map((t) => html`<${TheLapDoi} key=${t.id} t=${t} lenh=${lenh} tt=${tt} />`)}
     ${the.filter((t) => t.loai === "ky_nang").map((t) => html`<${TheKyNang} key=${t.id} t=${t} lenh=${lenh} />`)}
-    ${the.filter((t) => t.loai === "nang_cap").map((t) => html`<${TheNangCap} key=${t.id} t=${t} lenh=${lenh} />`)}`;
+    ${the.filter((t) => t.loai === "nang_cap").map((t) => html`<${TheNangCap} key=${t.id} t=${t} lenh=${lenh} />`)}
+    ${the.filter((t) => t.loai === "kiem_dinh").map((t) => html`<section class="the-gop" key=${t.id} aria-label=${t.ngan}>
+      <b style="font-size: 15px">${t.ngan}</b><p class="ghi-chu">${t.chi_tiet}</p>
+      <div class="nhom-nut"><button class="nut chinh" onClick=${() => lenh("tra_loi_the", { id: t.id, chon: "kiem_dinh" })}>Kiểm định</button>
+        <button class="nut" onClick=${() => lenh("tra_loi_the", { id: t.id, chon: "khong" })}>Không cần</button></div></section>`)}`;
 }

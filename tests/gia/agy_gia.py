@@ -6,7 +6,7 @@ import threading
 import uuid
 
 sys.path.insert(0, os.path.dirname(__file__))
-from chung import MCP, lenh_trong, ma_viec, pham_vi_dau  # noqa: E402
+from chung import MCP, kiem_dinh_gia, lenh_trong, ma_viec, pham_vi_dau  # noqa: E402
 
 if "--version" in sys.argv:
     print("1.5.30 (agy giả)")
@@ -62,6 +62,10 @@ def prompt(id_, p):
         chu(sid, f"antigravity giả thấy {len(anh)} ảnh\n")
     if tin.startswith("Bạn là"):  # bỏ phần lời dặn app gửi kèm lượt đầu
         tin = tin.split("\n\n---\n\n", 1)[-1]
+    if kiem_dinh_gia(tin, "antigravity"):
+        chu(sid, kiem_dinh_gia(tin, "antigravity"))
+        ra({"id": id_, "result": {"stopReason": "end_turn", "usage": {"inputTokens": 500, "outputTokens": 20}}})
+        return
     if "Đây là bài thử" in tin:
         tep = pham_vi_dau(tin) if "QUY TẮC MỚI" in ca else "sai_cho.txt"
         open(os.path.join(phien["cwd"], tep), "w", encoding="utf-8").write("bài thử\n")

@@ -6,7 +6,7 @@ import threading
 import uuid
 
 sys.path.insert(0, os.path.dirname(__file__))
-from chung import MCP, lenh_trong, ma_viec, pham_vi_dau  # noqa: E402
+from chung import MCP, kiem_dinh_gia, lenh_trong, ma_viec, pham_vi_dau  # noqa: E402
 
 if "--version" in sys.argv:
     print("codex-cli 0.178.0 (giả)")
@@ -72,6 +72,8 @@ def luot(id_luot, tin, so_anh=0):
             dung.wait(float(noi))
         elif loai == "LỖI":
             loi = {"message": noi, "codexErrorInfo": "usageLimitExceeded"}
+    if kiem_dinh_gia(tin, "codex"):
+        chu.append(kiem_dinh_gia(tin, "codex"))
     if "# Việc #" in tin:
         tep = pham_vi_dau(tin)
         f = os.path.join(phien["cwd"], tep)
