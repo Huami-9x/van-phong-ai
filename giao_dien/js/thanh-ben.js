@@ -43,7 +43,7 @@ export function ThanhBen({ tt, trang, chon_trang, mo_hop, lenh, goi_tro_ly }) {
   ${hep && mo_ngan && html`<button class="man-che" aria-label="Đóng menu" onClick=${() => dat_mo_ngan(false)}></button>`}
   <aside class=${"thanh-ben" + (mo_ngan ? " mo-ngan" : "")} aria-label="Thanh bên"
     onClick=${(e) => { if (hep && e.target.closest(".muc")) dat_mo_ngan(false); }}>
-    <div class="dau"><img src="/tinh/logo.svg" alt="" width="24" height="24" /><span class="ten-app">HM Ai Office</span></div>
+    <div class="dau"><img src="/tinh/logo.png" alt="" width="24" height="24" /><span class="ten-app">HM Ai Office</span></div>
 
     <div class="nhom-muc">
       <div class="tieu-de-muc"><span>DỰ ÁN</span>

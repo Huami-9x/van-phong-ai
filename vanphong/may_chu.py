@@ -22,7 +22,6 @@ from urllib.parse import parse_qs, urlparse
 THU_MUC_GIAO_DIEN = Path(__file__).resolve().parent.parent / "giao_dien"
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("font/ttf", ".ttf")
-mimetypes.add_type("image/svg+xml", ".svg")
 
 
 class MayChu(ThreadingHTTPServer):

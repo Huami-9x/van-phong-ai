@@ -87,7 +87,7 @@ Dùng chung cho cả hai: giờ lấy từ lượt chạy thật, thanh tô màu
 - **Thanh bên trái** giống Antigravity: danh sách dự án gần đây, nút "Mở thư mục", nút "Dự án mới" (tạo thư mục, `git init`, commit đầu tiên), các mục menu.
   - Các trang Văn phòng, Bảng việc, Kỹ năng, Bộ nhớ nằm thụt vào dưới tên dự án đang mở (đổi 16/12). Chỉ trang đang xem được tô sáng; dự án đang mở có ô chữ cái màu. Kho kỹ năng, Tài khoản và Cài đặt là của cả app nên ở đáy.
   - Thu nhỏ thành dải biểu tượng như giao diện Claude (đổi 16/12): nút khung có vạch dọc luôn nằm ở góc trên bên trái. Di chuột vào biểu tượng thì hiện tên. App nhớ trạng thái này. Cửa sổ rất hẹp (dưới 760px) thì ẩn hẳn.
-  - Logo app: bàn họp có trưởng nhóm màu cam và hai nhân viên (`giao_dien/logo.svg`, `logo.ico`).
+  - Logo app: chữ HM màu xanh dương ghép thành cái bàn, trên là quả cầu nhiều màu (người dùng đưa, 18/12/2026). Tệp: `giao_dien/logo.png`, `logo.ico` (cửa sổ, lối tắt), `logo-dien-thoai.png` (nền trắng, khi thêm app vào màn hình chính điện thoại).
   - Mở một dự án thì các trang của nó bung ra ngay tại chỗ, dự án không nhảy lên đầu (đổi 16/12). Dự án mới thêm đứng đầu.
   - Ghim được dự án lên trên cùng. Sắp xếp theo: giữ nguyên thứ tự (mặc định), làm việc mới nhất (lần cuối người dùng nhắn tin), tên A–Z.
   - Bỏ được một dự án khỏi danh sách.

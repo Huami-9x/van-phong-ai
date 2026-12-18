@@ -1,3 +1,5 @@
+<img src="giao_dien/logo.png" alt="Logo HM Ai Office" width="96">
+
 # HM Ai Office
 
 App Windows giúp bạn điều phối một đội AI như một công ty nhỏ. Bạn là giám đốc, mỗi dự án là một phòng có trưởng nhóm và nhân viên. Bạn nói việc cần làm với trưởng nhóm, trưởng nhóm lập kế hoạch và giao việc, còn bạn duyệt trước khi thay đổi được đưa vào dự án chính.
