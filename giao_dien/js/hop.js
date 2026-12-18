@@ -51,7 +51,14 @@ export function HopCaiDat({ tt, lenh, dong, bao }) {
     if (kq.ok) { bao("Đã lưu cài đặt."); dong(); }
   };
   return html`<${Hop} tieu_de="Cài đặt" dong=${dong}>
-    <label class="nhan">Giao diện</label>
+    <label class="nhan">Bố cục trang Văn phòng</label>
+    <div class="chon-che-do" role="group" aria-label="Bố cục trang Văn phòng">
+      ${[["van_phong", "Văn phòng"], ["dong_gio", "Dòng thời gian"]].map(([id, ten]) => html`<button key=${id} class="nut"
+        aria-pressed=${gd.bo_cuc === id} onClick=${() => lenh("giao_dien", { bo_cuc: id })}>${ten}</button>`)}
+    </div>
+    <p class="ghi-chu">“Văn phòng”: việc cần bạn quyết ở trên, đội ở dưới, chat mở sẵn bên phải. “Dòng thời gian”: trục giờ của cả đội chiếm hết trang, chat mở khi bạn bấm vào một người.
+      Điện thoại và cửa sổ hẹp luôn dùng bố cục Văn phòng.</p>
+    <label class="nhan">Sáng và tối</label>
     <div class="chon-che-do" role="group" aria-label="Chế độ sáng tối">
       ${[["sang", "Sáng"], ["toi", "Tối"], ["he_thong", "Theo hệ thống"]].map(([id, ten]) => html`<button key=${id} class="nut"
         aria-pressed=${gd.che_do === id} onClick=${() => lenh("giao_dien", { che_do: id })}>${ten}</button>`)}

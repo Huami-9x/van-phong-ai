@@ -68,10 +68,11 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 ## 2. Giao diện
 
 ### 2.1 Bố cục
-**Hai bố cục (người dùng duyệt 18/12/2026), chọn trong Cài đặt, tách riêng với sáng/tối:** *Văn phòng* (mẫu G, dưới đây) và *Dòng thời gian* (mẫu B, làm sau khi xong bước 3):
+**Hai bố cục (người dùng duyệt 18/12/2026), chọn trong Cài đặt, tách riêng với sáng/tối:** *Văn phòng* (mẫu G, dưới đây) và *Dòng thời gian* (mẫu B, đã làm):
 - Trục giờ chiếm gần hết trang, mỗi người một hàng, vạch dọc là giờ hiện tại, đường nối giữa các việc phải đợi nhau.
 - Đáy trang có ô nhắn nhanh; bấm vào một người thì cột chat đầy đủ mở bên phải, đóng lại được.
-- Việc đợi người dùng quyết là thanh vàng, bấm vào mở thẻ đầy đủ.
+- Việc đợi người dùng quyết là thanh vàng, bấm vào mở thẻ đầy đủ ở khối màu lớn phía trên; xong hoặc bấm "Thu gọn thẻ" thì khối đóng lại.
+- Cửa sổ từ 1000px trở xuống và điện thoại luôn dùng bố cục Văn phòng.
 
 Dùng chung cho cả hai: giờ lấy từ lượt chạy thật, thanh tô màu theo hãng AI (Claude cam, Antigravity xanh dương, Codex xanh lá), việc chưa tới không ghi giờ đoán.
 

@@ -24,8 +24,10 @@ function App() {
   const [hep_cot, dat_hep_cot] = useState(HEP_COT.matches);
   const [mo_tro_ly, dat_mtl] = useState(false);
   const [bao_ds, dat_bao] = useState([]);
+  const rong_gio = !hep_cot && !!tt && tt.giao_dien.bo_cuc === "dong_gio";  // bố cục Dòng thời gian, chỉ ở màn rộng
+  const dong_duoc = hep_cot || rong_gio;  // cột phải đóng mở được, không cố định
   // người đang được đọc chat: tin của người này không cần báo nổi
-  const hien_cot = trang === "van_phong" && (!hep_cot || chat.mo);
+  const hien_cot = trang === "van_phong" && (!dong_duoc || chat.mo);
   const ref_dang_doc = useRef("");
   ref_dang_doc.current = hien_cot && chat.tab === "chat" ? chat.id : "";
 
@@ -121,14 +123,15 @@ function App() {
   else if (trang === "kiem_dinh") noi_dung = html`<${TrangKiemDinh} ...${p} />`;
   else if (trang === "tai_khoan") noi_dung = html`<${TrangTaiKhoan} ...${p} />`;
   else noi_dung = html`<${VanPhong} ...${p} chon_trang=${dat_trang} dang_chat=${ref_dang_doc.current} mo_chat=${mo_chat}
-    mo_phong=${hep_cot && (() => dat_chat({ ...chat, tab: "phong", mo: true }))} />`;
+    rong_gio=${rong_gio} mo_cot=${chat.mo}
+    mo_phong=${dong_duoc && (() => dat_chat({ ...chat, tab: "phong", mo: true }))} />`;
 
   const co_doi = tt.du_an && tt.doi.length > 0;
   return html`<div class=${"khung" + (co_doi && hien_cot && !hep_cot ? " co-cot" : "")}>
     <${ThanhBen} tt=${tt} trang=${trang} chon_trang=${dat_trang} mo_hop=${mo_hop} lenh=${lenh}
       goi_tro_ly=${async () => { if (tt.giao_dien.tro_ly.an) await lenh("giao_dien", { tro_ly: { an: false } }); dat_mtl(true); }} />
     ${noi_dung}
-    ${co_doi && html`<${CotPhai} key=${tt.du_an.duong_dan} ...${p} chat=${chat} hien=${hien_cot} hep=${hep_cot} dat_tab=${(tab) => dat_chat({ ...chat, tab })}
+    ${co_doi && html`<${CotPhai} key=${tt.du_an.duong_dan} ...${p} chat=${chat} hien=${hien_cot} hep=${dong_duoc} dat_tab=${(tab) => dat_chat({ ...chat, tab })}
       dong=${() => dat_chat({ ...chat, mo: false })} them_tin_cu=${(ds) => dat_tt((t) => ({ ...t, tin: [...ds, ...t.tin] }))} />`}
     ${co_doi && !(trang === "van_phong" && !(hep_cot && chat.mo)) && html`<${KhuQuyen} tt=${tt} lenh=${lenh} />`}
     <${TroLy} tt=${tt} lenh=${lenh} bao=${bao} mo=${mo_tro_ly} dat_mo=${dat_mtl} mo_cai_dat=${() => mo_hop("cai_dat")} co_cot=${co_doi && hien_cot && !hep_cot} />

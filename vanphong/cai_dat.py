@@ -31,7 +31,7 @@ MAC_DINH = {
     "du_an_ghim": [],
     "du_an_luc": {},  # đường dẫn -> lần cuối người dùng nhắn tin trong dự án
     "giao_dien": {"che_do": "he_thong", "chu_de_sang": "van_phong_sang", "chu_de_toi": "van_phong_toi",
-                  "thu_gon_thanh_ben": True, "sap_xep_du_an": "co_dinh",
+                  "bo_cuc": "van_phong", "thu_gon_thanh_ben": True, "sap_xep_du_an": "co_dinh",
                   "tro_ly": {"an": False, "phai": True, "y": 0.55}},  # bong bóng: mép phải hay trái, cao bao nhiêu phần cửa sổ
     # Số lượt gọi tối đa mỗi AI trong 60 phút; AI không có tên ở đây thì không giới hạn
     "gioi_han_moi_gio": {"antigravity": 20},
@@ -94,6 +94,8 @@ class CaiDat:
         gd = dict(self.du_lieu["giao_dien"])
         if thay.get("che_do") in CHE_DO:
             gd["che_do"] = thay["che_do"]
+        if thay.get("bo_cuc") in ("van_phong", "dong_gio"):
+            gd["bo_cuc"] = thay["bo_cuc"]
         for k, loai in (("chu_de_sang", "sang"), ("chu_de_toi", "toi")):
             if CHU_DE.get(thay.get(k), ("", ""))[1] == loai:
                 gd[k] = thay[k]

@@ -10,8 +10,8 @@ const dai = (giay) => {
   return !p ? "dưới 1 phút" : [g && `${g} giờ`, p % 60 && `${p % 60} phút`].filter(Boolean).join(" ");
 };
 
-// o_nguoi(t): ô bên trái của từng người; mo_the(id): mở thẻ đang chờ người dùng; so_sau: số ô "chưa tới" tối đa mỗi hàng
-export function DongGio({ tt, o_nguoi, so_sau = 1, mo_chat, mo_hop, mo_the, chon_trang }) {
+// o_nguoi(t): ô bên trái của từng người; mo_the(id): mở thẻ đang chờ người dùng; lon: bố cục Dòng thời gian, chiếm hết trang và có đường nối
+export function DongGio({ tt, o_nguoi, lon, mo_chat, mo_hop, mo_the, chon_trang }) {
   const khung = useRef(null), bam = useRef(true);
   const [rong, dat_rong] = useState(0), [, dem] = useState(0);
   useEffect(() => {
@@ -22,7 +22,7 @@ export function DongGio({ tt, o_nguoi, so_sau = 1, mo_chat, mo_hop, mo_the, chon
   }, []);
   useEffect(() => { if (bam.current) khung.current.scrollLeft = khung.current.scrollWidth; });  // bám giờ hiện tại, trừ khi người dùng đã kéo về trước
 
-  const hep = rong < 800, cot = hep ? 210 : 276, o_sau = hep ? 120 : 150;  // khớp @container trong app.css
+  const hep = rong < 800, cot = hep ? 210 : 276, o_sau = hep ? 120 : lon ? 180 : 150, so_sau = lon && !hep ? 2 : 1;  // khớp @container trong app.css
   const nay = Date.now() / 1000, luot = tt.luot_ngay;
   const ten_viec = (ma) => { const v = tt.viec.find((x) => x.ma === ma); return `#${ma}${v ? " " + v.tieu_de : ""}`; };
   // việc của từng người ở bên phải vạch hiện tại: đang đợi người dùng trước, chưa tới sau
@@ -55,21 +55,36 @@ export function DongGio({ tt, o_nguoi, so_sau = 1, mo_chat, mo_hop, mo_the, chon
     });
   };
 
+  // Đường nối: từ lúc xong việc phải đợi tới lúc việc sau bắt đầu (hoặc ô "chưa tới" của nó). y tính theo phần trăm, mọi hàng cao bằng nhau.
+  const noi = !lon ? [] : tt.viec.flatMap((v) => (v.bi_chan_boi || []).map((ma) => {
+    const truoc = tt.viec.find((x) => x.ma === ma), i = tt.doi.findIndex((t) => t.id === (truoc || {}).nguoi), j = tt.doi.findIndex((t) => t.id === v.nguoi);
+    if (i < 0 || j < 0 || i === j) return null;
+    const dau_sau = luot.find((l) => l.viec === v.ma && l.nguoi === v.nguoi), o = ds_sau[j].slice(0, so_sau).findIndex((s) => s.khoa === "v" + v.ma);
+    if (!dau_sau && o < 0) return null;
+    const cuoi_truoc = luot.findLast((l) => l.viec === ma && l.nguoi === truoc.nguoi && (!dau_sau || (l.ket_thuc || nay) <= dau_sau.bat_dau));
+    if (!cuoi_truoc) return null;
+    const x1 = x_cua(cuoi_truoc.ket_thuc || nay), x2 = dau_sau ? x_cua(dau_sau.bat_dau) : x_nay + 12 + o * (o_sau + 8);
+    const y = (k) => k / tt.doi.length * 100, mep = y(i < j ? i + 1 : i), re = Math.min(x1 + 3, (x1 + x2) / 2);
+    return html`<path key=${ma + "-" + v.ma} class=${dau_sau ? "" : "cho"} d=${`M${x1} ${y(i + .5)}H${re}V${mep}H${Math.max(re, x2 - 4)}V${y(j + .5)}H${x2}`} />`;
+  }));
+
   const hang_ai = [...new Set([...tt.doi.map((t) => t.ai), ...luot.map((l) => l.ai)])];
-  return html`<section class="dong-gio" aria-label="Đội và dòng thời gian hôm nay">
+  return html`<section class=${"dong-gio" + (lon ? " lon" : "")} aria-label="Đội và dòng thời gian hôm nay">
     <div class="dau-gio"><h2>Đội hôm nay</h2>${!luot.length && html`<span>Chưa có lượt nào chạy hôm nay.</span>`}
       <span class="chu-thich">${hang_ai.map((a) => html`<span key=${a}><i class=${a}></i>${tt.ten_ai[a] || a}</span>`)}</span></div>
-    <div class="cuon-gio" ref=${khung} style=${`--cot: ${cot}px; --o-sau: ${o_sau}px`} onScroll=${(e) => { const o = e.target; bam.current = o.scrollWidth - o.clientWidth - o.scrollLeft < 8; }}>
+    <div class="cuon-gio" ref=${khung} style=${`--cot: ${cot}px; --o-sau: ${o_sau}px; --so-nguoi: ${tt.doi.length}`} onScroll=${(e) => { const o = e.target; bam.current = o.scrollWidth - o.clientWidth - o.scrollLeft < 8; }}>
       <div class="bang-gio" style=${`width: ${cot + x_nay + rong_sau}px`}>
         <div class="hang-gio truc" aria-hidden="true"><div class="o-nguoi"></div><div class="ray">
           ${moc.map((m) => html`<span key=${m} style=${`left: ${x_cua(m)}px`}>${gio(m)}</span>`)}<b style=${`left: ${x_nay}px`}>${gio(nay)}</b></div></div>
+        <div class="cac-hang">
         ${tt.doi.map((t, i) => html`<div class="hang-gio" key=${t.id}><div class="o-nguoi">${o_nguoi(t)}</div><div class="ray">
           ${moc.map((m) => html`<i key=${m} class="ke" style=${`left: ${x_cua(m)}px`}></i>`)}<i class="ke nay" style=${`left: ${x_nay}px`}></i>
           ${thanh(t)}
           ${ds_sau[i].length > 0 && html`<div class="sau-nay" style=${`left: ${x_nay + 12}px`}>
             ${ds_sau[i].slice(0, so_sau).map((s) => html`<button key=${s.khoa} class=${s.cho ? "cho-ban" : ""} title=${`${s.ten}, ${s.phu}`} onClick=${s.mo}><b>${s.ten}</b><small>${s.phu}</small></button>`)}
-            ${ds_sau[i].length > so_sau && html`<button class="con-nua" aria-label=${`${ten_nguoi(tt, t.id)} còn ${ds_sau[i].length - so_sau} việc nữa, mở Bảng việc`} title="Mở Bảng việc" onClick=${() => chon_trang("bang_viec")}>+${ds_sau[i].length - so_sau}</button>`}</div>`}
+            ${ds_sau[i].length > so_sau && html`<button class="con-nua" aria-label=${`${ten_nguoi(tt, t.id)} còn ${ds_sau[i].length - so_sau} việc nữa`} title="Xem các việc còn lại" onClick=${(ds_sau[i].slice(so_sau).find((s) => s.cho) || { mo: () => chon_trang("bang_viec") }).mo}>+${ds_sau[i].length - so_sau}</button>`}</div>`}
         </div></div>`)}
+        ${noi.length > 0 && html`<svg class="duong-noi" aria-hidden="true" viewBox=${`0 0 ${x_nay + rong_sau} 100`} preserveAspectRatio="none" style=${`width: ${x_nay + rong_sau}px`}>${noi}</svg>`}</div>
       </div></div>
   </section>`;
 }

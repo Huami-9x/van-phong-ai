@@ -204,17 +204,41 @@ export function PhongChung({ tt, lenh, them_tin_cu }) {
   </section>`;
 }
 
-export function VanPhong({ tt, dang_chat, mo_chat, mo_phong, lenh, mo_hop, chon_trang }) {
-  const cuon = useRef(null), the_dang = useRef(null), [, ve_lai] = useState(0);
-  const len_dau = () => { cuon.current.scrollTop = 0; };
+// Đáy bố cục Dòng thời gian: trưởng nhóm đang nói gì và ô nhắn nhanh. Cột chat mở thì ẩn đi nhưng giữ chữ đang gõ.
+function NhanNhanh({ tt, an, mo_chat, lenh }) {
+  const [chu, dat_chu] = useState("");
+  const t = tt.doi.find((x) => x.la_truong_nhom);
+  const tin = tt.tin.findLast((m) => m.nguoi === t.id && ["tin", "hoi"].includes(m.loai) && ["", "nguoi_dung"].includes(m.den || ""));
+  const gui = async (e) => {
+    e.preventDefault();
+    if (!chu.trim()) return;
+    dat_chu("");
+    if (!(await lenh("gui_tin", { den: t.id, noi_dung: chu, chi_hoi: false, anh: [] })).ok) dat_chu((c) => c || chu);
+  };
+  return html`<footer class="nhan-nhanh" hidden=${an}>
+    <button class="loi-tn" onClick=${() => mo_chat(t.id)} title="Mở chat với trưởng nhóm"><${Avatar} t=${t} nho=${true} />
+      <span><b>${t.ten}${t.dang_chay ? html` <small>${dang_lam(tt, t).chu}</small>` : ""}</b><span>${tin ? tin.noi_dung : "Mở chat để gửi ảnh, lập kế hoạch."}</span></span></button>
+    <form class="o-nhap" onSubmit=${gui}><label class="an-chu" for="nhan-nhanh">Nhắn ${t.ten}</label>
+      <textarea id="nhan-nhanh" rows="1" title="Enter gửi, Shift+Enter xuống dòng" placeholder=${`Nhắn ${t.ten} việc cần làm…`} value=${chu} onInput=${(e) => dat_chu(e.target.value)}
+        onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey) gui(e); }}></textarea>
+      <button class="nut chinh" type="submit" aria-label="Gửi">${BT.gui}</button></form>
+  </footer>`;
+}
+
+// rong_gio: bố cục Dòng thời gian. Khối việc cần quyết khi đó đóng sẵn, bấm ô vàng hoặc nút ở đầu trang mới mở.
+export function VanPhong({ tt, dang_chat, mo_chat, mo_phong, mo_cot, rong_gio, lenh, mo_hop, chon_trang }) {
+  const cuon = useRef(null), the_dang = useRef(null), [mo_khoi, dat_mo_khoi] = useState(false), [, ve_lai] = useState(0);
+  const len_dau = () => { cuon.current.scrollTop = 0; dat_mo_khoi(true); };
+  useEffect(() => { if (!tt.the.length) dat_mo_khoi(false); }, [tt.the.length]);
   const da = tt.du_an;
   const can_quyet = tt.the.length;
   const dang_chay = tt.doi.some((t) => t.dang_chay);
-  return html`<main class="trang van-phong" id="noi-dung">
+  return html`<main class=${"trang van-phong" + (rong_gio ? " rong-gio" : "")} id="noi-dung">
     <div class="dau-trang">
       <h1 title=${da.ten + (da.nhanh ? "\nNhánh " + da.nhanh : "")}>${da.ten}</h1>
       <${TienDo} td=${tt.tien_do} mo=${() => chon_trang("bang_viec")} />
-      ${can_quyet > 0 && html`<button class="nut nho chinh" onClick=${len_dau} title="Xem các thẻ đang chờ bạn">${can_quyet} thẻ chờ bạn quyết</button>`}
+      ${can_quyet > 0 && html`<button class="nut nho chinh" aria-expanded=${rong_gio ? mo_khoi : null} onClick=${rong_gio && mo_khoi ? () => dat_mo_khoi(false) : len_dau}
+        title="Xem các thẻ đang chờ bạn">${rong_gio && mo_khoi ? "Thu gọn thẻ" : `${can_quyet} thẻ chờ bạn quyết`}</button>`}
       <span class="gian"></span>
       <button class=${"gat " + (da.tu_duyet ? "bat" : "")} role="switch" aria-checked=${da.tu_duyet ? "true" : "false"} onClick=${() => lenh("du_an_cai_dat", { tu_duyet: !da.tu_duyet })}
         title=${(da.tu_duyet ? "Đang BẬT: " : "Đang TẮT. Bật lên thì ") + "lệnh trong dự án này chạy luôn không hỏi bạn, việc đã rà soát tự vào dự án chính.\nVẫn hỏi khi: xóa hoặc sửa tệp ở ngoài, đổi cài đặt Windows, thanh toán, mật khẩu, gửi dữ liệu lên mạng, đọc thư mục riêng."}>
@@ -228,11 +252,12 @@ export function VanPhong({ tt, dang_chat, mo_chat, mo_phong, lenh, mo_hop, chon_
     </div>
 
     <div class="cuon" ref=${cuon}>
-      <${KhoiQuyet} tt=${tt} lenh=${lenh} mo_hop=${mo_hop} dang=${the_dang} />
+      <div hidden=${rong_gio && !mo_khoi}><${KhoiQuyet} tt=${tt} lenh=${lenh} mo_hop=${mo_hop} dang=${the_dang} /></div>
       <div class="cot-giua">
-      <${DongGio} tt=${tt} mo_chat=${mo_chat} mo_hop=${mo_hop} chon_trang=${chon_trang}
+      <${DongGio} tt=${tt} lon=${rong_gio} mo_chat=${mo_chat} mo_hop=${mo_hop} chon_trang=${chon_trang}
         mo_the=${(id) => { the_dang.current = id; ve_lai((n) => n + 1); len_dau(); }}
         o_nguoi=${(t) => html`<${Ban} tt=${tt} t=${t} mo=${dang_chat === t.id} mo_chat=${mo_chat} lenh=${lenh} mo_hop=${mo_hop} />`} />
     </div></div>
+    ${rong_gio && html`<${NhanNhanh} tt=${tt} an=${mo_cot} mo_chat=${mo_chat} lenh=${lenh} />`}
   </main>`;
 }
