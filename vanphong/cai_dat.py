@@ -31,7 +31,7 @@ MAC_DINH = {
     "du_an_ghim": [],
     "du_an_luc": {},  # đường dẫn -> lần cuối người dùng nhắn tin trong dự án
     "giao_dien": {"che_do": "he_thong", "chu_de_sang": "van_phong_sang", "chu_de_toi": "van_phong_toi",
-                  "thu_gon_thanh_ben": False, "sap_xep_du_an": "co_dinh",
+                  "thu_gon_thanh_ben": True, "sap_xep_du_an": "co_dinh",
                   "tro_ly": {"an": False, "phai": True, "y": 0.55}},  # bong bóng: mép phải hay trái, cao bao nhiêu phần cửa sổ
     # Số lượt gọi tối đa mỗi AI trong 60 phút; AI không có tên ở đây thì không giới hạn
     "gioi_han_moi_gio": {"antigravity": 20},

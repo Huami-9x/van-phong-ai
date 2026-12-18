@@ -1,4 +1,4 @@
-// Trang chính (phương án C): bàn làm việc của từng người, thẻ cần bạn quyết, phòng làm việc.
+// Trang chính (mẫu G): thẻ cần bạn quyết, bàn của từng người. Phòng chung nằm ở cột phải (popup.js).
 import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { ANH_CEO, Chibi, duong_anh } from "./chibi.js";
 import { KhuThe, TheGop } from "./the.js";
@@ -27,7 +27,7 @@ export function SoHanMuc({ tt, t, mo_hop, lenh, id }) {
     <${BangHanMuc} tt=${tt} t=${t} mo_hop=${mo_hop} lenh=${lenh} id=${id} />`;
 }
 
-// Dòng mờ "Đang … 6 giây ›", bấm thì xổ ra các bước. Hết lượt thì còn nút xem lại (chỉ ở cửa sổ chat).
+// Dòng mờ "Đang … 6 giây ›", bấm thì xổ ra các bước. Hết lượt thì còn nút xem lại (chỉ ở khung chat).
 export function DongLam({ tt, t, ten }) {
   const [mo, dat_mo] = useState(false), [, dem] = useState(0);
   const ds = useRef(null);
@@ -76,7 +76,7 @@ export function DongHanMuc({ c }) {
       <span class="hang phu"><span>${n.deu}</span><span>${n.doan}</span></span>`}</div>`;
 }
 
-function Ban({ tt, t, mo, bat_tat, lenh, mo_hop }) {
+function Ban({ tt, t, mo, mo_chat, lenh, mo_hop }) {
   const st = tt.trang_thai_ten[t.trang_thai] || { ten: t.trang_thai, mau: "xam" };
   const phu = `${tt.ten_ai[t.ai] || t.ai}${t.ai_goc ? ` (tạm thay ${tt.ten_ai[t.ai_goc]})` : ""} · ${t.vai || "chưa có vai"}` + (t.thu_muc ? ` · ${t.thu_muc}` : "");
   // vòng quanh avatar: lượt 5 giờ (Codex miễn phí chỉ có lượt 30 ngày)
@@ -87,8 +87,8 @@ function Ban({ tt, t, mo, bat_tat, lenh, mo_hop }) {
     title=${`${t.ten} · ${phu}\n${t.viec_hien_tai}${t.dang_chay ? "\n" + lam : ""}\n${nhan_han_muc(t)}${t.dem_nguoi ? "\nBộ nhớ đệm đã nguội, lượt này tốn hơn: " + t.dem_nguoi : ""}`}>
     <button class="nut-av" popovertarget=${id} aria-label=${nhan_han_muc(t)}>
       <${Avatar} t=${t} vong=${html`<${Vong} c=${t.luot.cua_so[0]} />`} /></button>
-    <button class="mo" aria-pressed=${mo} aria-label=${`${mo ? "Ẩn" : "Mở"} chat với ${t.ten}. ${st.ten}. ${t.viec_hien_tai}` + (t.chua_doc ? `. ${t.chua_doc} tin chưa đọc` : "")}
-      onClick=${() => bat_tat(t.id)}>
+    <button class="mo" aria-pressed=${mo} aria-label=${`Mở chat với ${t.ten}. ${st.ten}. ${t.viec_hien_tai}` + (t.chua_doc ? `. ${t.chua_doc} tin chưa đọc` : "")}
+      onClick=${() => mo_chat(t.id)}>
       <b>${t.ten}</b>
       <span class="dong-2"><span class=${"nhan-nho " + st.mau}>${st.ten}</span><span>${lam}</span></span>
     </button>
@@ -152,15 +152,8 @@ function TienDo({ td, mo }) {
     <span>Xong ${td.xong}/${tong}</span><span class=${"thanh-muc " + mau}><i style=${`width: ${pt}%`}></i></span><b>${pt}%</b></button>`;
 }
 
-export function VanPhong({ tt, popup, bat_tat, lenh, mo_hop, chon_trang, them_tin_cu }) {
-  const khu_doi = useRef(null);
+export function PhongChung({ tt, lenh, them_tin_cu }) {
   const [het_o, dat_het_o] = useState(0);  // mã tin cũ nhất khi máy chủ đã hết tin cũ hơn
-  useEffect(() => {  // chiều cao hàng đội: cửa sổ chat nổi ngay trên hàng này
-    const dat = (cao) => document.documentElement.style.setProperty("--cao-doi", cao + "px");
-    const xem = new ResizeObserver(() => khu_doi.current && dat(khu_doi.current.offsetHeight));
-    xem.observe(khu_doi.current);
-    return () => { xem.disconnect(); dat(0); };
-  }, []);
   // Phần giữa luôn bám tin mới nhất, trừ khi người dùng đã cuộn lên đọc tin cũ.
   const cuon = useRef(null), trong = useRef(null);
   const bam = useRef(true), giu = useRef(null);  // giu: khoảng cách tới đáy cần giữ nguyên khi nạp thêm tin cũ
@@ -184,9 +177,6 @@ export function VanPhong({ tt, popup, bat_tat, lenh, mo_hop, chon_trang, them_ti
   const [loc, dat_loc] = useState("tat_ca");
   const [so_hien, dat_so_hien] = useState(120);
   const tin = tt.tin.filter((t) => hop_loc(t, loc));
-  const da = tt.du_an;
-  const can_quyet = tt.the.filter((t) => !["quyen", "duyet_ke_hoach", "treo"].includes(t.loai)).length;  // ba loại này nổi ở góc phải trên
-  const dang_chay = tt.doi.some((t) => t.dang_chay);
   const dau = tt.tin.length ? tt.tin[0].id : 0;
   const con_cu = tt.tin.length >= 200 && dau !== het_o;
   const hien = tin.slice(-so_hien);
@@ -200,17 +190,34 @@ export function VanPhong({ tt, popup, bat_tat, lenh, mo_hop, chon_trang, them_ti
     } else giu.current = cach_day();
     dat_so_hien(so_hien + 200);
   };
+  return html`<section class="phong-chung" aria-label="Phòng chung">
+    <div class="loc-tin"><select class="o-chu" aria-label="Lọc tin" value=${loc} onChange=${(e) => { dat_loc(e.target.value); bam.current = true; }}>
+      ${LOC.map((l) => html`<option key=${l.id} value=${l.id}>${l.ten}</option>`)}</select></div>
+    <div class="cuon" ref=${cuon} onScroll=${khi_cuon} tabindex="0" role="region" aria-label="Tin của cả phòng"><div class="cot-tin" ref=${trong}>
+      ${(tin.length > so_hien || con_cu) && html`<button class="nut trong nho" onClick=${xem_cu}>Xem tin cũ hơn</button>`}
+      ${hien.map((t, i) => html`<${DongTin} key=${t.id} tt=${tt} t=${t} truoc=${hien[i - 1]} />`)}
+      ${!tin.length && html`<div class="trong-rong">${loc === "tat_ca" ? "Chưa có tin nào. Nhắn cho Trưởng nhóm ở tab Chat việc bạn muốn làm." : "Không có tin nào thuộc nhóm này."}</div>`}
+      ${tt.doi.filter((t) => t.dang_chay).map((t) => html`<${DongLam} key=${"lam-" + t.id} tt=${tt} t=${t} ten=${true} />`)}
+    </div></div>
+    ${xa && html`<button class="nut nho ve-day" onClick=${xuong_day}>${BT.xuong} Mới nhất</button>`}
+  </section>`;
+}
+
+export function VanPhong({ tt, dang_chat, mo_chat, mo_phong, lenh, mo_hop, chon_trang }) {
+  const cuon = useRef(null);
+  const da = tt.du_an;
+  const can_quyet = tt.the.filter((t) => !["quyen", "duyet_ke_hoach", "treo"].includes(t.loai)).length;  // ba loại này nổi ở góc phải trên
+  const dang_chay = tt.doi.some((t) => t.dang_chay);
   return html`<main class="trang van-phong" id="noi-dung">
     <div class="dau-trang">
       <h1 title=${da.ten + (da.nhanh ? "\nNhánh " + da.nhanh : "")}>${da.ten}</h1>
       <${TienDo} td=${tt.tien_do} mo=${() => chon_trang("bang_viec")} />
-      ${can_quyet > 0 && html`<button class="nut nho chinh" onClick=${xuong_day} title="Xem các thẻ đang chờ bạn">${can_quyet} thẻ chờ bạn quyết</button>`}
+      ${can_quyet > 0 && html`<button class="nut nho chinh" onClick=${() => { cuon.current.scrollTop = 0; }} title="Xem các thẻ đang chờ bạn">${can_quyet} thẻ chờ bạn quyết</button>`}
       <span class="gian"></span>
       <button class=${"gat " + (da.tu_duyet ? "bat" : "")} role="switch" aria-checked=${da.tu_duyet ? "true" : "false"} onClick=${() => lenh("du_an_cai_dat", { tu_duyet: !da.tu_duyet })}
         title=${(da.tu_duyet ? "Đang BẬT: " : "Đang TẮT. Bật lên thì ") + "lệnh trong dự án này chạy luôn không hỏi bạn, việc đã rà soát tự vào dự án chính.\nVẫn hỏi khi: xóa hoặc sửa tệp ở ngoài, đổi cài đặt Windows, thanh toán, mật khẩu, gửi dữ liệu lên mạng, đọc thư mục riêng."}>
         <i aria-hidden="true"></i>Tự duyệt: ${da.tu_duyet ? "Bật" : "Tắt"}</button>
-      <select class="o-chu" aria-label="Lọc tin" value=${loc} onChange=${(e) => { dat_loc(e.target.value); bam.current = true; }}>
-        ${LOC.map((l) => html`<option key=${l.id} value=${l.id}>${l.ten}</option>`)}</select>
+      ${mo_phong && html`<button class="nut nho" onClick=${mo_phong}>Phòng chung</button>`}
       ${da.lenh_build && html`<button class="nut nho" onClick=${() => lenh("chay_build")} title=${da.lenh_build}>Chạy build</button>`}
       <button class="nut-bieu-tuong" aria-label="Thêm nhân viên" title="Thêm nhân viên" onClick=${() => mo_hop({ loai: "thanh_vien" })}>${BT.them_nguoi}</button>
       <button class="nut-bieu-tuong" aria-label="Cài đặt dự án" title="Cài đặt dự án" onClick=${() => mo_hop({ loai: "cai_dat_du_an" })}>${BT.banh_rang}</button>
@@ -218,21 +225,14 @@ export function VanPhong({ tt, popup, bat_tat, lenh, mo_hop, chon_trang, them_ti
         title="Dừng cả nhóm: dừng lượt đang chạy của mọi người và bỏ các tin đang chờ">${BT.dung}${dang_chay && " Dừng cả nhóm"}</button>
     </div>
 
-    <div class="cuon" ref=${cuon} onScroll=${khi_cuon} tabindex="0" role="region" aria-label="Phòng làm việc"><div class="cot-tin" ref=${trong}>
-      ${(tin.length > so_hien || con_cu) && html`<button class="nut trong nho" onClick=${xem_cu}>Xem tin cũ hơn</button>`}
-      ${hien.map((t, i) => html`<${DongTin} key=${t.id} tt=${tt} t=${t} truoc=${hien[i - 1]} />`)}
-      ${!tin.length && html`<div class="trong-rong">${loc === "tat_ca" ? "Chưa có tin nào. Bấm vào Trưởng nhóm ở hàng dưới rồi mô tả việc bạn muốn làm." : "Không có tin nào thuộc nhóm này."}</div>`}
-      ${tt.doi.filter((t) => t.dang_chay).map((t) => html`<${DongLam} key=${"lam-" + t.id} tt=${tt} t=${t} ten=${true} />`)}
-
+    <div class="cuon" ref=${cuon}><div class="cot-giua">
       ${da.tam_dung && !tt.the.some((t) => t.loai === "tam_dung") && html`<div class="bang-mau" role="status">
         <span style="flex: 1 1 300px">${da.tam_dung}. Nhắn cho nhóm để làm tiếp.</span></div>`}
       <${KhuThe} tt=${tt} lenh=${lenh} mo_hop=${mo_hop} />
       ${tt.the.filter((t) => t.loai === "gop").map((t) => html`<${TheGop} key=${t.id} t=${t} lenh=${lenh} mo_hop=${mo_hop} />`)}
+      <section aria-label="Đội" class="luoi-ban">
+        ${tt.doi.map((t) => html`<${Ban} key=${t.id} tt=${tt} t=${t} mo=${dang_chat === t.id} mo_chat=${mo_chat} lenh=${lenh} mo_hop=${mo_hop} />`)}
+      </section>
     </div></div>
-    ${xa && html`<button class="nut nho ve-day" onClick=${xuong_day}>${BT.xuong} Mới nhất</button>`}
-
-    <section aria-label="Đội" class="khu-doi" ref=${khu_doi}><div class="luoi-ban">
-      ${tt.doi.map((t) => html`<${Ban} key=${t.id} tt=${tt} t=${t} mo=${popup.includes(t.id)} bat_tat=${bat_tat} lenh=${lenh} mo_hop=${mo_hop} />`)}
-    </div></section>
   </main>`;
 }

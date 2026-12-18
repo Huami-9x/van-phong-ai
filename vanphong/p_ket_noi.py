@@ -658,7 +658,7 @@ class PhanKetNoi:
             self.db.chay("UPDATE hang_doi SET ma_luot=NULL WHERE ma_luot=?", (kn.luot_db,))
         t = self.tv(kn.ma_tv) if self.db else None
         if t:
-            self.loi_tv[kn.ma_tv] = ("mat_ket_noi", "Kết nối đã ngắt. Bấm “Kết nối lại” trong cửa sổ chat.")
+            self.loi_tv[kn.ma_tv] = ("mat_ket_noi", "Kết nối đã ngắt. Bấm “Kết nối lại” trong khung chat.")
             self.he_thong(f"Kết nối của {t['ten']} đã ngắt: {loi[:300]}")
             self.phat_phan("doi")
 
@@ -1261,7 +1261,7 @@ class PhanKetNoi:
             self.db.sua("luot", "ma", kn.luot_db, {"ket_thuc": time.time(), "trang_thai": "dung"})
             if kn.ma_viec:
                 self.db.chay("UPDATE viec SET khoa_luot=NULL WHERE ma=?", (kn.ma_viec,))
-        self.loi_tv[kn.ma_tv] = ("mat_ket_noi", "Đã tắt hẳn. Bấm “Kết nối lại” trong cửa sổ chat.")
+        self.loi_tv[kn.ma_tv] = ("mat_ket_noi", "Đã tắt hẳn. Bấm “Kết nối lại” trong khung chat.")
         self.he_thong(ly_do)
         self.phat_phan("doi")
 

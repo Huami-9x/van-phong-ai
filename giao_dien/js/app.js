@@ -4,7 +4,7 @@ import { goi, nghe_su_kien } from "./api.js";
 import { ap_dung } from "./chu-de.js";
 import { BangViec } from "./bang-viec.js";
 import { Hop, HopCaiDat, HopCaiDatDuAn, HopDiff, HopDuAnMoi, HopHanMuc, HopMoThuMuc, HopNhatKy, HopQuayLai, HopThanhVien, HopXacNhan } from "./hop.js";
-import { KhuPopup } from "./popup.js";
+import { CotPhai } from "./popup.js";
 import { ThanhBen } from "./thanh-ben.js";
 import { KhuQuyen } from "./the.js";
 import { TrangBoNho, TrangKhoKyNang, TrangKyNang, TrangTaiKhoan } from "./trang-them.js";
@@ -13,19 +13,21 @@ import { TroLy } from "./tro-ly.js";
 import { VanPhong } from "./van-phong.js";
 import { ten_nguoi } from "./tien-ich.js";
 
-const TOI_DA_POPUP = 3;
+const HEP_COT = window.matchMedia("(max-width: 1000px)");  // giống @media của .cot-phai trong app.css
 
 function App() {
   const [tt, dat_tt] = useState(null);
   const [trang, dat_trang] = useState("van_phong");
   const [hop, dat_hop] = useState(null);
   const [hoi_xn, dat_hoi_xn] = useState(null);
-  const [popup, dat_popup] = useState([]);
-  const [thu_nho, dat_tn] = useState([]);
+  const [chat, dat_chat] = useState({ id: "truong_nhom", tab: "chat", mo: false });  // mo: chỉ dùng ở màn hẹp, cột phải phủ lên trang
+  const [hep_cot, dat_hep_cot] = useState(HEP_COT.matches);
   const [mo_tro_ly, dat_mtl] = useState(false);
   const [bao_ds, dat_bao] = useState([]);
-  const ref_popup = useRef(popup);
-  ref_popup.current = popup;
+  // người đang được đọc chat: tin của người này không cần báo nổi
+  const hien_cot = trang === "van_phong" && (!hep_cot || chat.mo);
+  const ref_dang_doc = useRef("");
+  ref_dang_doc.current = hien_cot && chat.tab === "chat" ? chat.id : "";
 
   const bao = (noi_dung, mo = null, loai = "") => {
     const id = Math.random();
@@ -50,9 +52,14 @@ function App() {
     return () => window.removeEventListener("xem-anh", xem);
   }, []);
   useEffect(() => {
+    const doi = () => dat_hep_cot(HEP_COT.matches);
+    HEP_COT.addEventListener("change", doi);
+    return () => HEP_COT.removeEventListener("change", doi);
+  }, []);
+  useEffect(() => {
     tai();
     return nghe_su_kien((ev) => {
-      if (ev.loai === "tai_lai") { dat_popup([]); dat_tn([]); tai(); return; }
+      if (ev.loai === "tai_lai") { dat_chat((c) => ({ ...c, id: "truong_nhom" })); tai(); return; }
       dat_tt((t) => {
         if (!t) return t;
         switch (ev.loai) {
@@ -60,7 +67,7 @@ function App() {
             const m = ev.tin;
             if (t.tin.length && t.tin[t.tin.length - 1].id >= m.id) return t;  // đã có từ lần tải lại
             const tu_ai = !["nguoi_dung", "he_thong"].includes(m.nguoi) && ["tin", "hoi"].includes(m.loai) && ["", "nguoi_dung"].includes(m.den || "");
-            if (tu_ai && !ref_popup.current.includes(m.nguoi)) bao(`${ten_nguoi(t, m.nguoi)}: ${m.noi_dung.slice(0, 140)}`, m.nguoi);
+            if (tu_ai && ref_dang_doc.current !== m.nguoi) bao(`${ten_nguoi(t, m.nguoi)}: ${m.noi_dung.slice(0, 140)}`, m.nguoi);
             return { ...t, tin: [...t.tin, m].slice(-3000) };
           }
           case "phan": return { ...t, ...ev.du_lieu };
@@ -88,16 +95,7 @@ function App() {
     return () => { clearInterval(h); document.removeEventListener("visibilitychange", hoi); };
   }, [co_du_an]);
 
-  const bat_tat = (id) => {
-    if (popup.includes(id) && !thu_nho.includes(id)) { dat_popup(popup.filter((x) => x !== id)); return; }
-    const mo = popup.filter((x) => x !== id && !thu_nho.includes(x));  // chỉ giới hạn cửa sổ đang mở, không tính biểu tượng
-    const bo = mo.length >= TOI_DA_POPUP ? mo[0] : null;
-    dat_popup([...popup.filter((x) => x !== id && x !== bo), id]);
-    dat_tn(thu_nho.filter((x) => x !== id));
-    lenh("da_doc", { nguoi: id }, true);
-  };
-  const dat_thu_nho = (id, co) => dat_tn(co ? [...thu_nho, id] : thu_nho.filter((x) => x !== id));
-  const dong_popup = (id) => dat_popup(popup.filter((x) => x !== id));
+  const mo_chat = (id) => { dat_trang("van_phong"); dat_chat({ id, tab: "chat", mo: true }); };
   const mo_hop = (h) => dat_hop(typeof h === "string" ? { loai: h } : h);
   const dong_hop = () => dat_hop(null);
 
@@ -122,20 +120,21 @@ function App() {
   else if (trang === "bo_nho") noi_dung = html`<${TrangBoNho} ...${p} />`;
   else if (trang === "kiem_dinh") noi_dung = html`<${TrangKiemDinh} ...${p} />`;
   else if (trang === "tai_khoan") noi_dung = html`<${TrangTaiKhoan} ...${p} />`;
-  else noi_dung = html`<${VanPhong} ...${p} chon_trang=${dat_trang} popup=${popup} bat_tat=${bat_tat}
-    them_tin_cu=${(ds) => dat_tt((t) => ({ ...t, tin: [...ds, ...t.tin] }))} />`;
+  else noi_dung = html`<${VanPhong} ...${p} chon_trang=${dat_trang} dang_chat=${ref_dang_doc.current} mo_chat=${mo_chat}
+    mo_phong=${hep_cot && (() => dat_chat({ ...chat, tab: "phong", mo: true }))} />`;
 
   const co_doi = tt.du_an && tt.doi.length > 0;
-  return html`<div class="khung">
+  return html`<div class=${"khung" + (co_doi && hien_cot && !hep_cot ? " co-cot" : "")}>
     <${ThanhBen} tt=${tt} trang=${trang} chon_trang=${dat_trang} mo_hop=${mo_hop} lenh=${lenh}
       goi_tro_ly=${async () => { if (tt.giao_dien.tro_ly.an) await lenh("giao_dien", { tro_ly: { an: false } }); dat_mtl(true); }} />
     ${noi_dung}
+    ${co_doi && html`<${CotPhai} key=${tt.du_an.duong_dan} ...${p} chat=${chat} hien=${hien_cot} hep=${hep_cot} dat_tab=${(tab) => dat_chat({ ...chat, tab })}
+      dong=${() => dat_chat({ ...chat, mo: false })} them_tin_cu=${(ds) => dat_tt((t) => ({ ...t, tin: [...ds, ...t.tin] }))} />`}
     ${co_doi && html`<${KhuQuyen} the=${tt.the} lenh=${lenh} />`}
-    ${co_doi && html`<${KhuPopup} ...${p} popup=${popup} thu_nho=${thu_nho} dat_thu_nho=${dat_thu_nho} dong=${dong_popup} />`}
-    <${TroLy} tt=${tt} lenh=${lenh} bao=${bao} mo=${mo_tro_ly} dat_mo=${dat_mtl} mo_cai_dat=${() => mo_hop("cai_dat")} />
+    <${TroLy} tt=${tt} lenh=${lenh} bao=${bao} mo=${mo_tro_ly} dat_mo=${dat_mtl} mo_cai_dat=${() => mo_hop("cai_dat")} co_cot=${co_doi && hien_cot && !hep_cot} />
     <div class="khu-bao" aria-live="polite">
       ${bao_ds.map((b) => html`<button key=${b.id} class=${"bao" + (b.loai ? " " + b.loai : "")}
-        onClick=${() => { dat_bao((ds) => ds.filter((x) => x.id !== b.id)); if (b.mo && !popup.includes(b.mo)) bat_tat(b.mo); }}>${b.noi_dung}</button>`)}
+        onClick=${() => { dat_bao((ds) => ds.filter((x) => x.id !== b.id)); if (b.mo) mo_chat(b.mo); }}>${b.noi_dung}</button>`)}
     </div>
     ${hop && hop.loai === "cai_dat" && html`<${HopCaiDat} ...${p} dong=${dong_hop} />`}
     ${hop && hop.loai === "mo_thu_muc" && html`<${HopMoThuMuc} lenh=${lenh} dong=${dong_hop} />`}

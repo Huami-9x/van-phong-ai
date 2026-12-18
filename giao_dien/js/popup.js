@@ -1,13 +1,13 @@
-// Cửa sổ chat nổi, mỗi người một cửa sổ. Bấm bàn làm việc để bật/tắt.
+// Cột phải của trang Văn phòng: tab Chat (mỗi lúc một người) và tab Phòng chung.
 import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { NutModel } from "./chon-mo-hinh.js";
 import { TheHoi } from "./the.js";
-import { Avatar, DongLam, SoHanMuc } from "./van-phong.js";
+import { Avatar, DongLam, PhongChung, SoHanMuc } from "./van-phong.js";
 import { AnhTin, BT, chu_dep, doc_anh, gon } from "./tien-ich.js";
 
 const TOI_DA_ANH = 6;
 
-function Popup({ tt, id, thu_nho, dat_thu_nho, dong, lenh, mo_hop, xac_nhan, bao }) {
+function Chat({ tt, id, an, hep, lenh, mo_hop, xac_nhan, bao }) {
   const t = tt.doi.find((x) => x.id === id);
   const [chu, dat_chu] = useState("");
   const [anh, dat_anh] = useState([]);
@@ -15,10 +15,11 @@ function Popup({ tt, id, thu_nho, dat_thu_nho, dong, lenh, mo_hop, xac_nhan, bao
   const [keo, dat_keo] = useState(false);
   const cuon = useRef(null), chon_tep = useRef(null);
   const tin = tt.tin.filter((m) => m.nguoi === id || m.den === id);
-  const hoi = tt.the.filter((x) => x.loai === "hoi" && x.nguoi === id);
-  useEffect(() => { if (cuon.current) cuon.current.scrollTop = cuon.current.scrollHeight; }, [tin.length, thu_nho, hoi.length]);
-  useEffect(() => { if (t && !thu_nho && t.chua_doc) lenh("da_doc", { nguoi: id }, true); }, [thu_nho, t && t.chua_doc]);
-  if (!t || thu_nho) return null;  // vẫn giữ tin đang gõ dở
+  // màn rộng thì thẻ hỏi đã nằm ngay bên cạnh; hiện hai bản cùng lúc thì ô chọn giành nhau
+  const hoi = hep ? tt.the.filter((x) => x.loai === "hoi" && x.nguoi === id) : [];
+  useEffect(() => { if (cuon.current) cuon.current.scrollTop = cuon.current.scrollHeight; }, [tin.length, an, hoi.length]);
+  useEffect(() => { if (t && !an && t.chua_doc) lenh("da_doc", { nguoi: id }, true); }, [an, t && t.chua_doc]);
+  if (!t || an) return null;  // vẫn giữ tin đang gõ dở
   const st = (tt.trang_thai_ten[t.trang_thai] || {}).ten || "";
   const da = tt.du_an;
   const viec = t.la_truong_nhom ? null : tt.viec.find((v) => v.nguoi === id && ["dang_lam", "dang_sua_lai", "bi_chan", "cho_duyet"].includes(v.trang_thai));
@@ -34,7 +35,7 @@ function Popup({ tt, id, thu_nho, dat_thu_nho, dong, lenh, mo_hop, xac_nhan, bao
     const tep = [...ds].filter((f) => f.type.startsWith("image/"));
     if (!tep.length) return;
     try {
-      const moi = await Promise.all(tep.map(doc_anh));
+      const moi = await Promise.all(tep.map((f) => doc_anh(f)));
       dat_anh((a) => [...a, ...moi].slice(0, TOI_DA_ANH));
       if (anh.length + moi.length > TOI_DA_ANH) bao(`Mỗi tin gửi tối đa ${TOI_DA_ANH} ảnh.`, null, "loi");
     } catch (_) { bao("Không đọc được ảnh này.", null, "loi"); }
@@ -45,7 +46,7 @@ function Popup({ tt, id, thu_nho, dat_thu_nho, dong, lenh, mo_hop, xac_nhan, bao
     if (kq.can_xac_nhan && await xac_nhan(kq.chu)) lenh("ket_noi_lai", { ma: id, xac_nhan: true });
   };
   const loi = ["mat_ket_noi", "loi"].includes(t.trang_thai);
-  return html`<section class=${"popup" + (t.dang_chay ? " vien-sang" : "") + (keo ? " keo-anh" : "")} role="dialog" aria-label=${"Chat với " + t.ten}
+  return html`<section class=${"popup" + (keo ? " keo-anh" : "")} aria-label=${"Chat với " + t.ten}
     onDragOver=${(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); dat_keo(true); } }}
     onDragLeave=${(e) => { if (!e.currentTarget.contains(e.relatedTarget)) dat_keo(false); }}
     onDrop=${(e) => { e.preventDefault(); dat_keo(false); them_anh(e.dataTransfer.files); }}>
@@ -54,8 +55,6 @@ function Popup({ tt, id, thu_nho, dat_thu_nho, dong, lenh, mo_hop, xac_nhan, bao
       <div class="ten"><b>${t.ten}</b><small>${tt.ten_ai[t.ai]} · ${st}${t.la_truong_nhom ? (da.truong_nhom_sua_code ? " · được sửa code" : " · không sửa code") : ""}</small></div>
       ${t.dang_chay && html`<button class="nut-bieu-tuong" aria-label="Dừng lượt đang chạy" title="Dừng" onClick=${() => lenh("dung", { ma: id })}>${BT.dung}</button>`}
       <button class="nut-bieu-tuong" aria-label=${"Cài đặt " + t.ten} title="Cài đặt thành viên" onClick=${() => mo_hop({ loai: "thanh_vien", ma: id })}>${BT.banh_rang}</button>
-      <button class="nut-bieu-tuong" aria-label="Thu nhỏ" title="Thu nhỏ" onClick=${() => dat_thu_nho(id, true)}>${BT.thu_nho}</button>
-      <button class="nut-bieu-tuong" aria-label="Đóng" title="Đóng" onClick=${() => dong(id)}>${BT.dong}</button>
     </div>
       ${t.la_truong_nhom && html`<div class="cong-cu">
         <button class="nut nho" onClick=${() => lenh("lap_ke_hoach")}>${BT.ke_hoach} Lập kế hoạch</button>
@@ -97,18 +96,21 @@ function Popup({ tt, id, thu_nho, dat_thu_nho, dong, lenh, mo_hop, xac_nhan, bao
   </section>`;
 }
 
-// Chat thu nhỏ: chỉ còn biểu tượng tròn ở góc phải. Bấm để mở lại; muốn đóng thì mở ra rồi đóng, tránh bấm nhầm.
-function BongChat({ tt, id, dat_thu_nho }) {
-  const t = tt.doi.find((x) => x.id === id);
-  if (!t) return null;
-  const st = (tt.trang_thai_ten[t.trang_thai] || {}).ten || "";
-  return html`<div class=${"bong-chat" + (t.dang_chay ? " dang-lam" : "")}>
-    <button class="mo" title=${`${t.ten} · ${st}`} aria-label=${`Mở chat với ${t.ten}. ${st}${t.chua_doc ? `. ${t.chua_doc} tin chưa đọc` : ""}`} onClick=${() => dat_thu_nho(id, false)}><${Avatar} t=${t} /></button></div>`;
-}
+const TAB = [["chat", "Chat"], ["phong", "Phòng chung"]];
 
-export function KhuPopup(p) {
-  if (!p.popup.length) return null;
-  const nho = p.popup.filter((id) => p.thu_nho.includes(id));
-  return html`<div class="khu-popup">${p.popup.map((id) => html`<${Popup} key=${id} ...${p} id=${id} thu_nho=${nho.includes(id)} />`)}
-    ${nho.length > 0 && html`<div class="ds-bong">${nho.map((id) => html`<${BongChat} key=${id} ...${p} id=${id} />`)}</div>`}</div>`;
+export function CotPhai(p) {
+  const { tt, chat, hien, hep, dat_tab, dong } = p;
+  const id = tt.doi.some((t) => t.id === chat.id) ? chat.id : tt.doi.find((t) => t.la_truong_nhom).id;
+  // ai đã mở chat thì giữ lại (ẩn đi) để không mất tin đang gõ dở
+  const da_mo = useRef(new Set());
+  da_mo.current.add(id);
+  const nut_dong = useRef(null);
+  useEffect(() => { if (hep && hien) nut_dong.current.focus(); }, [hep, hien]);
+  return html`<aside class="cot-phai" hidden=${!hien} aria-label="Chat và Phòng chung" onKeyDown=${(e) => { if (hep && e.key === "Escape") dong(); }}>
+    <div class="tab-cot"><div role="group" aria-label="Chọn nội dung">
+      ${TAB.map(([ma, ten]) => html`<button key=${ma} aria-pressed=${chat.tab === ma} onClick=${() => dat_tab(ma)}>${ten}</button>`)}</div>
+      ${hep && html`<button class="nut-bieu-tuong" ref=${nut_dong} aria-label="Đóng" title="Đóng" onClick=${dong}>${BT.dong}</button>`}</div>
+    ${[...da_mo.current].map((x) => html`<${Chat} key=${x} ...${p} id=${x} an=${!hien || chat.tab !== "chat" || x !== id} />`)}
+    ${hien && chat.tab === "phong" && html`<${PhongChung} tt=${tt} lenh=${p.lenh} them_tin_cu=${p.them_tin_cu} />`}
+  </aside>`;
 }

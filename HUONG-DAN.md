@@ -17,7 +17,7 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
      - **Tài liệu tham khảo** (không bắt buộc): mỗi dòng một link hoặc một thư mục trên máy. Ô bên dưới ghi bạn muốn làm gì với nó, ví dụ "xem rồi lấy phần skill hợp với dự án". Trưởng nhóm xem xong sẽ hỏi lại bạn rồi mới lập kế hoạch. Trang cần đăng nhập thì app không mở được; tệp PDF, Word trên web thì tải về rồi đưa thư mục.
    - **Mở thư mục có sẵn:** lần đầu mở, đội gồm Trưởng nhóm (Claude) và Lập trình 1 (Antigravity). Muốn đội theo ngành thì vào Cài đặt dự án, ghi mục đích rồi bấm "Gợi ý đội theo mục đích".
    - App hiện thẻ "Lệnh kiểm tra cho cổng tự động". Duyệt lệnh test mà app đoán, hoặc tự sửa.
-2. **Nói với Trưởng nhóm.** Bấm ô Trưởng nhóm ở hàng dưới cùng, cửa sổ chat nổi lên ngay phía trên.
+2. **Nói với Trưởng nhóm.** Cột bên phải trang Văn phòng có hai tab: **Chat** (mở sẵn với Trưởng nhóm) và **Phòng chung** (tin của cả đội). Bấm ô của ai thì Chat chuyển sang người đó, tin bạn đang gõ dở vẫn giữ. Trên điện thoại hay cửa sổ hẹp, cột này mở ra khi bấm vào một người hoặc nút "Phòng chung".
    - Trưởng nhóm hỏi lại bằng thẻ chọn: lựa chọn nên dùng đứng đầu, ghi "(khuyên dùng)".
    - Trưởng nhóm lập kế hoạch rồi trình cho bạn: thẻ "Duyệt kế hoạch" ở góc phải trên.
 3. **Trưởng nhóm giao việc.** Thanh "Xong 1/4 · 25%" ở đầu trang cho biết đội làm tới đâu, bấm vào thì mở Bảng việc.
@@ -30,7 +30,7 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
    - lệnh kiểm lỗi.
 
    Trượt thì app tự trả việc lại cho nhân viên. Qua thì trưởng nhóm rà soát.
-5. **Thẻ "Đưa vào dự án chính".** Thẻ hiện ở cuối phòng làm việc khi trưởng nhóm đã hết lỗi. Đang đọc tin cũ thì bấm "… thẻ chờ bạn quyết" ở đầu trang để tới thẻ.
+5. **Thẻ "Đưa vào dự án chính".** Thẻ hiện ở giữa trang Văn phòng, phía trên các ô nhân viên, khi trưởng nhóm đã hết lỗi. Nút "… thẻ chờ bạn quyết" ở đầu trang đưa bạn tới thẻ.
    - Thẻ có các nút: "Xem thay đổi", "Trả lại" (kèm lý do) và "Nhờ rà độc lập" (một AI khác hãng đọc lại code).
    - **Chỉ khi bạn bấm "Đưa vào dự án chính" thì mới gộp.** Gộp xong, app chạy lại lệnh kiểm tra trên dự án chính. Hỏng thì app tự hoàn tác lần gộp.
 6. **Nhắn thẳng cho nhân viên.** Bấm bàn của nhân viên.
@@ -38,21 +38,21 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
    - Việc giao thẳng không qua trưởng nhóm rà, nhưng vẫn vào dự án chính qua thẻ duyệt.
 
 ## Đọc một ô AI
-- **Vòng quanh ảnh:** lượt 5 giờ **còn lại** (Codex miễn phí: lượt 30 ngày). Còn nguyên thì vòng đầy, dùng tới đâu rút tới đó. **Số bên phải, ví dụ 95% / 43%:** lượt 5 giờ còn lại / lượt tuần còn lại. Ngữ cảnh xem trong cửa sổ chat hoặc bấm vào số %. Đầy thì AI tự tóm tắt những gì đã bàn (nén) rồi làm tiếp ở phiên mới, tốn thêm một lượt. Trưởng nhóm còn nén sớm lúc chuyển giai đoạn (nếu đã quá nửa ngưỡng), và việc bị trả lại từ lần 2 thì nhân viên nén để làm lại với đầu óc sạch.
+- **Vòng quanh ảnh:** lượt 5 giờ **còn lại** (Codex miễn phí: lượt 30 ngày). Còn nguyên thì vòng đầy, dùng tới đâu rút tới đó. **Số bên phải, ví dụ 95% / 43%:** lượt 5 giờ còn lại / lượt tuần còn lại. Ngữ cảnh xem trong khung chat hoặc bấm vào số %. Đầy thì AI tự tóm tắt những gì đã bàn (nén) rồi làm tiếp ở phiên mới, tốn thêm một lượt. Trưởng nhóm còn nén sớm lúc chuyển giai đoạn (nếu đã quá nửa ngưỡng), và việc bị trả lại từ lần 2 thì nhân viên nén để làm lại với đầu óc sạch.
 - Xanh là còn trên 50%, vàng từ 50% trở xuống, đỏ từ 20% trở xuống. Bấm ảnh hoặc số % để xem bảng hạn mức.
 - Trong bảng đó, vạch đứng trên thanh tuần là mức nên còn nếu dùng đều mỗi ngày. **Vượt 13%** là đang dùng nhanh hơn mức đó.
 - App tự hỏi lại số mỗi phút khi cửa sổ đang mở, không tốn lượt; nút ↻ để hỏi ngay. Riêng Codex chỉ có số mới khi đang kết nối. Giờ của số nằm ở đầu bảng.
 - **Xem chi tiết và ngữ cảnh** cho biết ngữ cảnh gồm những phần nào (chỉ Claude cho biết từng phần).
 - **Ảnh đại diện** theo chức danh (lập trình, kiểm thử, thiết kế, kế toán… 42 ảnh), màu viền theo AI. Đổi chức danh thì ảnh tự đổi; chức danh lạ thì dùng ảnh “Hành chính Văn phòng”. Muốn đổi ảnh riêng một người: mở Cài đặt người đó → **Đổi ảnh** (chọn trong 42 ảnh) hoặc **Tải ảnh lên**; **Về ảnh theo chức danh** để bỏ.
-- **Đang làm gì:** ai đang chạy thì phòng chung và cửa sổ chat có một dòng mờ, ví dụ "Đang chạy lệnh… 6 giây ›". Bấm vào để xem các bước.
+- **Đang làm gì:** ai đang chạy thì phòng chung và khung chat có một dòng mờ, ví dụ "Đang chạy lệnh… 6 giây ›". Bấm vào để xem các bước.
 - **Viền sáng chạy quanh ô:** người đó đang làm. Rảnh thì không có.
-- Bấm vào tên để mở chat. Thu nhỏ chat thì còn biểu tượng tròn ở góc phải, bấm vào để mở lại. Lập kế hoạch và Nhờ phân vai nằm trong cửa sổ chat của Trưởng nhóm.
+- Bấm vào tên để mở chat. Lập kế hoạch và Nhờ phân vai nằm trong khung chat của Trưởng nhóm.
 
 ## Khi AI gần hết hoặc hết lượt
 - **Gần hết:** app hỏi "Đổi sang…" hay "Giữ nguyên". Bấm "Giữ nguyên" thì vẫn còn nút hai mũi tên nhỏ trên ô của người đó để đổi sau. Nhóm vẫn làm tiếp.
 - **Hết hẳn:** người đã chọn AI dự phòng thì app tự đổi và làm tiếp. Chưa chọn hoặc dự phòng cũng hết thì app dừng và hỏi.
 - **Có lượt lại:** người đó làm xong việc đang dở rồi tự quay về AI ban đầu.
-- Chọn AI dự phòng trong ⚙ ở cửa sổ chat của từng người.
+- Chọn AI dự phòng trong ⚙ ở khung chat của từng người.
 
 ## Danh sách dự án
 - Tên thư mục dự án (và thư mục chứa nó) không dùng dấu phẩy hay dấu chấm phẩy, vì app làm ra dễ bị lỗi "no Qt platform plugin". Tạo dự án mới thì app tự đặt thư mục không dấu, ví dụ "Lọc âm, mic" thành `loc-am-mic`. Mở thư mục có sẵn mà có hai dấu đó thì app nhắc bạn đổi tên trước.
@@ -89,19 +89,19 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
 - **Xóa key** cũng ở trang Tài khoản.
 
 ## Gửi ảnh
-Trong cửa sổ chat của từng người: bấm nút ảnh, dán bằng Ctrl+V, hoặc kéo thả ảnh vào. Mỗi tin tối đa 6 ảnh, gửi mỗi ảnh không cũng được. Bấm ảnh trong tin để xem lớn.
+Trong khung chat của từng người: bấm nút ảnh, dán bằng Ctrl+V, hoặc kéo thả ảnh vào. Mỗi tin tối đa 6 ảnh, gửi mỗi ảnh không cũng được. Bấm ảnh trong tin để xem lớn.
 
 ## Mất điện, hết lượt, quay lại
 - **Làm tiếp:** app tự ghi tiến độ của từng việc sau mỗi lượt, và khoảng mỗi phút khi đang làm (tệp đã đổi, bước gần nhất, câu cuối). Mở lại app thì bấm **Làm tiếp** ở thẻ hiện ra, nhân viên đọc phần đó rồi làm tiếp. App không tự chạy khi bạn chưa bấm.
-- **Quay lại một việc:** bấm **Quay lại** trong cửa sổ chat của nhân viên hoặc ở Bảng việc, chọn mốc. Tệp về đúng lúc đó, nhân viên dừng và được báo là bạn bỏ hướng vừa làm. Bạn nhắn hướng mới.
+- **Quay lại một việc:** bấm **Quay lại** trong khung chat của nhân viên hoặc ở Bảng việc, chọn mốc. Tệp về đúng lúc đó, nhân viên dừng và được báo là bạn bỏ hướng vừa làm. Bạn nhắn hướng mới.
 - **Quay lại dự án chính:** Bảng việc, nút **Quay lại mốc cũ**. Mỗi lần đưa một việc vào dự án là một mốc.
 - Bản trước khi quay lại cũng được giữ. Mỗi việc giữ 40 mốc gần nhất; việc đóng thì xóa mốc của việc đó. Tệp Git bỏ qua (như `.venv`) không nằm trong mốc.
 
 ## Chọn model cho từng người
-- Trong cửa sổ chat của từng người, bấm nút tên model (ban đầu ghi "Model mặc định") rồi chọn model và mức suy nghĩ. Trong ⚙ cũng chọn được.
+- Trong khung chat của từng người, bấm nút tên model (ban đầu ghi "Model mặc định") rồi chọn model và mức suy nghĩ. Trong ⚙ cũng chọn được.
 - Có hiệu lực từ lượt sau. Đổi model thì app mở phiên mới kèm bản bàn giao; chỉ đổi mức suy nghĩ thì giữ phiên.
 - Antigravity có hai hạn mức riêng: một cho Gemini (gồm Orchestrator), một cho Claude và GPT. Mỗi người tính theo model đang chọn, nên Gemini hết lượt thì có thể đổi sang Claude trong Antigravity để làm tiếp.
-- Việc sửa 2 lần chưa hết lỗi thì app tự cho sửa bằng model mạnh nhất (Claude Opus, Gemini Carbon, GPT-6-Luna), nút model trong cửa sổ chat hiện dấu ↑. Việc xong thì về model cũ.
+- Việc sửa 2 lần chưa hết lỗi thì app tự cho sửa bằng model mạnh nhất (Claude Opus, Gemini Carbon, GPT-6-Luna), nút model trong khung chat hiện dấu ↑. Việc xong thì về model cũ.
 - **Fable** của Claude đòi mua thêm lượt ngoài gói, nên app không tự chuyển sang.
 - **Orchestrator** của Antigravity dùng một model lập kế hoạch, model khác làm. Chậm hơn, hợp với việc khó.
 
@@ -109,8 +109,8 @@ Trong cửa sổ chat của từng người: bấm nút ảnh, dán bằng Ctrl+
 - **Tự duyệt** (nút gạt ở đầu trang Văn phòng, riêng từng dự án): xanh là bật, đỏ là tắt. Bật thì lệnh trong dự án chạy luôn không hỏi, việc trưởng nhóm đã rà soát tự vào dự án chính. App vẫn hỏi khi AI muốn xóa hoặc sửa tệp ở ngoài, gỡ phần mềm, đổi cài đặt Windows, tắt chương trình khác, thanh toán, đụng mật khẩu, gửi dữ liệu lên mạng hay đọc thư mục riêng (Documents, Desktop…). App chỉ đọc được mặt chữ của lệnh, không hiểu hết việc một script làm, nên chỉ bật ở dự án bạn tin. Muốn bỏ một việc đã tự vào thì dùng **Quay lại mốc cũ** ở Bảng việc.
 - **Lập kế hoạch:** bật lại chế độ lập kế hoạch của trưởng nhóm.
 - **Nhờ phân vai:** trưởng nhóm đề xuất cách sắp đội, bạn bấm áp dụng.
-- **⚙ trong cửa sổ chat:** đổi tên, vai, AI, model, ngưỡng token riêng, hoặc bỏ người đó khỏi đội.
-- **⏹ trong cửa sổ chat:** dừng lượt đang chạy. **"Dừng cả nhóm"** ở đầu trang (nút ô vuông khi không ai đang chạy) dừng mọi người.
+- **⚙ trong khung chat:** đổi tên, vai, AI, model, ngưỡng token riêng, hoặc bỏ người đó khỏi đội.
+- **⏹ trong khung chat:** dừng lượt đang chạy. **"Dừng cả nhóm"** ở đầu trang (nút ô vuông khi không ai đang chạy) dừng mọi người.
 - **"Kết nối lại":** dùng khi AI mất kết nối hoặc bị treo.
 - **Bảng việc:** việc xếp theo giai đoạn. Mỗi việc có nút Chi tiết, Kẹt, Hủy.
 - **Bộ nhớ:**

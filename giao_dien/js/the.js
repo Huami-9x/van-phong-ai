@@ -190,6 +190,7 @@ export function TheNangCap({ t, lenh }) {
 export function TheHoi({ t, lenh }) {
   const n = t.cau_hoi.length;
   const [buoc, dat_buoc] = useState(0);
+  const [rieng] = useState(() => Math.random());  // một câu hỏi có thể hiện ở hai chỗ, trùng tên nhóm thì hai bản giành nút chọn của nhau
   // Lựa chọn nên dùng được chọn sẵn; người dùng đổi được.
   const [tra_loi, dat_tra_loi] = useState(() => t.cau_hoi.map((c) => ({
     chon: c.lua_chon.map((l, i) => (l.khuyen_dung ? i : -1)).filter((i) => i >= 0).slice(0, c.nhieu ? 99 : 1), khac: "" })));
@@ -203,7 +204,7 @@ export function TheHoi({ t, lenh }) {
     if (buoc < n - 1) dat_buoc(buoc + 1);
     else lenh("tra_loi_the", { id: t.id, tra_loi: moi });
   };
-  const ten_nhom = `hoi-${t.id}-${buoc}`;
+  const ten_nhom = rieng + `hoi-${t.id}-${buoc}`;
   return html`<div class="the-hoi" role="group" aria-label=${t.tieu_de || "Câu hỏi"}>
     <div class="buoc">Câu ${buoc + 1}/${n}${t.tieu_de ? " · " + t.tieu_de : ""}</div>
     <div class="cau" id=${ten_nhom}>${cau.hoi}${cau.nhieu ? html` <span class="buoc">(chọn được nhiều)</span>` : ""}</div>

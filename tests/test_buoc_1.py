@@ -51,6 +51,7 @@ class CaiDatTest(NenTang):
         self.assertEqual(moi["giao_dien"], {"che_do": "toi", "chu_de_sang": "van_phong_sang",
                                             "chu_de_toi": "reu_rung", "thu_gon_thanh_ben": True, "sap_xep_du_an": "co_dinh",
                                         "tro_ly": {"an": False, "phai": True, "y": 0.55}})
+        self.assertTrue(CaiDat(self.goc / "chua-co.json")["giao_dien"]["thu_gon_thanh_ben"], "bố cục mẫu G: thanh bên thu gọn sẵn")
 
     def test_tu_choi_gia_tri_sai(self):
         gd = self.cd.cap_nhat_giao_dien({"che_do": "tim", "chu_de_sang": "reu_rung", "chu_de_toi": "khong_co",
@@ -58,7 +59,7 @@ class CaiDatTest(NenTang):
         self.assertEqual(gd["che_do"], "he_thong")
         self.assertEqual(gd["chu_de_sang"], "van_phong_sang", "chủ đề tối không được đặt cho chế độ sáng")
         self.assertEqual(gd["chu_de_toi"], "van_phong_toi")
-        self.assertFalse(gd["thu_gon_thanh_ben"])
+        self.assertTrue(gd["thu_gon_thanh_ben"])
 
     def test_cai_dat_chung_co_gioi_han(self):
         self.cd.cap_nhat_chung({"toi_da_luot_noi_bo": 999, "canh_treo": {"im_phut": 0, "toi_da_phut": 9999},

@@ -94,7 +94,7 @@ function TheKyNang({ k, lenh }) {
       <button class="nut nho" onClick=${() => lenh("tro_ly_ky_nang", { id: k.id, chon: "bo" })}>Bỏ</button></div></div>`;
 }
 
-export function TroLy({ tt, lenh, bao, mo, dat_mo, mo_cai_dat }) {
+export function TroLy({ tt, lenh, bao, mo, dat_mo, mo_cai_dat, co_cot }) {
   const dat = tt.giao_dien.tro_ly, tl = tt.tro_ly;
   const [chu, dat_chu] = useState("");
   const [cua, dat_cua] = useState({ w: innerWidth, h: innerHeight });
@@ -122,7 +122,8 @@ export function TroLy({ tt, lenh, bao, mo, dat_mo, mo_cai_dat }) {
 
   if (dat.an) return null;
   const kep = (v, tran) => Math.max(LE, Math.min(tran - LE, v));
-  const x = keo ? keo.x : dat.phai ? cua.w - CO - LE : LE;
+  const cot = co_cot ? (cua.w < 1280 ? 340 : 380) : 0;  // bề rộng .cot-phai trong app.css; nằm cạnh cột phải, khỏi che ô nhắn tin
+  const x = keo ? keo.x : dat.phai ? cua.w - CO - LE - cot : LE;
   const y = keo ? keo.y : kep(dat.y * cua.h, cua.h - CO);
   const trung = !!keo && Math.hypot(x + CO / 2 - cua.w / 2, y + CO / 2 - (cua.h - 58)) < 70;
   // thẻ của phòng đang mở lấy từ trạng thái sống, phòng đang đóng thì theo lần xem gần nhất
