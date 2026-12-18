@@ -1,6 +1,6 @@
 # Điều khiển app từ điện thoại (qua Tailscale)
 
-Trạng thái: người dùng đã duyệt 18/12/2026. **Bước 1–2 xong** (máy chủ `vanphong/p_dien_thoai.py`, `tests/test_dien_thoai.py`; Cài đặt `giao_dien/js/dien-thoai.js`).
+Trạng thái: người dùng đã duyệt 18/12/2026. **Bước 1–3 xong** (máy chủ `vanphong/p_dien_thoai.py`, `tests/test_dien_thoai.py`; Cài đặt `giao_dien/js/dien-thoai.js`).
 
 ## Mục đích
 Bạn để máy tính bật, ra ngoài vẫn dùng điện thoại xem và điều khiển Văn phòng AI: đọc chat, trả lời thẻ, duyệt quyền, giao việc.

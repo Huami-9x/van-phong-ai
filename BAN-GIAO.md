@@ -163,7 +163,8 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
   - Cài đặt `dien_thoai`: `bat`, `ma_bam` (SHA-256 mã từng điện thoại), `lan_cuoi`. `chay.py` gọi `dt_khoi_dong()` (đã bật thì mở lại cổng); `tat_app` đóng cổng.
   - `may_chu.py`: yêu cầu có Host `loi.dt_host` hoặc `X-Forwarded-For` là từ điện thoại, phải có cookie `vanphong_dt` đúng (kể cả khi có mã giao diện). `/?ma=` qua điện thoại cấp cookie này (Secure, Lax, 1 năm).
 - Bước 2 xong: `giao_dien/js/dien-thoai.js` (`CaiDatDienThoai`, trong hộp Cài đặt sau mục Trợ lý): công tắc Bật, Thử lại, nút Mở trên điện thoại (QR tự ẩn sau 2 phút), số điện thoại đã vào, lần cuối, Đổi mã (bấm hai lần). QR vẽ bằng `giao_dien/thu-vien/qrcode.js` (qrcode-generator 1.4.4, MIT, nạp bằng thẻ script trong `index.html`, tải qua `tai-thu-vien.ps1`).
-- Còn: bước 3 (giao diện màn hẹp), bước 4 (thử thật, cần người dùng cài Tailscale). Chưa thử Tailscale thật: chưa chắc Serve giữ nguyên Host hay đổi, nên app nhận cả hai cách.
+- Bước 3 xong: màn hẹp (≤760px, `@media` cuối phần bố cục trong `app.css`): thanh bên thành menu trượt (`thanh-ben.js`, `HEP`, `mo_ngan`, lớp phủ `.man-che`; không đổi `thu_gon_thanh_ben` của máy tính), bảng việc 1 cột, ô nhập 16px (iPhone khỏi tự phóng to).
+- Còn: bước 4 (thử thật, cần người dùng cài Tailscale). Chưa thử Tailscale thật: chưa chắc Serve giữ nguyên Host hay đổi, nên app nhận cả hai cách.
 
 ## Lỗi để sửa sau
 - **Antigravity sửa tệp không qua app** (thấy 18/12/2026, agy 1.6.0; trợ lý đã có chặn sau khi sửa, nhân viên thì chưa). Cài đặt riêng của agy trên máy này luôn cho phép `mcp(agy-fast_fast/apply_edits)`, nên công cụ đó bỏ qua luật phạm vi và lệnh cấm trưởng nhóm sửa code, ghi được cả ra ngoài thư mục của việc. Nhật ký hai dự án: 22 lần gọi, đều nằm trong thư mục của việc. App không chặn được từ ngoài; cần người dùng bỏ dòng đó trong cài đặt của agy, và app nên cảnh báo khi thấy dòng như vậy.

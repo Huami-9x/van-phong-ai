@@ -361,8 +361,21 @@ select.o-chu { width: auto; }
 
 @media (max-width: 1100px) { .cot-viec { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
-  .thu-gon .thanh-ben { display: none; } .thu-gon .dau-trang, .thu-gon .van-phong .dau-trang { padding-left: 56px; }
-  .khung { flex-direction: column; } .thanh-ben { position: static; height: auto; width: 100%; }
+  /* thanh bên thành menu trượt (thanh-ben.js), bỏ qua chế độ thu nhỏ của máy tính */
+  .khung { display: block; }
+  .thanh-ben, .thu-gon .thanh-ben { position: fixed; inset: 0 auto 0 0; z-index: 50; height: 100%; width: min(290px, 86vw);
+    padding: 60px 12px 16px; gap: 16px; background: var(--nen); box-shadow: var(--bong);
+    transform: translateX(-105%); visibility: hidden; transition: transform .2s, visibility .2s; }
+  .thanh-ben.mo-ngan { transform: none; visibility: visible; }
+  .thu-gon .thanh-ben :is(.dau, .tieu-de-muc) { display: flex; } .thu-gon .thanh-ben .chu-muc { display: block; }
+  .thu-gon .thanh-ben .muc { justify-content: flex-start; padding: 9px 10px; }
+  .thu-gon .trang-du-an { margin: 2px 0 8px 18px; padding: 0 0 0 8px; border-left: 1px solid var(--vien); border-bottom: 0; }
+  .nut-thanh-ben { z-index: 55; }
+  .man-che { position: fixed; inset: 0; z-index: 49; border: 0; background: rgb(0 0 0 / .45); }
+  .trang { padding: 14px 12px 24px; } .trang > .dau-trang { padding-left: 44px; min-height: 36px; }
+  .van-phong .dau-trang { padding: 10px 12px 10px 56px; }
+  .cot-viec { grid-template-columns: minmax(0, 1fr); }
+  input, textarea, select { font-size: 16px; }  /* nhỏ hơn 16px thì iPhone tự phóng to khi bấm vào ô */
   .khu-quyen { left: 12px; right: 12px; width: auto; } .popup { width: calc(100vw - 36px); }
 }
 

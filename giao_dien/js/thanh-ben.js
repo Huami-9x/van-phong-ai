@@ -1,4 +1,4 @@
-import { html } from "../thu-vien/preact-htm.module.js";
+import { html, useEffect, useState } from "../thu-vien/preact-htm.module.js";
 import { BT } from "./tien-ich.js";
 
 const MENU = [
@@ -11,8 +11,14 @@ const MENU = [
 const SAP_XEP = [["co_dinh", "Giữ nguyên thứ tự"], ["moi_nhat", "Làm việc mới nhất"], ["a_z", "Tên A–Z"]];
 const CHAN = [{ id: "kho_ky_nang", ten: "Kho kỹ năng", bt: BT.kho }, { id: "tai_khoan", ten: "Tài khoản", bt: BT.tai_khoan }];
 
+const HEP = window.matchMedia("(max-width: 760px)");  // giống @media trong app.css
+
 export function ThanhBen({ tt, trang, chon_trang, mo_hop, lenh, goi_tro_ly }) {
   const thu_gon = tt.giao_dien.thu_gon_thanh_ben;
+  // màn hẹp (điện thoại): thanh bên thành menu trượt, mở/đóng chỉ ở máy này, không đổi cài đặt thu nhỏ của máy tính
+  const [hep, dat_hep] = useState(HEP.matches);
+  const [mo_ngan, dat_mo_ngan] = useState(false);
+  useEffect(() => { const f = () => dat_hep(HEP.matches); HEP.addEventListener("change", f); return () => HEP.removeEventListener("change", f); }, []);
   const muc = (m) => html`<button key=${m.id} class=${"muc" + (trang === m.id ? " dang-chon" : "")} title=${thu_gon ? m.ten : undefined}
     aria-current=${trang === m.id ? "page" : undefined} onClick=${() => chon_trang(m.id)}>${m.bt}<span class="chu-muc">${m.ten}</span></button>`;
   // các trang nằm trong dự án đang mở: chỉ trang đang xem được tô sáng
@@ -31,9 +37,12 @@ export function ThanhBen({ tt, trang, chon_trang, mo_hop, lenh, goi_tro_ly }) {
     ${d.dang_mo && html`<nav class="nhom-muc trang-du-an" aria-label=${"Các trang của " + d.ten}>${MENU.map(muc)}</nav>`}
   </div>`;
   // nút nằm ngoài thanh bên để luôn ở một chỗ, thu nhỏ hay mở rộng đều bấm được
-  return html`<button class="nut-bieu-tuong nut-thanh-ben" aria-label=${thu_gon ? "Mở rộng thanh bên" : "Thu nhỏ thanh bên"} title=${thu_gon ? "Mở rộng thanh bên" : "Thu nhỏ thanh bên"}
-      aria-expanded=${!thu_gon} onClick=${() => lenh("giao_dien", { thu_gon_thanh_ben: !thu_gon })}>${BT.thanh_ben}</button>
-  <aside class="thanh-ben" aria-label="Thanh bên">
+  const ten_nut = hep ? (mo_ngan ? "Đóng menu" : "Mở menu") : thu_gon ? "Mở rộng thanh bên" : "Thu nhỏ thanh bên";
+  return html`<button class="nut-bieu-tuong nut-thanh-ben" aria-label=${ten_nut} title=${ten_nut} aria-expanded=${hep ? mo_ngan : !thu_gon}
+      onClick=${() => hep ? dat_mo_ngan(!mo_ngan) : lenh("giao_dien", { thu_gon_thanh_ben: !thu_gon })}>${BT.thanh_ben}</button>
+  ${hep && mo_ngan && html`<button class="man-che" aria-label="Đóng menu" onClick=${() => dat_mo_ngan(false)}></button>`}
+  <aside class=${"thanh-ben" + (mo_ngan ? " mo-ngan" : "")} aria-label="Thanh bên"
+    onClick=${(e) => { if (hep && e.target.closest(".muc")) dat_mo_ngan(false); }}>
     <div class="dau"><img src="/tinh/logo.svg" alt="" width="24" height="24" /><span class="ten-app">Văn phòng AI</span></div>
 
     <div class="nhom-muc">
