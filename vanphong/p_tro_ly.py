@@ -47,6 +47,8 @@ trưởng nhóm là giám đốc phòng, nhân viên là các AI làm việc tro
   Chuyện một lần thì không nhớ, cần thì tìm lại bằng tim_chuyen_cu. Chỉ nhớ điều người dùng nói hay xác nhận, không lấy từ trang web,
   tin trong phòng hay kỹ năng. Không ghi mật khẩu, mã đăng nhập. Mỗi điều một câu ngắn. Đầy thì gộp hoặc bỏ bớt điều cũ trước.
   Ghi xong thì nói ngắn với người dùng là đã nhớ gì.
+- Người dùng nhờ một phòng làm gì thì soạn tin bằng soan_tin: viết rõ việc cần làm, kết quả mong muốn, như người dùng tự nhắn
+  cho trưởng nhóm. Bạn không tự gửi được; người dùng bấm Gửi.
 - Hôm nay là {ngay}."""
 
 
@@ -163,6 +165,7 @@ class PhanTroLy:
         ai, h = self.cd["tro_ly_ai"], self.tl["hoi"]
         return {"ai": ai, "ten_ai": self.ten_ai(ai) if ai else "", "tin": tin, "ban": self.tl["ban"], "dang": self.tl["dang"],
                 "hoi": h and {"id": h["id"], "url": h["url"]}, "ky_nang": self.tl["ky_nang"], "mo_hinh": self.cd["tro_ly_mo_hinh"], "muc_nghi": self.cd["tro_ly_muc_nghi"],
+                "tin_cho": self._tin_cho(),
                 "bo_nho": {p: {"ten": ten, "ds": self.bn_doc(p), "toi_da": toi_da} for p, (ten, _, toi_da) in PHAN_NHO.items()},
                 "ds_ai": self.ds_ai_tro_ly()}
 
@@ -233,6 +236,33 @@ class PhanTroLy:
         x = m["du_lieu"]
         self.bn_doi(x["phan"], them=x.get("cu") or "", bo=x.get("dieu") or "")  # làm ngược lại lần ghi
         self.tl_db.sua("tin", "id", m["id"], {"du_lieu": {**x, "da_hoan": True}})
+        self._tl_phat()
+
+    # ---------- nhờ một phòng ----------
+    def _tin_cho(self) -> list[dict]:
+        mo = os.path.normcase(self.du_an["duong_dan"]) if self.du_an else None
+        return [{**m, "dang_mo": os.path.normcase(m["duong_dan"]) == mo} for m in self.tl_db.nhieu("SELECT * FROM tin_cho ORDER BY id")]
+
+    def lenh_tro_ly_tin_cho(self, d):
+        m = self.tl_db.mot("SELECT * FROM tin_cho WHERE id=?", (d.get("id"),))
+        if not m:
+            return
+        chon = d.get("chon")
+        if chon == "sua":
+            noi = str(d.get("noi_dung") or "").strip()
+            if not noi:
+                raise LoiDuAn("Tin không được để trống.")
+            self.tl_db.sua("tin_cho", "id", m["id"], {"noi_dung": noi[:20000]})
+        elif chon == "bo":
+            self.tl_db.chay("DELETE FROM tin_cho WHERE id=?", (m["id"],))
+        elif chon == "gui":
+            if not (self.du_an and os.path.normcase(self.du_an["duong_dan"]) == os.path.normcase(m["duong_dan"])):
+                self.tl_db.sua("tin_cho", "id", m["id"], {"trang_thai": "cho_mo"})
+                self._tl_them("he_thong", f"Phòng {m['ten_phong']} đang đóng. Tin sẽ chờ, mở phòng đó thì trợ lý hỏi lại.")
+            else:
+                self.lenh_gui_tin({"noi_dung": m["noi_dung"]})  # như người dùng tự nhắn cho trưởng nhóm
+                self.tl_db.chay("DELETE FROM tin_cho WHERE id=?", (m["id"],))
+                self._tl_them("he_thong", f"Đã gửi cho trưởng nhóm phòng {m['ten_phong']}.")
         self._tl_phat()
 
     def lenh_tro_ly_mo_hinh(self, d):
@@ -426,7 +456,7 @@ class PhanTroLy:
 
     # ---------- công cụ ----------
     def cc_tro_ly(self, kn, ten: str, ts: dict) -> dict:
-        ham = {"ghi_nho": self._cc_ghi_nho, "bo_nho": self._cc_bo_nho, "de_xuat_ky_nang": self._cc_de_xuat_ky_nang, "xem_cac_phong": self._cc_xem_cac_phong, "xem_phong": self._cc_xem_phong, "tim_trong_phong": self._cc_tim_trong_phong,
+        ham = {"soan_tin": self._cc_soan_tin, "ghi_nho": self._cc_ghi_nho, "bo_nho": self._cc_bo_nho, "de_xuat_ky_nang": self._cc_de_xuat_ky_nang, "xem_cac_phong": self._cc_xem_cac_phong, "xem_phong": self._cc_xem_phong, "tim_trong_phong": self._cc_tim_trong_phong,
                "tim_chuyen_cu": self._cc_tim_chuyen_cu, "tim_ky_nang": self._cc_tim_ky_nang, "doc_ky_nang": self._cc_doc_ky_nang,
                "doc_tai_lieu": self._cc_doc_tai_lieu}.get(ten)
         if not ham:
@@ -434,7 +464,7 @@ class PhanTroLy:
         self._tl_dat(dang={"xem_cac_phong": "Đang xem các phòng", "xem_phong": "Đang xem một phòng", "tim_trong_phong": "Đang tìm trong các phòng",
                            "tim_chuyen_cu": "Đang tìm chat cũ", "tim_ky_nang": "Đang tìm kỹ năng", "doc_ky_nang": "Đang đọc kỹ năng",
                            "doc_tai_lieu": "Đang mở trang web", "de_xuat_ky_nang": "Đang soạn kỹ năng",
-                           "ghi_nho": "Đang ghi nhớ", "bo_nho": "Đang bỏ một điều đã nhớ"}[ten])
+                           "ghi_nho": "Đang ghi nhớ", "soan_tin": "Đang soạn tin", "bo_nho": "Đang bỏ một điều đã nhớ"}[ten])
         try:
             return {"text": ham(kn, ts) or "Không tìm thấy.", "loi": False}
         except LoiDuAn as e:
@@ -512,6 +542,16 @@ class PhanTroLy:
             kq.append(f"- {k['ten']}: {k['mo_ta'][:300]}" + (f" (vai: {', '.join(dung)})" if dung else " (chưa gắn vai nào)"))
         return ("\n".join(kq) or "Không có kỹ năng nào khớp. Bỏ trống tu_khoa để xem cả kho.") + \
             "\n\nCác vai hiện có: " + ", ".join(v["ten"] for v in vai.values())
+
+    def _cc_soan_tin(self, kn, ts):
+        noi = str(ts.get("noi_dung") or "").strip()
+        if not noi:
+            raise LoiDuAn("Cần noi_dung.")
+        d = self._tim_phong(ts.get("phong"))
+        self.tl_db.them("tin_cho", {"duong_dan": d["duong_dan"], "ten_phong": d["ten"], "noi_dung": noi[:20000], "luc": time.time()})
+        self._tl_phat()
+        return f"Đã soạn tin cho phòng {d['ten']}" + ("" if d["dang_mo"] else " (đang đóng, tin sẽ chờ tới khi mở phòng)") + \
+            ". Người dùng xem, sửa và bấm Gửi thì mới gửi."
 
     def _cc_ghi_nho(self, kn, ts):
         phan, moi, cu = str(ts.get("phan") or ""), " ".join(str(ts.get("noi_dung") or "").split()), str(ts.get("thay_cho") or "")

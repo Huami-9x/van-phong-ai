@@ -360,6 +360,8 @@ class PhanViec:
                                   "chu": f"Việc #{ma} «{v['tieu_de']}» đã bị trả lại {so} lần. Giai đoạn {v['giai_doan']} tạm dừng."})
             self.phat_phan("viec", "doi")
             return
+        if so >= 2:  # hướng sửa cũ đã hỏng 2 lần: phiên mới chỉ mang bản tóm tắt, khỏi bám theo cách cũ
+            self.nen_som[(v["nguoi"], ma)] = 0
         nang = so == 3 and not v["nang_model"]
         self._doi_trang_thai(ma, "dang_sua_lai", so_tra_lai=so, **({"nang_model": 1} if nang else {}))
         if nang:
@@ -530,6 +532,7 @@ class PhanViec:
         if all(x["trang_thai"] in ("xong", "huy") for x in cung):
             con = self.db.mot("SELECT MIN(giai_doan) AS g FROM viec WHERE trang_thai NOT IN ('xong','huy')")
             self.he_thong(f"Giai đoạn {v['giai_doan']} xong." + (f" Mở giai đoạn {con['g']}." if con and con["g"] else ""))
+            self.nen_som_truong_nhom()
             if not (con and con["g"]) and self.ke_hoach_da_duyet() and not v["giao_thang"]:
                 self.xep_hang(self.truong_nhom()["ma"], 0, f"Giai đoạn {v['giai_doan']} xong, không còn việc nào đang mở. Đối chiếu với kế hoạch người dùng đã duyệt:\n"
                               "- Còn bước chưa làm: giao ngay các việc của giai đoạn kế bằng giao_viec, không hỏi lại và không chờ người dùng nhắn.\n"

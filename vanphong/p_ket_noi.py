@@ -95,6 +95,7 @@ class PhanKetNoi:
         self.loi_tv: dict = {}        # mã thành viên -> (trạng thái, câu)
         self.chua_doc: dict = {}
         self.ngu_canh: dict = {}
+        self.nen_som: dict = {}  # (ma_tv, ma_viec) → nén ở lượt sau nếu phiên đã quá số token này, dù chưa tới ngưỡng
         self.dem_nguoi: dict = {}
         self.dem_noi_bo = 0
         self.tam_dung = ""            # "" | "noi_bo" | "khoi_dong" | "nguoi_dung"
@@ -245,7 +246,8 @@ class PhanKetNoi:
                                   luu=False)
                 return
         ph = db.mot("SELECT tong_token FROM phien WHERE thanh_vien=? AND ma_viec=?", (ma_tv, ma_viec))
-        can_nen = bool(ph) and ph["tong_token"] > self._nguong(t)
+        som = self.nen_som.pop((ma_tv, ma_viec), None)
+        can_nen = bool(ph) and ph["tong_token"] > (self._nguong(t) if som is None else min(som, self._nguong(t)))
         try:
             kn = self._lay_kn(t, ma_viec, giu_phien=can_nen)
         except FileNotFoundError as e:
@@ -295,6 +297,12 @@ class PhanKetNoi:
     # ---------- nén ngữ cảnh: AI tự tóm tắt phiên cũ rồi mới mở phiên mới, dùng chung cho mọi AI ----------
     def _nguong(self, t: dict) -> int:
         return min(t["nguong_token"] or self.cd["nguong_token"], 1_000_000)
+
+    def nen_som_truong_nhom(self):
+        """Chuyển giai đoạn (kế hoạch vừa duyệt, giai đoạn vừa xong): trưởng nhóm đã dùng quá nửa ngưỡng thì nén luôn, bớt chuyện cũ."""
+        t = self.truong_nhom()
+        if t:
+            self.nen_som[(t["ma"], 0)] = self._nguong(t) // 2
 
     def _gui_nen(self, kn, t: dict):
         """Tin đang chờ giữ nguyên trong hàng đợi, nén xong mới gửi."""

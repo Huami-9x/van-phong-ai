@@ -309,6 +309,7 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 - **Ảnh:** tin của người dùng kèm được tối đa 6 ảnh, gửi qua đường chính thức của từng CLI.
 - Đổi trưởng nhóm, ví dụ khi Claude hết lượt: trưởng nhóm mới đọc bản bàn giao rồi làm tiếp. Việc đang dở được giữ lại và gửi sau khi bàn giao xong.
 - **Nén ngữ cảnh** (người dùng yêu cầu 17/12/2026, thay câu cũ "không tóm tắt tự do cả cuộc hội thoại"): vượt ngưỡng token thì trước khi mở phiên mới, chính AI đó viết bản tóm tắt theo mẫu chung (người dùng muốn gì, đã chốt, đã làm, lỗi đã gặp, đang dở, bước kế). Phiên mới nhận bản tóm tắt kèm bản bàn giao 6 mục. Dùng chung cho mọi AI, mỗi lần nén tốn một lượt. Nén hỏng thì chỉ còn bản bàn giao như trước.
+  - **Nén sớm** (người dùng chọn 18/12/2026, học từ hướng dẫn strategic-compact): trưởng nhóm nén ngay ở lượt sau khi kế hoạch vừa duyệt hoặc một giai đoạn vừa xong, nếu phiên đã quá nửa ngưỡng. Việc bị trả lại từ lần 2 thì phiên của việc đó nén ở lượt sửa kế, để AI làm lại chỉ với bản tóm tắt "đã thử gì, sai vì sao" mà không bám cách cũ.
 - **Ngưỡng token riêng mỗi người** (ý tưởng từ jcode):
   - Cài đặt có một ngưỡng chung (mặc định 80 nghìn).
   - Hộp ⚙ cài đặt thành viên có ô "Ngưỡng riêng"; để trống thì dùng ngưỡng chung.

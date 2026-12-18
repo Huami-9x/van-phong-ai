@@ -382,6 +382,8 @@ select.o-chu { width: auto; }
 .nut-chu { border: 0; background: none; padding: 0; color: var(--nhan); font: inherit; text-decoration: underline; cursor: pointer; }
 .the-hoi-trang { overflow-wrap: anywhere; } .the-hoi-trang .nhom-nut { margin-top: 8px; }
 .dang-nghi { font-style: italic; }
+.the-tin-cho { display: flex; flex-direction: column; gap: 6px; max-width: 100%; } .the-tin-cho .phu { color: var(--chu-mo); font-size: 12px; }
+.the-tin-cho .noi { white-space: pre-wrap; overflow-wrap: anywhere; }
 .phan-nho h4 { margin: 8px 0 4px; font-size: 13px; display: flex; gap: 8px; align-items: baseline; } .phan-nho .phu { color: var(--chu-mo); font-weight: 400; font-size: 12px; }
 .phan-nho ul { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .phan-nho li { display: flex; gap: 6px; align-items: center; font-size: 13px; } .phan-nho li > span, .phan-nho li > input { flex: 1; }

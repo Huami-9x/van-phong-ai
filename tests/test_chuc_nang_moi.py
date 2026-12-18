@@ -623,6 +623,31 @@ class KyNangRiengVaNen(NenLuong):
         self.assertTrue(self.vp.db.mot("SELECT 1 AS c FROM tin WHERE noi_dung LIKE '%đã nén ngữ cảnh%'"))
         self.assertFalse(self.vp.db.mot("SELECT 1 AS c FROM tin WHERE nguoi='truong_nhom' AND noi_dung LIKE '%Đang dở%'"), "bản tóm tắt không hiện ra chat")
 
+    def test_chuyen_giai_doan_qua_nua_nguong_thi_nen_som(self):
+        phien = lambda: self.vp.db.mot("SELECT ma_phien, tong_token FROM phien WHERE thanh_vien='truong_nhom'")
+        ranh = lambda: phien() and not self.vp.kn_dang_chay("truong_nhom") and not self.vp.db.mot("SELECT 1 AS c FROM hang_doi")
+        n = lambda: self.vp.db.mot("SELECT COUNT(*) AS c FROM luot WHERE trang_thai='xong'")["c"]
+
+        def gui(chu):
+            truoc = n()
+            self.lenh("gui_tin", den="truong_nhom", noi_dung=chu)
+            self.cho(lambda: n() > truoc and ranh(), mo_ta=chu)
+
+        gui("chào")
+        self.vp.db.chay("UPDATE thanh_vien SET nguong_token=? WHERE ma='truong_nhom'", (phien()["tong_token"] * 10,))
+        cu = phien()["ma_phien"]
+        self.vp.duyet_ke_hoach()
+        gui("làm đi")
+        self.assertEqual(phien()["ma_phien"], cu, "chưa tới nửa ngưỡng thì không nén")
+        self.vp.db.chay("UPDATE thanh_vien SET nguong_token=? WHERE ma='truong_nhom'", (phien()["tong_token"] * 2 - 2,))
+        gui("chưa duyệt thì chưa nén")
+        self.assertEqual(phien()["ma_phien"], cu, "quá nửa ngưỡng nhưng không chuyển giai đoạn")
+        self.vp.db.chay("UPDATE thanh_vien SET nguong_token=? WHERE ma='truong_nhom'", (phien()["tong_token"] * 2 - 2,))
+        self.vp.duyet_ke_hoach()
+        gui("làm tiếp")
+        self.assertNotEqual(phien()["ma_phien"], cu, "kế hoạch vừa duyệt, quá nửa ngưỡng: nén")
+        self.assertTrue(self.vp.db.mot("SELECT 1 AS c FROM tin WHERE nguoi='truong_nhom' AND noi_dung LIKE '%làm tiếp%'"), "tin vẫn tới")
+
     def test_nen_hong_thi_van_lam_tiep(self):
         os.environ["GIA_NEN"] = "không tóm tắt được"
         self.addCleanup(os.environ.pop, "GIA_NEN", None)
@@ -970,6 +995,28 @@ class ChonMoHinh(NenLuong):
         self.assertEqual(chon("antigravity", agy, "claude-sonnet-5-5", ""), ("claude-opus-5-5", "high"), "giữ nhóm hạn mức")
         self.assertEqual(chon("antigravity", agy, "gemini-pro-orchestrator-carbon", ""), (None,))
         self.assertEqual(chon("codex", [m("gpt-x")], "", ""), (None,))
+
+    def test_tra_lai_lan_2_thi_nen_phien_viec(self):
+        os.environ["GIA_TN"] = "cho"
+        self.vp.cd.du_lieu["toi_da_luot_noi_bo"] = 100
+        self.vp.tao_viec("laptrinh1", "Việc khó", "x", [], ["a.txt"])
+        self.vp.phan_viec()
+        ma = self.vp.db.mot("SELECT ma FROM viec")["ma"]
+        ranh = lambda: self.vp.db.mot("SELECT 1 AS c FROM luot WHERE ma_viec=? AND trang_thai!='dang_chay'", (ma,)) and \
+            not self.vp.kn_dang_chay("laptrinh1") and not self.vp.db.mot("SELECT 1 AS c FROM hang_doi WHERE ma_viec=?", (ma,))
+        phien = lambda: (self.vp.db.mot("SELECT ma_phien FROM phien WHERE ma_viec=?", (ma,)) or {}).get("ma_phien")
+        nen = lambda: self.vp.db.mot("SELECT 1 AS c FROM tin WHERE ma_viec=? AND noi_dung LIKE '%nén ngữ cảnh%'", (ma,))
+        self.cho(ranh, mo_ta="lượt đầu")
+        cu = phien()
+        self.vp.tra_lai(ma, "truong_nhom", ["còn lỗi"], [], "")
+        self.cho(lambda: phien() and ranh() and self.vp.db.mot("SELECT COUNT(*) AS c FROM luot WHERE ma_viec=?", (ma,))["c"] >= 2, mo_ta="sửa lần 1")
+        self.assertEqual(phien(), cu, "trả lại lần 1: giữ phiên")
+        self.assertFalse(nen())
+        self.vp.tra_lai(ma, "truong_nhom", ["vẫn lỗi"], [], "")
+        self.cho(lambda: nen() and phien() and ranh(), mo_ta="trả lại lần 2: nén rồi sửa ở phiên mới")
+        self.assertNotEqual(phien(), cu)
+        self.assertGreaterEqual(self.vp.db.mot("SELECT COUNT(*) AS c FROM luot WHERE ma_viec=? AND trang_thai='xong'", (ma,))["c"], 4,
+                                "đầu, sửa 1, nén, sửa 2: tin trả lại vẫn được gửi sau khi nén")
 
     def test_sua_2_lan_chua_het_thi_nang_model(self):
         os.environ["GIA_TN"] = "cho"

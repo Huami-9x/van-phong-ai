@@ -10,7 +10,7 @@ Cách làm với người dùng:
 
 ## Trạng thái (15/12/2026, đầu phiên)
 - **Bước 1–10 đã xong** trong đợt làm liền một mạch theo yêu cầu của người dùng. **Bước 11:** đã gắn Codex và DeepSeek, còn Copilot.
-- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, `test_tro_ly.py`, 152 bài, đều đạt (khoảng 6 phút).
+- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, `test_tro_ly.py`, 156 bài, đều đạt (khoảng 6 phút).
   - Chạy với CLI giả lập trong `tests/gia/` (`claude_gia.py` nói stream-json, `agy_gia.py` nói ACP).
   - Chạy trên máy: `chay-thu-tu-dong.bat`.
 - **Chưa thử với CLI thật.** Người dùng cần chạy `thu-cli-that.bat` rồi gửi `thu-cli-that-ket-qua.txt`. Tệp này kiểm:
@@ -134,7 +134,7 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
 - **Chỉ hỏi:** cột `hang_doi.chi_hoi` (`sql/006`), `kn.chi_hoi`; chặn ở `goi_cong_cu` (`KHONG_KHI_HOI`), `_quyet_quyen`, `_xet_lenh`. Không bấm nút thì dựa vào lời dặn `CACH_LAM_TRUONG_NHOM`.
 - **Ngữ cảnh:** agy báo ngay trong lượt (`kn_ngu_canh`); mở lại app lấy từ bảng `phien`. Viền sáng: `.vien-sang` khi `dang_chay`.
 - **Kỹ năng riêng:** công cụ `ghi_ky_nang`, `kien_thuc.kho_rieng`. Mục lục không tính vào `bam` lời dặn, nên ghi kỹ năng không làm mở phiên mới.
-- **Nén ngữ cảnh:** `_gui_nen`, `_nen_xong`, mẫu `loi_dan.NEN`, lưu `ban-giao/nen-<khóa>.md`. Chỉ chạy khi vượt ngưỡng và có tin mới cần gửi; tin chờ trong hàng đợi tới khi nén xong.
+- **Nén ngữ cảnh:** `_gui_nen`, `_nen_xong`, mẫu `loi_dan.NEN`, lưu `ban-giao/nen-<khóa>.md`. Chỉ chạy khi vượt ngưỡng và có tin mới cần gửi; tin chờ trong hàng đợi tới khi nén xong. Nén sớm: `nen_som[(ma_tv, ma_viec)]` = số token tối thiểu, lấy ra trong `_day_that`; `nen_som_truong_nhom()` (nửa ngưỡng) gọi ở `duyet_ke_hoach` và lúc giai đoạn xong; `tra_lai` từ lần 2 đặt 0 cho việc đó. Chỉ giữ trong bộ nhớ, tắt app thì mất cờ (không sao, vẫn còn ngưỡng thường).
 - **DeepSeek:** `deepseek.py`. Không có key thì `env` báo lỗi chứ không trả rỗng, để Claude Code không chạy nhầm bằng gói Claude. `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` giấu key khỏi lệnh AI chạy.
 - **Đã thử với Antigravity thật:** hỏi thì chỉ trả lời, tự sang giai đoạn 2, nén 44K token rồi vẫn nhớ câu hỏi đầu.
 - **DeepSeek mới thử với Claude Code thật và máy chủ giả:** đúng địa chỉ, đúng model, xin quyền được, lệnh con không thấy key. **Chưa thử** key thật, số dư thật, AI tự ghi kỹ năng trong việc thật, nén với Claude và Codex thật.
@@ -152,7 +152,8 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
 - **Thêm (chưa commit):** agy được chọn kèm cảnh báo; `NgheTroLy.kn_hoat_dong(sua=)` → `_tl_kiem_sua` (giờ sửa tệp ≥ lúc bắt đầu lượt) dừng lượt, hết lượt kiểm lại, tin `nguoi="canh_bao"` màu đỏ. Công cụ `de_xuat_ky_nang` cho trợ lý: thẻ `tl["ky_nang"]` (chỉ trong bộ nhớ), `lenh_tro_ly_ky_nang` lưu kho + `kho_vai.gan` + `phat_ky_nang` nếu có dự án mở. agy giả có `#NGỦ` và hủy lượt. Đã thử agy 1.6.0 thật 7 câu: đạt, nó tự từ chối sửa README nên cơ chế dừng chỉ mới thử bằng agy giả.
 - **Tệp đang khóa (chưa commit):** `KhoaTep` đầu Bảng việc (`bang-viec.js`), chỉ giao diện: phạm vi của việc có trạng thái trong `p_viec.MO` (bài `test_chuc_nang_moi.KhoaTep` giữ hai danh sách khớp). Khóa thật vẫn là luật cấm phạm vi chồng nhau trong `tao_viec` và thư mục riêng từng việc.
 - **Bước 4 xong (chưa commit):** bộ nhớ trợ lý. `du-lieu/tro-ly/ve-ban.md` (≤1.500 ký tự), `ve-cong-ty.md` (≤2.500), mỗi dòng "- điều". `bn_doi` kiểm đầy (từ chối, bảo gộp), bí mật (`BI_MAT`). Công cụ `ghi_nho` (có `thay_cho`), `bo_nho`; mỗi lần ghi có tin `nguoi="nho"` với `du_lieu` để "Bỏ/Hoàn lại" (`lenh_tro_ly_hoan_nho`, cột mới `sql_tro_ly/002`). Bộ nhớ nạp vào lời dặn khi mở phiên; người dùng sửa trong Cài đặt thì gửi kèm bản mới ở tin sau (`tl["bn_doi"]`). Cài đặt: `CaiDatTroLy` trong `tro-ly.js` (hiện bong bóng, AI, model `tro_ly_mo_hinh`/`tro_ly_muc_nghi`, sửa/xóa/thêm điều nhớ). `lenh_ds_mo_hinh` chạy được khi chưa mở dự án (`tro_ly: true` dùng tài khoản mặc định). Đã thử thật: Claude ghi và sửa, Codex và agy đọc được sau "Chuyện mới", agy từ chối nhớ mật khẩu.
-- Còn lại: bước 5 (`soan_tin` nhờ một phòng).
+- **Bước 5 xong (chưa commit):** nhờ một phòng. Công cụ `soan_tin` → bảng `tin_cho` (`sql_tro_ly/003`), `trang_thai` soan | cho_mo; `_tin_cho()` tính `dang_mo` theo dự án đang mở. `lenh_tro_ly_tin_cho` gui/sua/bo: phòng mở thì gọi `lenh_gui_tin` (tới trưởng nhóm như người dùng nhắn), phòng đóng thì chuyển cho_mo. Giao diện: `TheTinCho`, số đỏ cộng tin chờ của phòng đang mở, thông báo khi mở phòng có tin chờ, nút nhanh "Tìm kỹ năng", "Nhờ một phòng" (chỉ điền sẵn ô gõ). Đã thử Claude, Codex, agy thật: soạn đúng, không tự gửi.
+- Trợ lý đã đủ 5 bước theo thiết kế. Chưa làm (mục 11 TRO-LY.md): nhiều phòng chạy cùng lúc, gửi ảnh cho trợ lý, Telegram, bong bóng ngoài cửa sổ app.
 
 ## Lỗi để sửa sau
 - **Antigravity sửa tệp không qua app** (thấy 18/12/2026, agy 1.6.0; trợ lý đã có chặn sau khi sửa, nhân viên thì chưa). Cài đặt riêng của agy trên máy này luôn cho phép `mcp(agy-fast_fast/apply_edits)`, nên công cụ đó bỏ qua luật phạm vi và lệnh cấm trưởng nhóm sửa code, ghi được cả ra ngoài thư mục của việc. Nhật ký hai dự án: 22 lần gọi, đều nằm trong thư mục của việc. App không chặn được từ ngoài; cần người dùng bỏ dòng đó trong cài đặt của agy, và app nên cảnh báo khi thấy dòng như vậy.

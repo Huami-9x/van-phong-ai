@@ -115,7 +115,7 @@ Thử hai kiểu: lời dặn thật của trợ lý, và lời dặn cho phép 
 2. Bong bóng, cửa sổ chat, "Tới đâu rồi?" không dùng AI → kiểm: bài tự động, thử kéo thả trên app.
 3. Hỏi đáp bằng AI, công cụ tra cứu, tìm mạng → kiểm: hỏi thật về hai dự án; thử bảo nó sửa tệp, phải bị chặn. **Xong 18/12/2026** (Claude, Codex thật).
 4. Bộ nhớ và mục Cài đặt → kiểm: nhớ bằng AI này, đổi sang AI khác vẫn biết. **Xong 18/12/2026** (đầy thì bắt gộp; người dùng tự thêm được trong Cài đặt).
-5. Nhờ một phòng → kiểm: phòng mở nhận tin, phòng đóng giữ tin chờ.
+5. Nhờ một phòng → kiểm: phòng mở nhận tin, phòng đóng giữ tin chờ. **Xong 18/12/2026.**
 
 Xong mỗi bước dừng lại báo kết quả. Duyệt bản này thì mục "Trợ lý" được thêm vào tài liệu tổng hợp.
 

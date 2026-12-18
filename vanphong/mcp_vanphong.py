@@ -103,6 +103,9 @@ CONG_CU = {
     "tim_chuyen_cu": _o("Tìm theo từ khóa trong các cuộc chat cũ giữa bạn và người dùng.", {"tu_khoa": S}, ("tu_khoa",)),
     "ghi_nho": _o("Nhớ lâu một điều (một câu ngắn). phan: ban (về người dùng) hoặc cong_ty (về công ty, các dự án). "
                   "thay_cho: câu cũ cần sửa, ghi đúng nguyên văn.", {"phan": S, "noi_dung": S, "thay_cho": S}, ("phan", "noi_dung")),
+    "soan_tin": _o("Soạn tin nhờ một phòng làm việc, gửi tới trưởng nhóm (giám đốc phòng) như thể người dùng tự nhắn. "
+                   "Người dùng xem, sửa rồi bấm Gửi thì mới gửi. phong: tên phòng như trong xem_cac_phong.",
+                   {"phong": S, "noi_dung": S}, ("phong", "noi_dung")),
     "bo_nho": _o("Bỏ một điều đã nhớ. dieu: ghi đúng nguyên văn.", {"phan": S, "dieu": S}, ("phan", "dieu")),
     "tim_ky_nang": _o("Tìm trong kho kỹ năng của app: tên, mô tả, vai nào đang dùng. Bỏ trống tu_khoa thì liệt kê tất cả.", {"tu_khoa": S}),
 }
@@ -119,7 +122,7 @@ THEO_VAI = {
                     "ghi_bai_hoc", "phan_vai", "de_xuat_ky_nang", "ghi_bai_thu", "tim_lich_su", "ghi_bo_nho", "doc_ky_nang", "ghi_ky_nang", "doc_tai_lieu"],
     "nhan_vien": ["nhan_viec", "bao_cao_xong", "hoi_truong_nhom", "tim_lich_su", "ghi_bo_nho", "doc_ky_nang", "ghi_ky_nang", "doc_tai_lieu"],
     "ra_soat": [],
-    "tro_ly": ["xem_cac_phong", "xem_phong", "tim_trong_phong", "tim_chuyen_cu", "tim_ky_nang", "doc_ky_nang", "doc_tai_lieu", "de_xuat_ky_nang", "ghi_nho", "bo_nho"],
+    "tro_ly": ["xem_cac_phong", "xem_phong", "tim_trong_phong", "tim_chuyen_cu", "tim_ky_nang", "doc_ky_nang", "doc_tai_lieu", "de_xuat_ky_nang", "ghi_nho", "bo_nho", "soan_tin"],
 }
 
 

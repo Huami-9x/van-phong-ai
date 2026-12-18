@@ -63,6 +63,7 @@ class PhanMCP:
     def duyet_ke_hoach(self):
         """Nhớ mã việc lớn nhất lúc duyệt: việc có mã lớn hơn là việc của kế hoạch này."""
         self.db.dat_cd("ke_hoach_duyet", self.db.mot("SELECT COALESCE(MAX(ma), 0) AS m FROM viec")["m"])
+        self.nen_som_truong_nhom()
         self.phat_phan("viec")
 
     def het_ke_hoach(self):

@@ -257,5 +257,58 @@ class HoiDap(NenLuong):
         self.assertEqual(self.tl()["ky_nang"], [])
 
 
+
+class NhoPhong(NenLuong):
+    def setUp(self):
+        super().setUp()
+        self.lenh("tro_ly_chon_ai", ai="claude")
+
+    def tl(self):
+        return self.vp.tl_trang_thai()
+
+    def hoi(self, chu):
+        n = len(self.tl()["tin"])
+        self.lenh("tro_ly_gui", noi_dung=chu)
+        self.cho(lambda: not self.tl()["ban"] and len(self.tl()["tin"]) > n + 1, mo_ta="trợ lý trả lời")
+        return self.tl()["tin"][-1]["noi_dung"]
+
+    def soan(self, phong, noi):
+        return self.hoi("#GỌI soan_tin " + json.dumps({"phong": phong, "noi_dung": noi}, ensure_ascii=False))
+
+    def test_phong_dang_mo_bam_gui_moi_toi_truong_nhom(self):
+        self.assertIn("bấm Gửi", self.soan("du-an", "Làm thêm nút tắt tiếng"))
+        the = self.tl()["tin_cho"][0]
+        self.assertTrue(the["dang_mo"])
+        self.assertFalse(self.vp.db.mot("SELECT 1 AS c FROM tin WHERE noi_dung LIKE '%nút tắt tiếng%'"), "chưa bấm thì chưa gửi")
+        self.lenh("tro_ly_tin_cho", id=the["id"], chon="sua", noi_dung="Làm thêm nút tắt tiếng mic")
+        self.lenh("tro_ly_tin_cho", id=the["id"], chon="gui")
+        m = self.vp.db.mot("SELECT * FROM tin WHERE nguoi='nguoi_dung' ORDER BY id DESC")
+        self.assertEqual((m["noi_dung"], m["den"]), ("Làm thêm nút tắt tiếng mic", "truong_nhom"))
+        self.assertEqual(self.tl()["tin_cho"], [])
+        self.assertIn("Đã gửi", self.tl()["tin"][-1]["noi_dung"])
+
+    def test_phong_dong_thi_cho_mo_phong_moi_hoi_lai(self):
+        hai = self.goc / "hai"
+        hai.mkdir()
+        git(hai, "init", "-q", "-b", "main")
+        git(hai, "commit", "-qm", "d", "--allow-empty")
+        self.lenh("mo_du_an", duong_dan=str(hai))
+        self.assertIn("không có phòng", self.soan("phòng-lạ", "x").lower())
+        self.soan("du-an", "Viết README")
+        the = self.tl()["tin_cho"][0]
+        self.assertFalse(the["dang_mo"])
+        self.lenh("tro_ly_tin_cho", id=the["id"], chon="gui")
+        self.assertEqual(self.tl()["tin_cho"][0]["trang_thai"], "cho_mo", "phòng đóng: giữ lại chờ")
+        self.assertFalse(self.vp.db.mot("SELECT 1 AS c FROM tin WHERE noi_dung='Viết README'"))
+        self.lenh("mo_du_an", duong_dan=str(self.da))
+        the = self.tl()["tin_cho"][0]
+        self.assertTrue(the["dang_mo"])
+        self.lenh("tro_ly_tin_cho", id=the["id"], chon="gui")
+        self.assertTrue(self.vp.db.mot("SELECT 1 AS c FROM tin WHERE noi_dung='Viết README' AND nguoi='nguoi_dung'"))
+        self.soan("du-an", "Việc bỏ")
+        self.lenh("tro_ly_tin_cho", id=self.tl()["tin_cho"][0]["id"], chon="bo")
+        self.assertEqual(self.tl()["tin_cho"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
