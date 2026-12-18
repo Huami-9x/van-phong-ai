@@ -55,6 +55,7 @@
 
 /* Màu trạng thái theo loại sáng / tối */
 :root, [data-loai="sang"] {
+  --xa-chu: #000000; /* pha vào --nhan thì chữ --tren-nhan càng rõ */
   --xanh-nen: #DCFCE7; --xanh-chu: #166534; --duong-nen: #DBEAFE; --duong-chu: #1E3A8A;
   --vang-nen: #FEF3C7; --vang-chu: #92400E; --do-chu: #B91C1C; --them-chu: #047857; --xam-nen: #EDEAE5; --xam-chu: #57524C;
   --bong: 0 14px 36px rgba(30, 25, 20, .16);
@@ -64,6 +65,7 @@
   --av-khac-nen: #DDE3FF; --av-khac-chu: #312E81;
 }
 [data-loai="toi"] {
+  --xa-chu: #FFFFFF;
   --xanh-nen: #14361F; --xanh-chu: #86EFAC; --duong-nen: #1C2B4D; --duong-chu: #A8C2FF;
   --vang-nen: #3D2E12; --vang-chu: #FCD48A; --do-chu: #FCA5A5; --them-chu: #6EE7A8; --xam-nen: #2C2C2C; --xam-chu: #C9C9C9;
   --bong: 0 14px 36px rgba(0, 0, 0, .5);

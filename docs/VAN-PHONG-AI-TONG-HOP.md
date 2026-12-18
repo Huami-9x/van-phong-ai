@@ -70,11 +70,11 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
 ### 2.1 Bố cục
 **Bố cục mẫu G (người dùng duyệt 18/12/2026), làm theo bốn bước:**
 - Trái: thanh bên, mặc định thu nhỏ thành dải biểu tượng.
-- Giữa, phía trên: khối màu lớn hiện việc cần người dùng quyết, việc chờ khác ở các thẻ ngay dưới (bước 2). Không có gì cần quyết thì khối thu nhỏ lại.
+- Giữa, phía trên: khối màu lớn hiện việc cần người dùng quyết, việc chờ khác là các tab ở đáy khối (bước 2, đã làm). Không có gì cần quyết thì khối thu nhỏ lại.
 - Giữa, phía dưới: đội và dòng thời gian theo giờ chạy thật của từng người; việc chưa tới chỉ ghi "chưa tới", không đoán giờ (bước 3).
 - Phải: một cột cố định ở trang Văn phòng, hai tab **Chat** và **Phòng chung** (bước 1, đã làm).
 - Màu của khối lớn theo bộ màu đang chọn. Giữ đủ 10 bộ.
-- Thẻ xin quyền: ở trang Văn phòng thì nằm trong khối lớn, trang khác vẫn nổi góc phải trên (bước 2).
+- Thẻ xin quyền: ở trang Văn phòng thì nằm trong khối lớn, trang khác vẫn nổi góc phải trên (bước 2, đã làm).
 
 - **Thanh bên trái** giống Antigravity: danh sách dự án gần đây, nút "Mở thư mục", nút "Dự án mới" (tạo thư mục, `git init`, commit đầu tiên), các mục menu.
   - Các trang Văn phòng, Bảng việc, Kỹ năng, Bộ nhớ nằm thụt vào dưới tên dự án đang mở (đổi 16/12). Chỉ trang đang xem được tô sáng; dự án đang mở có ô chữ cái màu. Kho kỹ năng, Tài khoản và Cài đặt là của cả app nên ở đáy.
@@ -91,14 +91,14 @@ Chỉ lấy ý tưởng, không lấy code. **Không lấy** cách kết nối c
   Có bộ lọc theo người, tự bám tin mới nhất.
 - **Bàn làm việc (phương án C, chốt 12:11).** Mỗi người một thẻ "bàn" ở phần giữa, dưới các thẻ cần quyết (đổi 18/12), gồm: ảnh, tên, AI, thư mục, trạng thái, việc đang làm. Vòng quanh ảnh là lượt 5 giờ còn lại, số bên phải dạng "95% / 43%" là lượt 5 giờ và lượt tuần còn lại, chạy từ 100% về 0% (đổi 16/12; xanh, vàng từ 50%, đỏ từ 20%). Không còn vạch ngữ cảnh ở chân ô (bỏ 16/12), ngữ cảnh xem ở cửa sổ chat và bảng chi tiết. Ảnh là hình chibi theo chức danh, màu nền theo AI (thêm 16/12). Ảnh có chấm đếm tin chưa đọc.
   - Bấm vào bàn thì cột phải chuyển sang chat của người đó.
-  - Thẻ cần quyết và thẻ "Đưa vào dự án chính" nằm ở đầu phần giữa, phía trên các bàn.
+  - Thẻ cần quyết và thẻ "Đưa vào dự án chính" nằm trong khối màu lớn, phía trên các bàn.
   - Đầu trang có thanh tiến độ của kế hoạch đang làm (đổi 16/12; vàng dưới nửa, xanh dương từ nửa, xanh lá khi xong hết, đỏ khi có việc kẹt; bước chưa giao tính là một việc chưa xong; bấm thì sang Bảng việc) và số thẻ chờ quyết (bấm thì nhảy tới thẻ).
   - **Bảng việc là một trang riêng**, mở từ thanh bên.
 - **Chat nằm ở cột phải** (đổi 18/12, thay cửa sổ nổi), mỗi lúc một người, mở app thì sẵn chat với trưởng nhóm. Tin đang gõ dở của từng người được giữ khi đổi người, đổi tab hay đổi trang.
   - Đầu chat có nút ⚙ cài đặt thành viên, ⏹ dừng (khi AI đang làm).
   - Cửa sổ hẹp hơn 1000px và điện thoại: cột phải phủ lên trang khi bấm vào một người hay nút "Phòng chung", có nút đóng.
 - **Thông báo**: chấm đếm tin chưa đọc trên biểu tượng, cộng thông báo nổi bấm được. Bấm vào thì mở đúng chat. Tối đa 4 thông báo, tự ẩn sau 12 giây.
-- **Thẻ xin quyền luôn nằm ở góc phải trên**, không chìm trong chat.
+- **Thẻ xin quyền không chìm trong chat**: nằm trong khối màu lớn, hoặc nổi góc phải trên khi không nhìn thấy khối đó.
 
 ### 2.2 Đầu chat trưởng nhóm
 - Nút "Lập kế hoạch". Khi đang lập kế hoạch thì nút hiện "Đang lập kế hoạch".

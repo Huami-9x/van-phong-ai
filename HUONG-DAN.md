@@ -19,7 +19,7 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
    - App hiện thẻ "Lệnh kiểm tra cho cổng tự động". Duyệt lệnh test mà app đoán, hoặc tự sửa.
 2. **Nói với Trưởng nhóm.** Cột bên phải trang Văn phòng có hai tab: **Chat** (mở sẵn với Trưởng nhóm) và **Phòng chung** (tin của cả đội). Bấm ô của ai thì Chat chuyển sang người đó, tin bạn đang gõ dở vẫn giữ. Trên điện thoại hay cửa sổ hẹp, cột này mở ra khi bấm vào một người hoặc nút "Phòng chung".
    - Trưởng nhóm hỏi lại bằng thẻ chọn: lựa chọn nên dùng đứng đầu, ghi "(khuyên dùng)".
-   - Trưởng nhóm lập kế hoạch rồi trình cho bạn: thẻ "Duyệt kế hoạch" ở góc phải trên.
+   - Trưởng nhóm lập kế hoạch rồi trình cho bạn: thẻ "Duyệt kế hoạch" ở khối màu lớn đầu trang Văn phòng. Mọi việc cần bạn quyết đều hiện ở khối này, nhiều việc thì bấm tab ở đáy khối để chọn. Đang ở trang khác thì thẻ xin quyền và duyệt kế hoạch nổi ở góc phải trên.
 3. **Trưởng nhóm giao việc.** Thanh "Xong 1/4 · 25%" ở đầu trang cho biết đội làm tới đâu, bấm vào thì mở Bảng việc.
    - Ô **Tệp đang khóa** ở đầu Bảng việc (chữ xám, có ổ khóa) cho biết tệp nào đang có nhân viên giữ, việc nào và đang ở bước nào. Trong lúc đó app không cho giao việc khác sửa các tệp này. Việc xong (đã gộp) hay bị hủy thì tệp tự mở.
    - Mỗi việc làm trong một thư mục riêng `.van-phong-ai\viec\<mã>`, trên nhánh riêng `vp/viec-<mã>`.
@@ -30,7 +30,7 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
    - lệnh kiểm lỗi.
 
    Trượt thì app tự trả việc lại cho nhân viên. Qua thì trưởng nhóm rà soát.
-5. **Thẻ "Đưa vào dự án chính".** Thẻ hiện ở giữa trang Văn phòng, phía trên các ô nhân viên, khi trưởng nhóm đã hết lỗi. Nút "… thẻ chờ bạn quyết" ở đầu trang đưa bạn tới thẻ.
+5. **Thẻ "Đưa vào dự án chính".** Thẻ hiện ở khối màu lớn của trang Văn phòng khi trưởng nhóm đã hết lỗi. Nút "… thẻ chờ bạn quyết" ở đầu trang đưa bạn tới thẻ.
    - Thẻ có các nút: "Xem thay đổi", "Trả lại" (kèm lý do) và "Nhờ rà độc lập" (một AI khác hãng đọc lại code).
    - **Chỉ khi bạn bấm "Đưa vào dự án chính" thì mới gộp.** Gộp xong, app chạy lại lệnh kiểm tra trên dự án chính. Hỏng thì app tự hoàn tác lần gộp.
 6. **Nhắn thẳng cho nhân viên.** Bấm bàn của nhân viên.

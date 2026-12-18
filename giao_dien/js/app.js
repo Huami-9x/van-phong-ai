@@ -130,7 +130,7 @@ function App() {
     ${noi_dung}
     ${co_doi && html`<${CotPhai} key=${tt.du_an.duong_dan} ...${p} chat=${chat} hien=${hien_cot} hep=${hep_cot} dat_tab=${(tab) => dat_chat({ ...chat, tab })}
       dong=${() => dat_chat({ ...chat, mo: false })} them_tin_cu=${(ds) => dat_tt((t) => ({ ...t, tin: [...ds, ...t.tin] }))} />`}
-    ${co_doi && html`<${KhuQuyen} the=${tt.the} lenh=${lenh} />`}
+    ${co_doi && !(trang === "van_phong" && !(hep_cot && chat.mo)) && html`<${KhuQuyen} tt=${tt} lenh=${lenh} />`}
     <${TroLy} tt=${tt} lenh=${lenh} bao=${bao} mo=${mo_tro_ly} dat_mo=${dat_mtl} mo_cai_dat=${() => mo_hop("cai_dat")} co_cot=${co_doi && hien_cot && !hep_cot} />
     <div class="khu-bao" aria-live="polite">
       ${bao_ds.map((b) => html`<button key=${b.id} class=${"bao" + (b.loai ? " " + b.loai : "")}

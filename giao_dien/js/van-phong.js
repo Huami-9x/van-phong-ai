@@ -1,7 +1,7 @@
 // Trang chính (mẫu G): thẻ cần bạn quyết, bàn của từng người. Phòng chung nằm ở cột phải (popup.js).
 import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { ANH_CEO, Chibi, duong_anh } from "./chibi.js";
-import { KhuThe, TheGop } from "./the.js";
+import { KhoiQuyet } from "./the.js";
 import { AnhTin, BT, chu_con, chu_dep, chu_tat, con_bao_lau, con_lai, dang_lam, gio, gon, ngay_gio, muc_con, muc_dung, nhip, ten_cua_so, ten_nguoi } from "./tien-ich.js";
 
 export function Avatar({ t, nho, vong }) {
@@ -206,7 +206,7 @@ export function PhongChung({ tt, lenh, them_tin_cu }) {
 export function VanPhong({ tt, dang_chat, mo_chat, mo_phong, lenh, mo_hop, chon_trang }) {
   const cuon = useRef(null);
   const da = tt.du_an;
-  const can_quyet = tt.the.filter((t) => !["quyen", "duyet_ke_hoach", "treo"].includes(t.loai)).length;  // ba loại này nổi ở góc phải trên
+  const can_quyet = tt.the.length;
   const dang_chay = tt.doi.some((t) => t.dang_chay);
   return html`<main class="trang van-phong" id="noi-dung">
     <div class="dau-trang">
@@ -225,11 +225,9 @@ export function VanPhong({ tt, dang_chat, mo_chat, mo_phong, lenh, mo_hop, chon_
         title="Dừng cả nhóm: dừng lượt đang chạy của mọi người và bỏ các tin đang chờ">${BT.dung}${dang_chay && " Dừng cả nhóm"}</button>
     </div>
 
-    <div class="cuon" ref=${cuon}><div class="cot-giua">
-      ${da.tam_dung && !tt.the.some((t) => t.loai === "tam_dung") && html`<div class="bang-mau" role="status">
-        <span style="flex: 1 1 300px">${da.tam_dung}. Nhắn cho nhóm để làm tiếp.</span></div>`}
-      <${KhuThe} tt=${tt} lenh=${lenh} mo_hop=${mo_hop} />
-      ${tt.the.filter((t) => t.loai === "gop").map((t) => html`<${TheGop} key=${t.id} t=${t} lenh=${lenh} mo_hop=${mo_hop} />`)}
+    <div class="cuon" ref=${cuon}>
+      <${KhoiQuyet} tt=${tt} lenh=${lenh} mo_hop=${mo_hop} />
+      <div class="cot-giua">
       <section aria-label="Đội" class="luoi-ban">
         ${tt.doi.map((t) => html`<${Ban} key=${t.id} tt=${tt} t=${t} mo=${dang_chat === t.id} mo_chat=${mo_chat} lenh=${lenh} mo_hop=${mo_hop} />`)}
       </section>

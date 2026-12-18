@@ -202,7 +202,7 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
 Nội dung đã duyệt: mục 2.1 của tài liệu tổng hợp.
 - **Bước 1, xong:** cột phải `CotPhai` (`popup.js`) chỉ ở trang Văn phòng, hai tab Chat và Phòng chung. Ai đã mở chat thì khung của họ vẫn mount nhưng ẩn (`da_mo`, `an`), nên chữ gõ dở và ảnh chưa gửi còn nguyên. `app.js` giữ `chat = {id, tab, mo}`. Từ 1000px trở xuống cột thành lớp phủ, mở bằng `mo_chat` hoặc nút "Phòng chung". Bề rộng cột 380px (340px dưới 1280) ghi ở ba chỗ, sửa thì sửa cả: `.cot-phai`, `--cot-phai` trong `app.css`, `cot` trong `tro-ly.js`. Màn rộng thì thẻ hỏi chỉ hiện ở giữa. Thanh bên mặc định thu gọn; máy đã có cài đặt lưu thì giữ như cũ.
 - Sửa kèm lỗi từ `b00f157`: ảnh gửi trong chat bị thu còn 1x1 điểm (`tep.map(doc_anh)` truyền số thứ tự vào `toi_da`), nên AI không thấy gì. Đã đo lại: ảnh tới nơi đủ cỡ.
-- **Bước 2, chưa làm:** khối màu lớn gom mọi loại thẻ cần quyết, kể cả xin quyền, duyệt kế hoạch và AI im lặng (`KhuQuyen`).
+- **Bước 2, xong:** `KhoiQuyet` (`the.js`) gom đủ 19 loại thẻ thành khối màu lớn ở trang Văn phòng, mỗi lúc một thẻ, thẻ khác là tab. Mọi thẻ trả về `Khung`. Thêm loại thẻ mới ở Python thì thêm một dòng vào bảng `THE` (thứ tự trong bảng là thứ tự gấp); loại lạ thì hiện như thông báo. Thẻ đang xem không tự đổi khi có thẻ mới; thẻ vừa xong thì chặn bấm 0,5 giây để bấm đúp không rơi vào thẻ kế. `KhuQuyen` chỉ nổi khi không nhìn thấy khối lớn: ở trang khác, hoặc màn hẹp đang mở cột chat. Chữ trên khối dùng `--tren-nhan`, đo đủ 10 bộ màu đều từ 5:1.
 - **Bước 3, chưa làm:** đội và dòng thời gian theo bảng `luot`.
 - **Bước 4, chưa làm:** điện thoại, soi 10 bộ màu, hướng dẫn.
 

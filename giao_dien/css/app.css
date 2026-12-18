@@ -216,13 +216,41 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px
 .moc-ngay { text-align: center; font-size: 12px; color: var(--chu-mo); }
 .trong-rong { color: var(--chu-mo); font-size: 13px; padding: 8px 0; }
 
-/* ---------- thẻ xin quyền (góc phải trên) ---------- */
-.khu-quyen { position: fixed; top: 70px; right: calc(var(--cot-phai, 0px) + 18px); width: 340px; display: flex; flex-direction: column; gap: 10px; z-index: 40; }
-.the-quyen { background: var(--mat); border: 1px solid var(--tn-vien); border-radius: 16px; box-shadow: var(--bong); padding: 14px 16px;
-  display: flex; flex-direction: column; gap: 8px; }
-.the-quyen .tieu-de { font-size: 13px; font-weight: 700; }
-.the-quyen pre { margin: 0; font-family: Consolas, monospace; font-size: 13px; background: var(--nen); border-radius: 8px; padding: 8px 10px;
-  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow-y: auto; }
+/* ---------- việc cần người dùng quyết: khối lớn ở trang Văn phòng, góc phải trên ở trang khác ---------- */
+.viec-quyet h2, .viec-quyet p { margin: 0; overflow-wrap: anywhere; }
+.viec-quyet .ly { white-space: pre-line; line-height: 1.55; }
+.viec-quyet .hanh-dong .o-chu, .viec-quyet .hanh-dong form { flex: 1 1 100%; } .viec-quyet .hanh-dong form { display: flex; gap: 6px; } .hanh-dong form .o-chu { min-width: 0; flex: 1; }
+.viec-quyet pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow-y: auto; }
+.viec-quyet .o-chu { color: var(--chu); }
+.khoi-quyet { background: var(--nhan); color: var(--tren-nhan); padding: 24px 26px 0; container-type: inline-size; }
+.khoi-quyet.trong { padding: 14px 26px; font-weight: 600; }
+.khoi-quyet > [hidden] { display: none; }
+.khoi-quyet .viec-quyet { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 20px 36px; align-items: center; max-width: 1100px; margin: 0 auto; padding-bottom: 24px; }
+.khoi-quyet .viec-quyet:not(:has(> .tam)), .khoi-quyet .viec-quyet.rong { grid-template-columns: minmax(0, 1fr); }
+.khoi-quyet .ben-trai { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.ai-hoi { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.khoi-quyet .ai-hoi .av { width: 44px; height: 44px; }
+.khoi-quyet h2 { font-size: 30px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; max-width: 26ch; }
+.khoi-quyet h2.dai { font-size: 21px; line-height: 1.35; max-width: 60ch; }
+.khoi-quyet .ly { max-width: 70ch; }
+.khoi-quyet .tam { background: var(--mat); color: var(--chu); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; min-width: 0; }
+.tam ul { margin: 0; padding-left: 20px; line-height: 1.55; } .tam summary { cursor: pointer; font-weight: 600; } .tam .ghi-chu { color: var(--chu-mo); font-size: 13px; } .tam .nut { align-self: flex-start; }
+.tam .the-hoi { border: 0; padding: 0; } .khoi-quyet .mot-cau .cau { display: none; } /* câu hỏi đã là chữ lớn */ .tam .ke-hoach { font-family: inherit; line-height: 1.6; } .tam .nhan { font-size: 13px; font-weight: 600; }
+.loi-kd { display: flex; flex-direction: column; gap: 6px; } .loi-kd + .loi-kd { border-top: 1px solid var(--vien); padding-top: 10px; }
+.khoi-quyet .hanh-dong { gap: 8px; width: 100%; } .khoi-quyet .hanh-dong .o-chu { max-width: 620px; }
+.khoi-quyet .hanh-dong .nut { min-height: 44px; padding: 0 18px; font-size: 14px; background: transparent; color: inherit; border: 1.5px solid currentColor; }
+.khoi-quyet .hanh-dong .nut.chinh { background: var(--tren-nhan); color: var(--nhan); border-color: var(--tren-nhan); font-weight: 700; }
+.khoi-quyet .hanh-dong :focus-visible, .khoi-quyet .sau :focus-visible { outline-color: var(--tren-nhan); }
+.sau { display: flex; gap: 8px; max-width: 1100px; margin: 0 auto; overflow-x: auto; scrollbar-width: thin; }
+.sau button { flex: 1 0 150px; max-width: 320px; min-height: 56px; border: 0; border-radius: 12px 12px 0 0; padding: 8px 16px; text-align: left; cursor: pointer; background: color-mix(in srgb, var(--nhan) 82%, var(--xa-chu)); color: var(--tren-nhan); }
+.sau button :is(b, span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sau span { font-size: 13px; }
+.sau button:focus-visible { outline-offset: -3px; }
+.sau button[aria-pressed="true"] { background: var(--nen); color: var(--chu); } .khoi-quyet .sau [aria-pressed="true"]:focus-visible { outline-color: var(--nhan); }
+@container (max-width: 700px) { .khoi-quyet .viec-quyet { display: flex; flex-direction: column; align-items: stretch; gap: 14px; } .khoi-quyet .ben-trai { display: contents; } .khoi-quyet .tam { order: 1; } .khoi-quyet .hanh-dong { order: 2; } .khoi-quyet h2 { font-size: 24px; } .khoi-quyet h2.dai { font-size: 18px; } }
+.khu-quyen { position: fixed; top: 58px; right: 6px; width: 364px; padding: 12px; max-height: calc(100dvh - 70px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; z-index: 40; }
+.khu-quyen .viec-quyet { background: var(--mat); border: 1px solid var(--tn-vien); border-radius: 16px; box-shadow: var(--bong); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.khu-quyen .ben-trai { display: contents; } .khu-quyen .ai-hoi { display: none; } .khu-quyen h2 { font-size: 14px; line-height: 1.4; }
+.khu-quyen .tam { order: 1; } .khu-quyen .hanh-dong { order: 2; } .khu-quyen .viec-quyet.rong { width: 520px; max-width: calc(100vw - 36px); } .khu-quyen:has(.rong) { width: auto; }
 .nhom-nut { display: flex; gap: 6px; flex-wrap: wrap; }
 
 /* ---------- khung chat (cột phải và trợ lý) ---------- */
@@ -316,14 +344,6 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px
 .chao p { margin: 0; color: var(--chu-2); line-height: 1.6; }
 
 /* ---------- phần thêm ở bản 2.0 ---------- */
-.the-chung { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border-radius: 14px; padding: 10px 14px;
-  background: var(--vang-nen); color: var(--vang-chu); }
-.the-chung .noi-dung { flex: 1 1 320px; }
-.the-chung.thong_bao, .the-chung.tam_dung { background: var(--duong-nen); color: var(--duong-chu); }
-.the-chung .nut { background: var(--mat); color: var(--chu); }
-.the-chung .nut.chinh { background: var(--nhan); color: var(--tren-nhan); }
-.the-chung .nut.nguy { color: var(--do-chu); }
-.the-gop .nhan { font-size: 13px; font-weight: 600; }
 .ds-tep.nho, .phong-nho { font-size: 12px; max-height: 260px; overflow: auto; white-space: pre-wrap; }
 .phong-nho { display: flex; flex-direction: column; gap: 6px; background: var(--nen); border-radius: 10px; padding: 10px; }
 .ma-viec { font-size: 12px; color: var(--chu-mo); font-weight: 600; }
@@ -355,9 +375,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px
 .diff span { display: block; min-height: 1.2em; }
 .diff .them { color: var(--them-chu); } .diff .bot { color: var(--do-chu); } .diff .phu { color: var(--chu-mo); }
 .hai-cot { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
-.the-quyen.rong { width: 520px; max-width: calc(100vw - 36px); }
-.khu-quyen:has(.the-quyen.rong) { width: auto; }
-.ke-hoach { max-height: 50vh !important; }
+.viec-quyet .ke-hoach { max-height: 50vh; }
 .ds-tai-lieu { display: flex; flex-direction: column; gap: 8px; }
 .dong-tai-lieu { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; border-left: 2px solid var(--vien); padding-left: 10px; }
 .dong-tai-lieu textarea { grid-column: 1 / -1; }
@@ -383,7 +401,7 @@ select.o-chu { width: auto; }
   .van-phong .dau-trang { padding: 10px 12px 10px 56px; } .tab-cot { padding-left: 52px; }
   .cot-viec { grid-template-columns: minmax(0, 1fr); }
   input, textarea, select { font-size: 16px; }  /* nhỏ hơn 16px thì iPhone tự phóng to khi bấm vào ô */
-  .khu-quyen { left: 12px; right: 12px; width: auto; } .cot-giua { padding: 14px 12px 90px; }
+  .khu-quyen { left: 0; right: 0; width: auto; } .khoi-quyet { padding: 16px 12px 0; } .khoi-quyet.trong { padding: 12px; } .cot-giua { padding: 14px 12px 90px; }
 }
 
 /* ---------- trợ lý: trên chat nhân viên (30), dưới thẻ xin quyền (40) và hộp thoại (60) ---------- */
