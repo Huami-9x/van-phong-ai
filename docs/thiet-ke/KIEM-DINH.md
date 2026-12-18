@@ -1,6 +1,6 @@
 # Thiết kế: Phòng Kiểm định
 
-Trạng thái: **người dùng đã duyệt** (18/12/2026). Bước 1 và 2 đã xong.
+Trạng thái: **người dùng đã duyệt** (18/12/2026). Bước 1, 2, 3 đã xong.
 
 ## 1. Để làm gì
 Rà soát độc lập hiện chỉ có cho từng việc, và chỉ chạy khi người dùng bấm "Nhờ rà độc lập". Nút đó vẫn giữ như cũ.
@@ -36,12 +36,15 @@ Mỗi AI rà chạy song song, một lượt riêng:
 
 ### Bước 3. Trưởng nhóm kiểm định gộp lỗi
 - Gom lỗi của mọi người rà: gộp lỗi trùng, bỏ lỗi sai rõ ràng (có ghi lý do).
-- Chốt danh sách bằng công cụ `chot_loi`. Mỗi lỗi giữ tên các AI đã tìm ra nó.
+- Chốt danh sách bằng chữ (mỗi lỗi một dòng, kèm các mã R đã gộp; lỗi bỏ ghi "- BỎ R2 | lý do"). Mỗi lỗi giữ tên các AI đã tìm ra nó.
 
 ### Bước 4. Tranh luận, tối đa 3 vòng
 1. Trưởng nhóm dự án nhận danh sách trong phiên của mình, nên có đủ hiểu biết về dự án. Nó trả lời **từng lỗi** bằng `tra_loi_kiem_dinh`: đồng ý (kèm phương án sửa) hoặc bác bỏ (kèm lý do).
 2. Các lỗi bị bác bỏ được gửi sang trưởng nhóm kiểm định. Trưởng nhóm kiểm định **rút** lỗi hoặc **giữ** lỗi, kèm lý do.
 3. Lỗi bị giữ quay lại bước 1. Hết 3 vòng mà vẫn bất đồng thì lỗi đó chuyển sang trạng thái "chờ bạn". App hiện thẻ có ý kiến của hai bên, người dùng chọn **Sửa** hoặc **Bỏ qua**.
+4. Trưởng nhóm dự án trả lời thiếu lỗi nào thì app nhắc một lần; vẫn thiếu thì lỗi đó cũng chuyển "chờ bạn" (người dùng chọn 18/12/2026).
+5. Mọi lỗi "chờ bạn" gộp vào **một thẻ** ở Văn phòng, mỗi lỗi có lời hai bên và nút Sửa / Bỏ qua (người dùng chọn 18/12/2026).
+6. Trưởng kiểm định trả lời bằng chữ, mỗi lỗi một dòng: `- RÚT K12 | lý do` hoặc `- GIỮ K12 | lý do`. Lỗi không được nhắc tới coi như giữ.
 
 ### Bước 5. Giao sửa
 - Lỗi đã thống nhất, hoặc người dùng chọn Sửa, thì trưởng nhóm dự án giao việc sửa bằng `giao_viec`, kèm danh sách mã lỗi.
@@ -89,7 +92,7 @@ Rà toàn dự án lớn sẽ dài, vì mỗi AI tự đọc tệp. Thẻ hỏi 
 2. Bảng CSDL, mốc kế hoạch, thẻ hỏi, các AI rà, trưởng nhóm kiểm định gộp lỗi. **Xong 18/12/2026.** Với AI thật: Claude (23 giây), Codex (22 giây), Antigravity (58 giây) cùng rà; Antigravity làm trưởng kiểm định gộp còn 11 lỗi (đủ 5 lỗi cài sẵn), bỏ 3 lỗi kèm lý do; cả đợt khoảng 3 phút, không sửa tệp nào.
    - Người rà trả lời không đúng mẫu (không có dòng lỗi, cũng không chỉ ghi "Không thấy lỗi") thì tính là rà hỏng và báo.
    - Lưu ý khi thử: hộp cát của Codex chạy lệnh bằng danh tính riêng, không vào được thư mục do `tempfile.mkdtemp` tạo (chỉ chủ máy vào, không kế thừa quyền), nên lệnh rơi về thư mục của PowerShell. Dự án thật không bị. Script thử phải bật kế thừa quyền (`icacls <thư mục> /inheritance:e`).
-3. Tranh luận 3 vòng và thẻ "chờ bạn".
+3. Tranh luận 3 vòng và thẻ "chờ bạn". **Xong 18/12/2026.** Với AI thật: trưởng nhóm Claude trả lời đủ 12 lỗi bằng `tra_loi_kiem_dinh` (đồng ý 10, bác bỏ 2 kèm lý do), Antigravity xem và rút cả 2; cả đợt khoảng 4 phút. Một lần chạy trước, app không đọc được câu trả lời của trưởng kiểm định ở vòng 1–2 (không giữ được nguyên văn): nay app chuẩn hóa dấu, chịu chữ đậm/ngoặc, hỏi lại một lần, vẫn sai thì chuyển "chờ bạn" kèm nguyên văn.
 4. Giao sửa, kiểm lại.
 5. Trang Kiểm định.
 

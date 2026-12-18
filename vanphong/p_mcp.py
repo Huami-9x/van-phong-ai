@@ -6,7 +6,7 @@ from . import kien_thuc, tai_lieu
 from .du_an import LoiDuAn, git
 
 CHI_TRUONG_NHOM = {"giao_viec", "tra_loi_nhan_vien", "tra_lai_viec", "de_xuat_gop", "hoi_nguoi_dung", "trinh_ke_hoach", "xem_bang_viec",
-                   "ghi_bai_hoc", "phan_vai", "de_xuat_ky_nang", "ghi_bai_thu"}
+                   "ghi_bai_hoc", "phan_vai", "de_xuat_ky_nang", "ghi_bai_thu", "tra_loi_kiem_dinh"}
 KHONG_KHI_HOI = {"giao_viec", "tra_lai_viec", "de_xuat_gop", "trinh_ke_hoach", "phan_vai"}
 CHI_NHAN_VIEN = {"nhan_viec", "bao_cao_xong", "hoi_truong_nhom"}
 

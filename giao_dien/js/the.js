@@ -239,5 +239,13 @@ export function KhuThe({ tt, lenh, mo_hop }) {
     ${the.filter((t) => t.loai === "kiem_dinh").map((t) => html`<section class="the-gop" key=${t.id} aria-label=${t.ngan}>
       <b style="font-size: 15px">${t.ngan}</b><p class="ghi-chu">${t.chi_tiet}</p>
       <div class="nhom-nut"><button class="nut chinh" onClick=${() => lenh("tra_loi_the", { id: t.id, chon: "kiem_dinh" })}>Kiểm định</button>
-        <button class="nut" onClick=${() => lenh("tra_loi_the", { id: t.id, chon: "khong" })}>Không cần</button></div></section>`)}`;
+        <button class="nut" onClick=${() => lenh("tra_loi_the", { id: t.id, chon: "khong" })}>Không cần</button></div></section>`)}
+    ${the.filter((t) => t.loai === "kd_cho_ban").map((t) => html`<section class="the-gop" key=${t.id} aria-label=${t.ngan}>
+      <b style="font-size: 15px">${t.ngan}</b>
+      <p class="ghi-chu">Hai bên đã bàn mà chưa thống nhất. Chọn Sửa thì trưởng nhóm sẽ giao người sửa; Bỏ qua thì giữ nguyên.</p>
+      ${t.loi.map((x) => html`<div key=${x.ma} style="border-top: 1px solid var(--vien); padding-top: 8px">
+        <b>K${x.ma} · ${x.muc} · ${x.vi_tri}</b><p>${x.mo_ta}</p>${x.cach_sua && html`<p class="ghi-chu">Cách sửa đề xuất: ${x.cach_sua}</p>`}
+        <ul class="ghi-chu">${x.trao_doi.map((r, i) => html`<li key=${i}><b>${r.ben}:</b> ${r.noi_dung}</li>`)}</ul>
+        <div class="nhom-nut"><button class="nut chinh nho" onClick=${() => lenh("tra_loi_the", { id: t.id, loi: x.ma, chon: "sua" })}>Sửa</button>
+          <button class="nut nho" onClick=${() => lenh("tra_loi_the", { id: t.id, loi: x.ma, chon: "bo_qua" })}>Bỏ qua</button></div></div>`)}</section>`)}`;
 }

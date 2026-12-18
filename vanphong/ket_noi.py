@@ -67,7 +67,7 @@ def mo_ta_claude(ten: str, dv: dict | None) -> str:
                 "hoi_nguoi_dung": "Hỏi bạn", "trinh_ke_hoach": "Trình kế hoạch", "tim_lich_su": "Tìm lịch sử", "ghi_bai_hoc": "Ghi bài học",
                 "ghi_bo_nho": "Ghi bộ nhớ", "phan_vai": "Đề xuất phân vai", "de_xuat_ky_nang": "Đề xuất kỹ năng",
                 "xem_bang_viec": "Xem bảng việc", "nhan_viec": "Xem việc được giao", "ghi_bai_thu": "Ghi bài thử",
-                "doc_ky_nang": "Mở kỹ năng", "ghi_ky_nang": "Ghi kỹ năng riêng"
+                "doc_ky_nang": "Mở kỹ năng", "ghi_ky_nang": "Ghi kỹ năng riêng", "tra_loi_kiem_dinh": "Trả lời kiểm định"
                 }.get(ten[len("mcp__vanphong__"):], ten)
     return ten
 

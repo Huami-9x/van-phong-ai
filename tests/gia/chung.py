@@ -60,9 +60,28 @@ def kiem_dinh_gia(tin: str, ai: str) -> str:
     if "Mục tiêu của kế hoạch đã duyệt" in tin:
         return (f"Mình đã rà xong.\n- [nghiêm trọng] tinh_toan.py:2 | cộng sai khi a rỗng | kiểm đầu vào\n"
                 f"- [nhỏ] giao_dien.py:1 | lỗi riêng của {ai} | sửa đi")
+    if "Trưởng nhóm dự án bác bỏ" in tin:  # trưởng kiểm định: rút lỗi khi trưởng nhóm nói đã có kiểm tra, trừ khi GIA_KD_GIU
+        if os.environ.get("GIA_KD_RAC"):
+            return "Tôi đã xem các lỗi."
+        giu = os.environ.get("GIA_KD_GIU")
+        return "".join(f"- {'GIỮ' if giu or 'đã có kiểm tra' not in ly else 'RÚT'} {k} | {'vẫn thấy lỗi' if giu else 'đồng ý'}\n"
+                       for k, ly in re.findall(r"^(K\d+) .*\n\s+Trưởng nhóm dự án: (.*)$", tin, re.M))
     if "Các lỗi người rà tìm ra" in tin:
         chung = re.findall(r"^(R\d+) .*cộng sai", tin, re.M)
         rieng_claude = re.findall(r"^(R\d+) .*lỗi riêng của claude", tin, re.M)
         return (f"- [nghiêm trọng] tinh_toan.py:2 | cộng sai khi a rỗng | kiểm đầu vào | {', '.join(chung)}\n"
                 + "".join(f"- BỎ {r} | không đúng, tệp chỉ là chỗ giữ chỗ\n" for r in rieng_claude))
     return ""
+
+
+def kd_truong_nhom_gia(tin: str) -> dict | None:
+    """Trưởng nhóm dự án trả lời lỗi kiểm định: đồng ý lỗi "cộng sai", không trả lời lỗi riêng của codex, bác bỏ lỗi còn lại."""
+    if "tra_loi_kiem_dinh" not in tin:
+        return None
+    tl = []
+    for k, nd in re.findall(r"^(K\d+) \[[^\]]+\] (.*)$", tin, re.M):
+        if "cộng sai" in nd:
+            tl.append({"ma": k, "dong_y": True, "noi_dung": "Thêm kiểm tra đầu vào"})
+        elif "codex" not in nd:
+            tl.append({"ma": k, "dong_y": False, "noi_dung": "Không phải lỗi, đã có kiểm tra ở nơi gọi"})
+    return {"tra_loi": tl}

@@ -28,19 +28,18 @@ class KiemDinh(NenLuong):
 
         self.lenh("tra_loi_the", id=the["id"], chon="kiem_dinh")
         kd = lambda: self.vp.db.mot("SELECT * FROM kiem_dinh ORDER BY id DESC")
-        self.cho(lambda: kd() and kd()["trang_thai"] == "dang_ban", giay=90, mo_ta="rà và gộp xong")
+        self.cho(lambda: kd() and kd()["trang_thai"] not in ("dang_ra", "dang_gop"), giay=90, mo_ta="rà và gộp xong")
         self.assertEqual(kd()["truong_kd"], "antigravity", "khác hãng với trưởng nhóm dự án (Claude)")
         nguoi = {r["ai"]: r["trang_thai"] for r in self.vp.db.nhieu("SELECT * FROM kd_nguoi_ra WHERE kd=?", (kd()["id"],))}
         self.assertEqual(nguoi, {"claude": "xong", "antigravity": "xong", "codex": "xong"})
         loi = self.vp.db.nhieu("SELECT * FROM kd_loi WHERE kd=? ORDER BY id", (kd()["id"],))
         chung = [x for x in loi if "cộng sai" in x["mo_ta"]]
         self.assertEqual(len(chung), 1, "ba người cùng tìm ra thì gộp thành một lỗi")
-        self.assertEqual((chung[0]["muc"], chung[0]["trang_thai"], sorted(chung[0]["nguoi_tim"].split(", "))),
-                         ("nghiêm trọng", "dang_ban", ["antigravity", "claude", "codex"]))
+        self.assertEqual((chung[0]["muc"], sorted(chung[0]["nguoi_tim"].split(", "))), ("nghiêm trọng", ["antigravity", "claude", "codex"]))
         bo = [x for x in loi if x["trang_thai"] == "loai"]
         self.assertEqual([x["mo_ta"] for x in bo], ["lỗi riêng của claude"])
         self.assertIn("giữ chỗ", self.vp.db.mot("SELECT noi_dung FROM kd_trao_doi WHERE loi=?", (bo[0]["id"],))["noi_dung"])
-        sot = sorted(x["mo_ta"] for x in loi if x["trang_thai"] == "dang_ban" and "riêng" in x["mo_ta"])
+        sot = sorted(x["mo_ta"] for x in loi if x["trang_thai"] != "loai" and "riêng" in x["mo_ta"])
         self.assertEqual(sot, ["lỗi riêng của antigravity", "lỗi riêng của codex"], "trưởng kiểm định quên lỗi nào thì vẫn giữ lại")
 
     def test_nguoi_ra_tra_sai_mau_thi_tinh_la_hong(self):
@@ -50,10 +49,68 @@ class KiemDinh(NenLuong):
         self.vp.kd_xet_hoi()
         self.lenh("tra_loi_the", id=self.the()["id"], chon="kiem_dinh")
         kd = lambda: self.vp.db.mot("SELECT * FROM kiem_dinh ORDER BY id DESC")
-        self.cho(lambda: kd() and kd()["trang_thai"] == "dang_ban", giay=90, mo_ta="rà và gộp xong")
+        self.cho(lambda: kd() and kd()["trang_thai"] not in ("dang_ra", "dang_gop"), giay=90, mo_ta="rà và gộp xong")
         r = self.vp.db.mot("SELECT * FROM kd_nguoi_ra WHERE ai='codex'")
         self.assertEqual(r["trang_thai"], "loi")
         self.assertTrue(self.vp.db.mot("SELECT 1 AS c FROM tin WHERE noi_dung LIKE '%Codex không rà được%không đúng mẫu%'"))
+
+    def ban_xong(self):
+        """Kế hoạch xong → bấm Kiểm định → chờ bàn lỗi xong (trưởng nhóm giả trả lời, trưởng kiểm định giả rút hoặc giữ)."""
+        os.environ["GIA_TN"] = "cho"
+        self.ke_hoach_xong()
+        self.vp.kd_xet_hoi()
+        self.lenh("tra_loi_the", id=self.the()["id"], chon="kiem_dinh")
+        kd = lambda: self.vp.db.mot("SELECT * FROM kiem_dinh ORDER BY id DESC")
+        self.cho(lambda: kd() and kd()["trang_thai"] in ("cho_ban", "cho_sua", "xong"), giay=120, mo_ta="bàn lỗi xong")
+        loi = {x["mo_ta"]: x for x in self.vp.db.nhieu("SELECT * FROM kd_loi WHERE kd=? AND trang_thai!='loai'", (kd()["id"],))}
+        return kd(), {("cong" if "cộng sai" in k else k.rsplit(" ", 1)[-1]): v for k, v in loi.items()}
+
+    def trao_doi(self, loi, ben):
+        return [r["noi_dung"] for r in self.vp.db.nhieu("SELECT * FROM kd_trao_doi WHERE loi=? AND ben=? ORDER BY id", (loi["id"], ben))]
+
+    def test_ban_loi_dong_y_rut_va_nhac(self):
+        kd, loi = self.ban_xong()
+        self.assertEqual({k: v["trang_thai"] for k, v in loi.items()},
+                         {"cong": "se_sua", "antigravity": "bac_bo", "codex": "cho_ban"})
+        self.assertEqual(self.trao_doi(loi["cong"], "du_an"), ["Đồng ý: Thêm kiểm tra đầu vào"])
+        self.assertEqual(self.trao_doi(loi["antigravity"], "kiem_dinh"), ["Rút: đồng ý"])
+        self.assertIn("không trả lời", self.trao_doi(loi["codex"], "app")[0], "nhắc một lần rồi mới hỏi bạn")
+        self.assertEqual(kd["trang_thai"], "cho_ban")
+        the = next(x for x in self.vp.ds_the() if x["loai"] == "kd_cho_ban")
+        self.assertEqual([x["ma"] for x in the["loi"]], [loi["codex"]["id"]])
+        self.lenh("tra_loi_the", id=the["id"], loi=loi["codex"]["id"], chon="sua")
+        self.assertEqual(self.vp.db.mot("SELECT trang_thai FROM kd_loi WHERE id=?", (loi["codex"]["id"],))["trang_thai"], "se_sua")
+        self.assertFalse([x for x in self.vp.ds_the() if x["loai"] == "kd_cho_ban"])
+        self.assertEqual(self.vp.db.mot("SELECT trang_thai FROM kiem_dinh WHERE id=?", (kd["id"],))["trang_thai"], "cho_sua")
+
+    def test_ba_vong_chua_thong_nhat_thi_hoi_ban(self):
+        os.environ["GIA_KD_GIU"] = "1"
+        self.addCleanup(os.environ.pop, "GIA_KD_GIU", None)
+        kd, loi = self.ban_xong()
+        ag = loi["antigravity"]
+        self.assertEqual((ag["trang_thai"], ag["vong"]), ("cho_ban", 3))
+        self.assertEqual(len(self.trao_doi(ag, "du_an")), 3)
+        self.assertEqual(len(self.trao_doi(ag, "kiem_dinh")), 3)
+        the = next(x for x in self.vp.ds_the() if x["loai"] == "kd_cho_ban")
+        self.assertEqual(sorted(x["ma"] for x in the["loi"]), sorted([ag["id"], loi["codex"]["id"]]))
+        self.lenh("tra_loi_the", id=the["id"], loi=ag["id"], chon="bo_qua")
+        the = next(x for x in self.vp.ds_the() if x["loai"] == "kd_cho_ban")
+        self.assertEqual([x["ma"] for x in the["loi"]], [loi["codex"]["id"]], "còn lỗi chờ thì giữ thẻ")
+        self.assertEqual(self.vp.db.mot("SELECT trang_thai FROM kd_loi WHERE id=?", (ag["id"],))["trang_thai"], "bo_qua")
+
+    def test_truong_kiem_dinh_tra_loi_sai_mau_thi_hoi_ban(self):
+        os.environ["GIA_KD_RAC"] = "1"
+        self.addCleanup(os.environ.pop, "GIA_KD_RAC", None)
+        kd, loi = self.ban_xong()
+        self.assertEqual((loi["antigravity"]["trang_thai"], loi["antigravity"]["vong"]), ("cho_ban", 1), "không tốn thêm vòng")
+        self.assertIn("Tôi đã xem", self.trao_doi(loi["antigravity"], "app")[0])
+
+    def test_doc_dong_xet(self):
+        from vanphong.p_kiem_dinh import doc_xet
+        import unicodedata
+        self.assertEqual(doc_xet("- **RÚT** **K12** | đúng\n* GIỮ [K3]: vẫn lỗi\n- rút K4 — ok\nlinh tinh"),
+                         {12: ("RÚT", "đúng"), 3: ("GIỮ", "vẫn lỗi"), 4: ("RÚT", "ok")})
+        self.assertEqual(doc_xet(unicodedata.normalize("NFD", "- GIỮ K7 | x")), {7: ("GIỮ", "x")})
 
     def test_khong_hoi_khi_con_viec_mo_hoac_khong_kiem(self):
         os.environ["GIA_TN"] = "cho"

@@ -97,6 +97,11 @@ CONG_CU = {
                      {"pham_vi": S, "tep": S, "mo_ta": S, "noi_dung": S, "thay_cho": S}, ("tep", "mo_ta", "noi_dung")),
     # ----- trợ lý của công ty (chỉ xem) -----
     "xem_cac_phong": _o("Tóm tắt mọi phòng (dự án): số việc xong, việc đang dở, số thẻ chờ người dùng bấm.", {}),
+    "tra_loi_kiem_dinh": _o(
+        "Trả lời từng lỗi phòng Kiểm định gửi. ma: mã lỗi (K12). dong_y=true thì noi_dung là phương án sửa; "
+        "dong_y=false thì noi_dung là lý do bác bỏ.",
+        {"tra_loi": {"type": "array", "items": {"type": "object", "properties": {
+            "ma": S, "dong_y": {"type": "boolean"}, "noi_dung": S}, "required": ["ma", "dong_y", "noi_dung"]}}}, ("tra_loi",)),
     "xem_phong": _o("Chi tiết một phòng: các việc, người làm, tin nhắn gần đây. ten: tên phòng như trong xem_cac_phong.",
                     {"ten": S}, ("ten",)),
     "tim_trong_phong": _o("Tìm theo từ khóa trong tin nhắn và việc của mọi phòng (hoặc chỉ phòng ten).", {"tu_khoa": S, "ten": S}, ("tu_khoa",)),
@@ -118,7 +123,7 @@ MO_TA_TRO_LY = {  # cùng công cụ, lời mô tả riêng cho trợ lý
 
 THEO_VAI = {
     "truong_nhom": ["giao_viec", "tra_loi_nhan_vien", "tra_lai_viec", "de_xuat_gop", "hoi_nguoi_dung",
-                    "trinh_ke_hoach", "xem_bang_viec",
+                    "trinh_ke_hoach", "xem_bang_viec", "tra_loi_kiem_dinh",
                     "ghi_bai_hoc", "phan_vai", "de_xuat_ky_nang", "ghi_bai_thu", "tim_lich_su", "ghi_bo_nho", "doc_ky_nang", "ghi_ky_nang", "doc_tai_lieu"],
     "nhan_vien": ["nhan_viec", "bao_cao_xong", "hoi_truong_nhom", "tim_lich_su", "ghi_bo_nho", "doc_ky_nang", "ghi_ky_nang", "doc_tai_lieu"],
     "ra_soat": [],

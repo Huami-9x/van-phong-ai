@@ -757,6 +757,7 @@ class PhanKetNoi:
             if not kq["loi"] and not kq["bi_dung"]:
                 self.nhac_ra_soat()
                 self.kd_xet_hoi()
+                self.kd_sau_luot()
         elif t and kn.ma_viec and not kq["loi"]:
             self.sau_luot_nhan_vien(kn, kq)
         self.phat_phan("doi", "viec")
