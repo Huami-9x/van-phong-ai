@@ -1,4 +1,4 @@
-# Văn phòng AI
+# HM Ai Office
 
 App Windows giúp bạn điều phối một đội AI như một công ty nhỏ. Bạn là giám đốc, mỗi dự án là một phòng có trưởng nhóm và nhân viên. Bạn nói việc cần làm với trưởng nhóm, trưởng nhóm lập kế hoạch và giao việc, còn bạn duyệt trước khi thay đổi được đưa vào dự án chính.
 
@@ -18,7 +18,7 @@ App chạy trên máy của bạn và dùng các công cụ AI bạn đã cài v
    git clone https://github.com/Huami-9x/van-phong-ai.git
    ```
 2. Bấm đúp `cai-dat.bat`, chờ tới khi báo "Xong". Windows có thể hỏi trước khi chạy tệp tải từ mạng.
-3. Mở app bằng biểu tượng **Văn phòng AI** trên Desktop.
+3. Mở app bằng biểu tượng **HM Ai Office** trên Desktop.
 
 Cách dùng từng phần: [HUONG-DAN.md](HUONG-DAN.md).
 

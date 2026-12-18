@@ -1,11 +1,11 @@
-# Văn phòng AI 2.0 — hướng dẫn
+# HM Ai Office 2.0 — hướng dẫn
 
 Bản này được viết lại từ đầu theo `docs/VAN-PHONG-AI-TONG-HOP.md` và đã làm xong các bước 1–10 của lộ trình. Bước 11 đã gắn thêm Codex và DeepSeek; Copilot để làm sau.
 
 App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
 
 ## Cài đặt
-1. Bấm đúp `cai-dat.bat`. Lối tắt "Văn phòng AI" trên Desktop sẽ mở bản này.
+1. Bấm đúp `cai-dat.bat`. Lối tắt "HM Ai Office" trên Desktop sẽ mở bản này.
 2. Bấm đúp `chay-thu-tu-dong.bat` để chạy bộ kiểm tra tự động. Bộ này dùng AI giả lập, không tốn lượt.
 3. Bấm đúp `thu-cli-that.bat` để thử với Claude và agy **thật**:
    - chạy trong một dự án tạm, tốn khoảng 5–8 lượt AI;

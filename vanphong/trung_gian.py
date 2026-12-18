@@ -70,7 +70,7 @@ class NoiTrungGian:
     def _khi_loi(self, _, e):
         ma = getattr(e, "status_code", None)
         self.loi = ("Máy trung gian không nhận khóa của app này. Hãy đưa chương trình lên Cloudflare lại theo câu hướng dẫn mới trong app."
-                    if ma == 403 else f"Địa chỉ này không phải máy trung gian của Văn phòng AI (mã {ma})." if ma
+                    if ma == 403 else f"Địa chỉ này không phải máy trung gian của HM Ai Office (mã {ma})." if ma
                     else "Không nối được tới máy trung gian. Kiểm tra mạng và địa chỉ.")
 
     # ---------- chuyển yêu cầu ----------

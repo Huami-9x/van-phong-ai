@@ -1,4 +1,4 @@
-// Máy trung gian giữa điện thoại và app Văn phòng AI (docs/thiet-ke/CLOUDFLARE.md).
+// Máy trung gian giữa điện thoại và app HM Ai Office (docs/thiet-ke/CLOUDFLARE.md).
 // App nối sẵn vào /noi-may-tinh bằng WebSocket; mọi yêu cầu khác được chuyển qua đó. Không lưu nội dung.
 // Mỗi tin là: một dòng JSON, "\n", rồi nội dung thô.
 //   tới app:  {id, pt, duong, dau} | {id, than: true} + khúc | {id, het: true} | {id, huy: true}
@@ -17,7 +17,7 @@ const goi_tin = (dau, than) => {
   return ra;
 };
 const bao = (chu, ma) => new Response(
-  `<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Văn phòng AI</title><p style="font: 18px sans-serif; padding: 24px">${chu}</p>`,
+  `<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HM Ai Office</title><p style="font: 18px sans-serif; padding: 24px">${chu}</p>`,
   { status: ma, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 
 async function dung_khoa(yc, bam) {

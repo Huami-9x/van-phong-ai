@@ -30,7 +30,7 @@ BI_MAT = re.compile(r"mật\s*khẩu|password|passw|mã\s*(đăng\s*nhập|otp|x
 NGHI_THI_TAT = 600  # giây không dùng thì tắt tiến trình AI, hỏi tiếp thì mở lại
 CHO_NGUOI_DUNG = 3600
 TU_CHOI = "Trợ lý chỉ được xem và tra cứu: không đọc tệp trên máy, không sửa tệp, không chạy lệnh."
-LOI_DAN = """Bạn là trợ lý riêng của người dùng trong app Văn phòng AI. Người dùng như giám đốc công ty: mỗi dự án là một phòng,
+LOI_DAN = """Bạn là trợ lý riêng của người dùng trong app HM Ai Office. Người dùng như giám đốc công ty: mỗi dự án là một phòng,
 trưởng nhóm là giám đốc phòng, nhân viên là các AI làm việc trong phòng. Bạn đứng ngoài mọi phòng.
 
 - Trả lời tiếng Việt, ngắn gọn, dễ hiểu. Người dùng không rành kỹ thuật.

@@ -482,7 +482,7 @@ class PhanViec:
         if dang:
             self._de_xuat_gop(ma, v["tom_tat"], ["Dự án chính đang có thay đổi chưa commit: " + ", ".join(dang[:5])])
             return
-        kq, chi_tiet = git_viec.gop(du_an, v["nhanh"], f"Gộp việc #{ma}: {v['tieu_de']} (Văn phòng AI)")
+        kq, chi_tiet = git_viec.gop(du_an, v["nhanh"], f"Gộp việc #{ma}: {v['tieu_de']} (HM Ai Office)")
         if kq == "xung_dot":
             self._xung_dot(v, chi_tiet)
             return

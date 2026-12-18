@@ -509,7 +509,7 @@ class MocVaTienDo(NenLuong):
         (self.da / "b.py").write_text("b\n", "utf-8")
         git(self.da, "add", "-A"), git(self.da, "commit", "-qm", "Gộp việc #9 (Văn phòng AI)")
         ds = self.lenh("ds_moc")["moc"]
-        self.assertEqual([m["ten"] for m in ds], ["Gộp việc #9", "dau"])
+        self.assertEqual([m["ten"] for m in ds], ["Gộp việc #9", "dau"], "lần gộp mang tên app cũ vẫn đọc đúng")
         (self.da / "giao_dien.py").write_text("đang sửa\n", "utf-8")
         self.assertFalse(self.vp.xu_ly("quay_lai", {"id": ds[1]["id"]})["ok"], "có thay đổi chưa lưu thì không đè")
         git(self.da, "checkout", "--", "giao_dien.py")

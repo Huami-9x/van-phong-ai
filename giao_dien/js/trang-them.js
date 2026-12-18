@@ -211,7 +211,7 @@ export function TrangTaiKhoan({ tt, lenh, bao }) {
       <div class="dau-phong"><b>Codex</b><span class="phu">${pb.codex || "chưa cài"}</span><span class="gian"></span>
         ${!pb.codex && html`<button class="nut nho chinh" onClick=${() => lenh("tai_ai", { ai: "codex" })}>Tải Codex</button>`}</div>
       <p>${kq.codex.mo_ta}</p>
-      <p class="ghi-chu">Dùng CLI có sẵn trong app Codex, đăng nhập riêng cho Văn phòng AI. Chỉ dùng cá nhân trên máy này.</p>
+      <p class="ghi-chu">Dùng CLI có sẵn trong app Codex, đăng nhập riêng cho HM Ai Office. Chỉ dùng cá nhân trên máy này.</p>
       <div class="nhom-nut"><button class="nut nho" onClick=${() => lenh("dang_nhap", { ai: "codex" }).then((r) => r.ok && bao(r.chu))}>${kq.codex.da_dang_nhap ? "Đăng nhập lại" : "Đăng nhập"}</button></div>
     </section>
     <section class="phong" aria-label="DeepSeek">

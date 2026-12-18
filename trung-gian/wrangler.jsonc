@@ -1,5 +1,5 @@
 {
-  // Máy trung gian của Văn phòng AI (docs/thiet-ke/CLOUDFLARE.md).
+  // Máy trung gian của HM Ai Office (docs/thiet-ke/CLOUDFLARE.md).
   "name": "van-phong-ai",
   "main": "trung-gian.js",
   "compatibility_date": "2026-12-01",

@@ -1,4 +1,4 @@
-// Gốc giao diện Văn phòng AI (phương án C). Trạng thái lấy từ lõi, cập nhật qua sự kiện.
+// Gốc giao diện HM Ai Office (phương án C). Trạng thái lấy từ lõi, cập nhật qua sự kiện.
 import { html, render, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { goi, nghe_su_kien } from "./api.js";
 import { ap_dung } from "./chu-de.js";
@@ -101,7 +101,7 @@ function App() {
   const mo_hop = (h) => dat_hop(typeof h === "string" ? { loai: h } : h);
   const dong_hop = () => dat_hop(null);
 
-  if (!tt) return html`<p class="dang-tai">Đang mở Văn phòng AI…</p>`;
+  if (!tt) return html`<p class="dang-tai">Đang mở HM Ai Office…</p>`;
   const p = { tt, lenh, bao, mo_hop, xac_nhan };
   let noi_dung;
   if (trang === "kho_ky_nang") noi_dung = html`<${TrangKhoKyNang} ...${p} />`;  // của cả app, không cần mở dự án

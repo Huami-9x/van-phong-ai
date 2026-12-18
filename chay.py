@@ -1,6 +1,6 @@
-"""Mở app Văn phòng AI.
+"""Mở app HM Ai Office.
 
-Cách dùng: bấm đúp lối tắt "Văn phòng AI" trên Desktop (do cai-dat.bat tạo),
+Cách dùng: bấm đúp lối tắt "HM Ai Office" trên Desktop (do cai-dat.bat tạo),
 hoặc chạy:  .venv\\Scripts\\pythonw.exe chay.py
 Thêm --trinh-duyet để mở bằng trình duyệt thay vì cửa sổ riêng (dùng khi cửa sổ riêng lỗi).
 """
@@ -24,7 +24,7 @@ from vanphong.cai_dat import THU_MUC_DU_LIEU, CaiDat  # noqa: E402
 from vanphong.loi import VanPhong  # noqa: E402
 from vanphong.may_chu import tao_may_chu  # noqa: E402
 
-TIEU_DE = "Văn phòng AI"
+TIEU_DE = "HM Ai Office"
 CONG = range(8410, 8430)  # khác bản cũ (8310-8330) để chạy được song song khi cần
 
 

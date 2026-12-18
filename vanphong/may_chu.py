@@ -119,7 +119,7 @@ def tao_may_chu(loi, token: str, cong: int = 0) -> MayChu:
                 if qs.get("ma"):
                     return self._doi_ma(qs["ma"][0])
                 if not (self._dung_token(qs) or self._dung_cookie()):
-                    return self._json({"loi": "Hãy mở app bằng biểu tượng Văn phòng AI trên Desktop."}, 403)
+                    return self._json({"loi": "Hãy mở app bằng biểu tượng HM Ai Office trên Desktop."}, 403)
                 return self._trang_chu()
             if u.path == "/favicon.ico":
                 return self._gui(204, b"", "image/x-icon")

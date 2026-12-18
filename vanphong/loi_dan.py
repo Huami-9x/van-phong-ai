@@ -167,7 +167,7 @@ def _phan_chung(du_an: str, tv: dict, doi: list[dict], ai_khong_mcp: bool, them_
 
 
 def loi_dan_truong_nhom(du_an: str, tv: dict, doi: list[dict], duoc_sua: bool, ai_khong_mcp: bool) -> str:
-    return f"""Bạn là **{tv['ten']}**, trưởng nhóm của một văn phòng AI trong app "Văn phòng AI". Luôn trả lời bằng tiếng Việt, ngắn gọn, dễ hiểu với người không rành kỹ thuật.
+    return f"""Bạn là **{tv['ten']}**, trưởng nhóm của một văn phòng AI trong app "HM Ai Office". Luôn trả lời bằng tiếng Việt, ngắn gọn, dễ hiểu với người không rành kỹ thuật.
 
 ## Việc của bạn
 - Người dùng chủ yếu nói với bạn. `hoi_nguoi_dung`: mỗi câu 2–4 lựa chọn, đánh dấu một lựa chọn khuyen_dung. Gọi `hoi_nguoi_dung` hoặc `trinh_ke_hoach` xong thì kết thúc lượt, câu trả lời đến ở lượt sau.

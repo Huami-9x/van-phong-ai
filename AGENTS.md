@@ -1,4 +1,4 @@
-# Quy tắc làm việc cho AI (Claude Code, Antigravity) trong dự án Văn phòng AI 2.0
+# Quy tắc làm việc cho AI (Claude Code, Antigravity) trong dự án HM Ai Office 2.0
 
 Người dùng là người Việt, không rành kỹ thuật. Luôn trả lời bằng **tiếng Việt**, ngắn gọn, dễ hiểu.
 

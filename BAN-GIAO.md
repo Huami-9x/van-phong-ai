@@ -1,4 +1,4 @@
-# Bàn giao — Văn phòng AI 2.0 (`C:\Claude\van-phong-ai-2`)
+# Bàn giao — HM Ai Office 2.0 (`C:\Claude\van-phong-ai-2`)
 
 Căn cứ duy nhất là `docs/VAN-PHONG-AI-TONG-HOP.md`, người dùng đã duyệt.
 

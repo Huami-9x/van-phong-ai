@@ -1,6 +1,6 @@
 """Git cho phiếu việc (mục 4.4, 4.5): worktree theo việc, phạm vi tệp, commit, gộp, hoàn tác.
 
-Chỉ app chạy các lệnh làm đổi kho. Commit của app mang tên "Văn phòng AI".
+Chỉ app chạy các lệnh làm đổi kho. Commit của app mang tên "HM Ai Office".
 """
 
 import re
@@ -168,7 +168,7 @@ def _doc_moc(ra: str) -> list[dict]:
     for x in ra.split("\x1e"):
         o = x.strip("\n").split("\x1f")
         if len(o) >= 3:
-            kq.append({"id": o[0], "luc": int(o[1]), "ten": o[2].removesuffix(" (Văn phòng AI)"),
+            kq.append({"id": o[0], "luc": int(o[1]), "ten": o[2].removesuffix(" (HM Ai Office)").removesuffix(" (Văn phòng AI)"),
                        "tep": [d for d in o[3].splitlines() if d.strip()] if len(o) > 3 else []})
     return kq
 

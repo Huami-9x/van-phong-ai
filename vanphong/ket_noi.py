@@ -718,7 +718,7 @@ class KetNoiCodex(KetNoiRPC):
 
     def mo_may(self):
         self._mo_rpc(["app-server", "-c", "analytics.enabled=false", "-c", "feedback.enabled=false"])
-        self._goi("initialize", {"clientInfo": {"name": "van_phong_ai", "title": "Văn phòng AI", "version": "2.0"}}, thoi_gian=60)
+        self._goi("initialize", {"clientInfo": {"name": "van_phong_ai", "title": "HM Ai Office", "version": "2.0"}}, thoi_gian=60)
         self._ghi({"method": "initialized"})
 
     def start(self):

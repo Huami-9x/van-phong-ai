@@ -8,7 +8,7 @@ from .tien_ich import chay_lenh
 
 THU_MUC_DU_LIEU = ".van-phong-ai"
 # Commit do app tạo (dự án mới, commit đầu tiên) mang tên app, không cần người dùng đặt git user
-TEN_GIT = ["-c", "user.name=Văn phòng AI", "-c", "user.email=van-phong-ai@may-cuc-bo"]
+TEN_GIT = ["-c", "user.name=HM Ai Office", "-c", "user.email=van-phong-ai@may-cuc-bo"]
 TEN_CAM = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 TEN_DANH_RIENG = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
 
@@ -68,7 +68,7 @@ def khoi_tao_git(duong: str | Path) -> None:
     chuan_bi_du_lieu(p)
     if git(p, "rev-parse", "--verify", "HEAD")[0] != 0:
         git(p, "add", "-A")
-        ma, ra = git(p, *TEN_GIT, "commit", "--allow-empty", "-m", "Bắt đầu dự án (Văn phòng AI)")
+        ma, ra = git(p, *TEN_GIT, "commit", "--allow-empty", "-m", "Bắt đầu dự án (HM Ai Office)")
         if ma != 0:
             raise LoiDuAn(f"Không tạo được commit đầu tiên: {ra}")
 

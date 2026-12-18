@@ -20,7 +20,7 @@ from .trung_gian import NoiTrungGian
 
 # Câu người dùng chép cho một AI bất kỳ. Chỉ có bản băm của khóa, không có bí mật nào.
 HUONG_DAN_CLOUDFLARE = """\
-Hãy hướng dẫn tôi từng bước đưa "máy trung gian" của app Văn phòng AI lên tài khoản Cloudflare miễn phí của tôi, để điều khiển app từ điện thoại.
+Hãy hướng dẫn tôi từng bước đưa "máy trung gian" của app HM Ai Office lên tài khoản Cloudflare miễn phí của tôi, để điều khiển app từ điện thoại.
 
 Cách làm việc với tôi:
 - Tôi không rành kỹ thuật. Nói tiếng Việt, mỗi lần chỉ một bước, chờ tôi báo kết quả rồi mới sang bước sau.
@@ -41,7 +41,7 @@ Các bước:
    npx.cmd --yes wrangler@4 deploy --var BAM_KHOA:{bam}
    - Nếu nó hỏi đăng ký tên miền con workers.dev thì chọn có, rồi đặt một tên ngắn không dấu. Nhắc tôi: tên này nằm trong địa chỉ, ai có địa chỉ đều thấy.
    - Nếu nó báo "Could not automatically register ... as your workers.dev subdomain" (hay gặp khi AI chạy lệnh thay tôi): bảo tôi mở https://dash.cloudflare.com, vào Compute, Workers & Pages một lần, rồi chạy lại lệnh. Vẫn lỗi thì chép hai tệp trung-gian.js và wrangler.jsonc sang một thư mục mới có tên khác, rồi chạy lại lệnh trong thư mục đó.
-6. Lệnh trên in ra một địa chỉ dạng https://van-phong-ai.<tên của tôi>.workers.dev. Bảo tôi chép địa chỉ đó, vào app Văn phòng AI, mở Cài đặt, mục "Điều khiển từ điện thoại", dán vào ô địa chỉ, bấm Lưu địa chỉ, rồi bật điều khiển. Địa chỉ mới tạo có thể phải chờ vài phút mới dùng được.
+6. Lệnh trên in ra một địa chỉ dạng https://van-phong-ai.<tên của tôi>.workers.dev. Bảo tôi chép địa chỉ đó, vào app HM Ai Office, mở Cài đặt, mục "Điều khiển từ điện thoại", dán vào ô địa chỉ, bấm Lưu địa chỉ, rồi bật điều khiển. Địa chỉ mới tạo có thể phải chờ vài phút mới dùng được.
 
 Nếu có lỗi, hỏi tôi nguyên văn dòng báo lỗi rồi mới chỉ cách sửa.
 """

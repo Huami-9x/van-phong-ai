@@ -186,7 +186,7 @@ def main():
                     r = _goi_app("/api/noi-bo/mcp", {"cong_cu": ten, "tham_so": ts}, thoi_gian=120)
                     kq, loi = r.get("text", ""), bool(r.get("loi"))
                 except Exception as e:
-                    kq, loi = f"Không gọi được app Văn phòng AI: {e}", True
+                    kq, loi = f"Không gọi được app HM Ai Office: {e}", True
             tra(id_, {"content": [{"type": "text", "text": kq}], "isError": loi})
         elif pt == "ping":
             tra(id_, {})

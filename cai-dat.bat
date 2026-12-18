@@ -1,5 +1,5 @@
 @echo off
-REM Cai dat Van phong AI (ban moi): moi truong Python, pywebview, thu vien giao dien, loi tat tren Desktop.
+REM Cai dat HM Ai Office (ban moi): moi truong Python, pywebview, thu vien giao dien, loi tat tren Desktop.
 cd /d "%~dp0"
 where python >nul 2>&1
 if errorlevel 1 (
@@ -28,6 +28,6 @@ if errorlevel 1 (
 echo   Dang tao loi tat tren Desktop...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tao-loi-tat.ps1"
 echo.
-echo   Xong! Bam dup bieu tuong "Van phong AI" tren Desktop de mo app.
+echo   Xong! Bam dup bieu tuong "HM Ai Office" tren Desktop de mo app.
 echo.
 pause
