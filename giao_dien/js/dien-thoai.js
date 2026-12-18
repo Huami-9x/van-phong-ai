@@ -16,10 +16,16 @@ export function CaiDatDienThoai({ lenh }) {
   const mo_qr = async () => { const kq = await lenh("dien_thoai_qr"); if (kq.ok) dat_qr(kq.link); };
   return html`<label class="nhan">Điều khiển từ điện thoại</label>
     <label class="cong-tac"><input type="checkbox" checked=${tt.bat}
-      onChange=${(e) => { dat_qr(null); goi(e.target.checked ? "dien_thoai_bat" : "dien_thoai_tat"); }} />
+      onChange=${async (e) => { dat_qr(null); const o = e.target;
+        if (!(await goi(o.checked ? "dien_thoai_bat" : "dien_thoai_tat")).ok) { o.checked = tt.bat; goi("dien_thoai"); } }} />
       Bật điều khiển từ điện thoại</label>
     <p class="ghi-chu">Đi qua Tailscale, mạng riêng giữa máy này và điện thoại của bạn. Cần cài và đăng nhập Tailscale trên cả hai máy.
       Máy tính phải bật, không ngủ, và để app mở.</p>
+    ${tt.link_bat && html`<p class="canh-bao">Mạng Tailscale của bạn chưa bật tính năng Serve. Mở link dưới đây bằng trình duyệt
+      (đăng nhập Tailscale nếu nó hỏi), bấm bật, rồi đánh dấu lại ô trên.</p>
+      <div class="hang-so" style="flex-wrap: nowrap"><input class="o-chu" style="flex: 1; min-width: 0" readonly value=${tt.link_bat}
+        aria-label="Link bật Serve của Tailscale" onFocus=${(e) => e.target.select()} />
+        <button class="nut nho" onClick=${() => navigator.clipboard.writeText(tt.link_bat)}>Sao chép</button></div>`}
     ${tt.bat && !tt.host && html`<p class="canh-bao">Đã bật nhưng chưa nối được Tailscale. Mở Tailscale trên máy tính rồi bấm
       <button class="nut nho" onClick=${() => goi("dien_thoai_bat")}>Thử lại</button></p>`}
     ${tt.host && html`<p class="ghi-chu">Địa chỉ trong mạng Tailscale: https://${tt.host}</p>

@@ -15,12 +15,15 @@ UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.1
 class TailscaleGia:
     """Thay cho lệnh tailscale: ghi lại các lệnh đã gọi."""
     def __init__(self, chay=True):
-        self.da_goi, self.chay = [], chay
+        self.da_goi, self.chay, self.serve_chua_bat = [], chay, False
 
     def __call__(self, lenh, thoi_gian=60, **k):
         self.da_goi.append(lenh[1:])
         if lenh[1] == "status":
             return 0, json.dumps({"BackendState": "Running" if self.chay else "NeedsLogin", "Self": {"DNSName": HOST + "."}})
+        if self.serve_chua_bat and lenh[1] == "serve":  # tailscale đứng chờ người dùng bật, app hết giờ chờ
+            return -1, ("Command '...' timed out after 30 seconds\nServe is not enabled on your tailnet.\nTo enable, visit:\n\n"
+                        "         https://login.tailscale.com/f/serve?node=abc123\n")
         return 0, ""
 
 
@@ -132,6 +135,19 @@ class DienThoai(MayChuTest):
         self.assertFalse(kq["ok"])
         self.assertIn("chưa đăng nhập", kq["loi"])
         self.assertFalse(self.cd["dien_thoai"]["bat"])
+
+    def test_serve_chua_bat_thi_hien_link(self):
+        self.ts.serve_chua_bat = True
+        kq = self.lenh("dien_thoai_bat")
+        self.assertFalse(kq["ok"])
+        self.assertIn("https://login.tailscale.com/f/serve?node=abc123", kq["loi"])
+        tt = self.lenh("dien_thoai")
+        self.assertFalse(tt["bat"])
+        self.assertEqual(tt["link_bat"], "https://login.tailscale.com/f/serve?node=abc123")
+        self.ts.serve_chua_bat = False
+        tt = self.lenh("dien_thoai_bat")
+        self.assertTrue(tt["bat"])
+        self.assertEqual(tt["link_bat"], "", "bật được rồi thì bỏ link")
 
     def test_ten_may(self):
         self.assertEqual(p_dien_thoai.ten_may(UA), "iPhone, Safari")

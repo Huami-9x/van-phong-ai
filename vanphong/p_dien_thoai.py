@@ -7,6 +7,7 @@ App vẫn chỉ nghe ở 127.0.0.1; `tailscale serve` nhận kết nối trong m
 import hashlib
 import json
 import os
+import re
 import secrets
 import shutil
 import time
@@ -37,6 +38,7 @@ def ten_may(ua: str) -> str:
 
 class PhanDienThoai:
     dt_host = ""  # tên máy Tailscale đang mở cổng; rỗng = tắt
+    dt_link_bat = ""  # Tailscale đòi người dùng bật Serve cho mạng của họ: link để bật
 
     def _dt(self) -> dict:
         return {"bat": False, "ma_bam": [], "lan_cuoi": None, **(self.cd.get("dien_thoai") or {})}
@@ -61,8 +63,17 @@ class PhanDienThoai:
         ten = ((tt.get("Self") or {}).get("DNSName") or "").rstrip(".")
         if tt.get("BackendState") != "Running" or not ten:
             raise LoiDuAn("Tailscale chưa đăng nhập hoặc đang tắt. Mở Tailscale trên máy tính, đăng nhập, rồi bấm Bật lại.")
-        self._tailscale("serve", "--bg", "--https=443", f"http://127.0.0.1:{urlparse(self.url_app).port}")
-        self.dt_host = ten
+        try:
+            self._tailscale("serve", "--bg", "--https=443", f"http://127.0.0.1:{urlparse(self.url_app).port}")
+        except LoiDuAn as e:
+            # chưa bật Serve thì lệnh đứng chờ người dùng mở link, app hết giờ chờ
+            link = re.search(r"https://login\.tailscale\.com/\S+", str(e))
+            if not link:
+                raise
+            self.dt_link_bat = link.group(0)
+            raise LoiDuAn("Mạng Tailscale của bạn chưa bật tính năng Serve. Mở link này, bấm bật, rồi bật lại ở đây: "
+                          + self.dt_link_bat) from None
+        self.dt_host, self.dt_link_bat = ten, ""
 
     def _dt_dong_cong(self):
         if self.dt_host:
@@ -95,7 +106,8 @@ class PhanDienThoai:
     # ---------- lệnh giao diện ----------
     def lenh_dien_thoai(self, d=None):
         dt = self._dt()
-        return {"bat": dt["bat"], "host": self.dt_host, "so_may": len(dt["ma_bam"]), "lan_cuoi": dt["lan_cuoi"]}
+        return {"bat": dt["bat"], "host": self.dt_host, "so_may": len(dt["ma_bam"]), "lan_cuoi": dt["lan_cuoi"],
+                "link_bat": self.dt_link_bat}
 
     def lenh_dien_thoai_bat(self, d):
         self._dt_mo_cong()

@@ -20,7 +20,10 @@ def chay_lenh(lenh: list[str], cwd: str | Path | None = None, thoi_gian: float =
         return kq.returncode, ((kq.stdout or "") + (kq.stderr or "")).strip("\r\n").rstrip()  # giữ dấu cách đầu: " M tệp" của git status
     except FileNotFoundError:
         return -1, f"Không tìm thấy chương trình {lenh[0]}"
-    except (OSError, subprocess.TimeoutExpired) as e:
+    except subprocess.TimeoutExpired as e:  # giữ phần đã in ra: lệnh đứng chờ thường đã nói nó chờ gì
+        ra = [x.decode("utf-8", "replace") if isinstance(x, bytes) else x for x in (e.stdout, e.stderr) if x]
+        return -1, "\n".join([str(e), *ra]).strip()
+    except OSError as e:
         return -1, str(e)
 
 

@@ -10,7 +10,7 @@ Cách làm với người dùng:
 
 ## Trạng thái (15/12/2026, đầu phiên)
 - **Bước 1–10 đã xong** trong đợt làm liền một mạch theo yêu cầu của người dùng. **Bước 11:** đã gắn Codex và DeepSeek, còn Copilot.
-- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, `test_tro_ly.py`, `test_kiem_dinh.py`, `test_dien_thoai.py`, 181 bài, đều đạt (khoảng 6 phút).
+- Bộ kiểm tra tự động: `tests/test_buoc_1.py`, `test_luong.py`, `test_ra_soat.py`, `test_chuc_nang_moi.py`, `test_tro_ly.py`, `test_kiem_dinh.py`, `test_dien_thoai.py`, 182 bài, đều đạt (khoảng 6 phút).
   - Chạy với CLI giả lập trong `tests/gia/` (`claude_gia.py` nói stream-json, `agy_gia.py` nói ACP).
   - Chạy trên máy: `chay-thu-tu-dong.bat`.
 - **Chưa thử với CLI thật.** Người dùng cần chạy `thu-cli-that.bat` rồi gửi `thu-cli-that-ket-qua.txt`. Tệp này kiểm:
@@ -164,6 +164,7 @@ Thiết kế đã duyệt nằm ở TONG-HOP mục 2.1, 3.1, 9, 10.
   - `may_chu.py`: yêu cầu có Host `loi.dt_host` hoặc `X-Forwarded-For` là từ điện thoại, phải có cookie `vanphong_dt` đúng (kể cả khi có mã giao diện). `/?ma=` qua điện thoại cấp cookie này (Secure, Lax, 1 năm).
 - Bước 2 xong: `giao_dien/js/dien-thoai.js` (`CaiDatDienThoai`, trong hộp Cài đặt sau mục Trợ lý): công tắc Bật, Thử lại, nút Mở trên điện thoại (QR tự ẩn sau 2 phút), số điện thoại đã vào, lần cuối, Đổi mã (bấm hai lần). QR vẽ bằng `giao_dien/thu-vien/qrcode.js` (qrcode-generator 1.4.4, MIT, nạp bằng thẻ script trong `index.html`, tải qua `tai-thu-vien.ps1`).
 - Bước 3 xong: màn hẹp (≤760px, `@media` cuối phần bố cục trong `app.css`): thanh bên thành menu trượt (`thanh-ben.js`, `HEP`, `mo_ngan`, lớp phủ `.man-che`; không đổi `thu_gon_thanh_ben` của máy tính), bảng việc 1 cột, ô nhập 16px (iPhone khỏi tự phóng to).
+- Thử trên máy người dùng (18/12): Tailscale chưa bật Serve thì `tailscale serve --bg` đứng chờ người dùng mở link `login.tailscale.com/f/serve?...`. `chay_lenh` nay giữ phần đã in ra khi hết giờ; `_dt_mo_cong` lấy link vào `dt_link_bat`, Cài đặt hiện link + Sao chép; ô tích trả về đúng khi bật hỏng.
 - Còn: bước 4 (thử thật, cần người dùng cài Tailscale). Chưa thử Tailscale thật: chưa chắc Serve giữ nguyên Host hay đổi, nên app nhận cả hai cách.
 
 ## Lỗi để sửa sau
