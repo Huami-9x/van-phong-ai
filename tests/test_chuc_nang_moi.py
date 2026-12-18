@@ -135,7 +135,7 @@ class KyNang(NenLuong):
         return self.vp.tv(ma)["ky_nang"]
 
     def test_vai_moi_hoi_mot_lan_roi_nho(self):
-        self.assertEqual(self.cua("truong_nhom"), ["hoi-truoc-lam-sau", "ra-soat-git-diff"])
+        self.assertEqual(self.cua("truong_nhom"), ["hoi-truoc-lam-sau", "ra-soat-git-diff", "soat-ke-hoach-truoc-khi-lam"])
         self.assertEqual(self.goi, [], "mở dự án thường không tốn lượt")
         self.lenh("chia_ky_nang")
         self.cho(lambda: self.cua("laptrinh1") == ["viet-test"], mo_ta="chia xong")
@@ -384,7 +384,7 @@ class TruongNhomTuQuyet(NenLuong):
 
 
 class XepLoaiLenh(unittest.TestCase):
-    G = r"C:\Claude\App lọc âm ,  mic\.van-phong-ai\viec\1"
+    G = r"C:\du-an\App bán hàng ,  kho\.van-phong-ai\viec\1"
 
     def loai(self, mong, *ds):
         for x in ds:
@@ -416,8 +416,8 @@ class XepLoaiLenh(unittest.TestCase):
                   "type C:\\Users\\a\\Documents\\b.txt", "pip install x", "npm i -g x",
                   "winget install x", "reg add HKCU\\x", "taskkill /im a.exe", "curl https://a.com/x", "curl http://localhost/ https://a.com",
                   "cat .env", "dir env:", "type C:\\Users\\a\\.claude\\x", "powershell -enc " + "A" * 40, "iex $x", "gh repo view", "Kết nối mạng: https://a.com\npython a.py", "")
-        self.assertEqual(xep_loai("git status", self.G, r"C:\Claude")[0], "thuong", "chạy ở thư mục khác")
-        self.assertEqual(xep_loai("del a", self.G, r"C:\Claude")[0], "nhay_cam", "xóa ở thư mục khác")
+        self.assertEqual(xep_loai("git status", self.G, r"C:\du-an")[0], "thuong", "chạy ở thư mục khác")
+        self.assertEqual(xep_loai("del a", self.G, r"C:\du-an")[0], "nhay_cam", "xóa ở thư mục khác")
 
 
 class TruongNhomDuyetLenh(NenLuong):
@@ -724,7 +724,7 @@ class DeepSeek(NenLuong):
 
 class NutTuDuyet(NenLuong):
     def test_loc_tu_duyet(self):
-        G = r"C:\Claude\x"
+        G = r"C:\du-an\x"
         for l in ("pytest -q", "pip install numpy", "winget install ffmpeg", "curl -o a.zip https://github.com/a.zip", "rm -r dist", "echo x > a.txt",
                   "Remove-Item Env:QT_X -ErrorAction SilentlyContinue; python a.py", 'Remove-Item -LiteralPath "$env:TEMP\\a.png", "$env:TEMP\\b.json" -Force',
                   "python C:\\khac\\a.py", "Remove-Item $env:TEMP\\a.log", "Kết nối mạng: https://github.com\npython a.py"):
@@ -883,7 +883,7 @@ class KhongDungIm(NenLuong):
 class DuongDanCoDauPhay(NenLuong):
     def test_chan_thu_muc_moi_va_bao_cho_du_an_cu(self):
         cha = Path(self.da).parent
-        x = cha / "lọc âm, mới"
+        x = cha / "bán hàng, mới"
         x.mkdir()
         dang_mo = self.vp.du_an["duong_dan"]
         for lenh, d in (("mo_du_an", {"duong_dan": str(x)}), ("tao_du_an", {"thu_muc_cha": str(x), "ten": "tên thường"})):

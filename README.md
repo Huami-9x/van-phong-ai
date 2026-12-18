@@ -42,7 +42,6 @@ Hãy lấy câu hướng dẫn **trong app của bạn**, đừng dùng câu c�
 - Nội dung bạn gửi cho AI vẫn đi tới hãng của AI đó, như khi bạn dùng trực tiếp.
 
 ## Dành cho người sửa code
-- Quy tắc làm việc: [AGENTS.md](AGENTS.md). Cấu trúc code và trạng thái: [BAN-GIAO.md](BAN-GIAO.md).
 - Chạy bộ kiểm tra (dùng AI giả lập, không tốn lượt):
   ```powershell
   .venv\Scripts\python -m unittest discover -s tests

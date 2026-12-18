@@ -1,8 +1,8 @@
-﻿# Tạo lối tắt "HM Ai Office" trên Desktop trỏ vào bản mới (van-phong-ai-2). Xóa lối tắt mang tên cũ.
+﻿# Tạo lối tắt "HM Ai Office" trên Desktop trỏ vào bản mới. Xóa lối tắt mang tên cũ.
 $goc = Split-Path -Parent $MyInvocation.MyCommand.Path
 $shell = New-Object -ComObject WScript.Shell
 $desktop = [Environment]::GetFolderPath('Desktop')
-foreach ($ten in 'Nhóm Chat AI.lnk', 'Văn phòng AI.lnk') {
+foreach ($ten in 'Văn phòng AI.lnk') {
     $cu = Join-Path $desktop $ten
     if (Test-Path -LiteralPath $cu) {
         Remove-Item -LiteralPath $cu -Force

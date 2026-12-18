@@ -91,7 +91,7 @@ export function HopCaiDat({ tt, lenh, dong, bao }) {
 function OThuMuc({ id, gia_tri, dat, nhan }) {
   return html`<label class="nhan" for=${id}>${nhan}</label>
     <div class="hang-so" style="flex-wrap: nowrap">
-      <input id=${id} class="o-chu" style="flex: 1; width: auto; min-width: 0" placeholder="Ví dụ: C:\\Claude\\du-an-cua-toi" value=${gia_tri} onInput=${(e) => dat(e.target.value)} />
+      <input id=${id} class="o-chu" style="flex: 1; width: auto; min-width: 0" placeholder="Ví dụ: C:\\du-an\\du-an-cua-toi" value=${gia_tri} onInput=${(e) => dat(e.target.value)} />
       <button class="nut" type="button" onClick=${async () => { const d = await chon_thu_muc(); if (d) dat(d); }}
         title="Chọn bằng hộp thư mục của Windows (chỉ có trong cửa sổ app)">Chọn…</button>
     </div>`;
@@ -162,7 +162,7 @@ export function HopDuAnMoi({ tt, lenh, dong }) {
     <form onSubmit=${tao} style="display: flex; flex-direction: column; gap: 10px">
       <${OThuMuc} id="moi-cha" gia_tri=${cha} dat=${dat_cha} nhan="Đặt trong thư mục" />
       <label class="nhan" for="moi-ten">Tên dự án <small class="ghi-chu">(thư mục sẽ được đặt không dấu)</small></label>
-      <input id="moi-ten" class="o-chu" placeholder="Ví dụ: quay-video-dong-hang" value=${ten} onInput=${(e) => dat_ten(e.target.value)} />
+      <input id="moi-ten" class="o-chu" placeholder="Ví dụ: web-ban-giay" value=${ten} onInput=${(e) => dat_ten(e.target.value)} />
       <label class="nhan">Mục đích dự án
         <textarea class="o-chu" rows="3" required placeholder="Ví dụ: làm SEO cho website bán giày, mục tiêu lên top 10 Google trong 3 tháng" value=${muc_dich} onInput=${(e) => dat_md(e.target.value)}></textarea></label>
       <${OTaiLieu} ds=${tai_lieu} dat=${dat_tl} />

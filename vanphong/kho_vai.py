@@ -11,9 +11,9 @@ from .tien_ich import doc_json, ghi_json
 TRUONG_NHOM, CA_DOI = "truong-nhom", "ca-doi"
 CO_SAN = {slug(ten): {"ten": ten, "ky_nang": ky_nang.split(), "da_xem": []} for ten, ky_nang in (  # tên vai khớp nganh_nghe.py
     ("Cả đội", ""),
-    ("Trưởng nhóm", "hoi-truoc-lam-sau ra-soat-git-diff"),
+    ("Trưởng nhóm", "hoi-truoc-lam-sau ra-soat-git-diff soat-ke-hoach-truoc-khi-lam"),
     ("Lập trình", "test-driven-development systematic-debugging"),
-    ("Kiểm thử", "exploratory-testing test-planning systematic-debugging"),
+    ("Kiểm thử", "exploratory-testing test-planning systematic-debugging so-tai-lieu-voi-code"),
     ("Thiết kế giao diện", "ba-huong-giao-dien man-hinh-app frontend-design better-accessibility"),
     ("Thiết kế", "ba-huong-giao-dien man-hinh-app frontend-design better-accessibility"),
     ("Biên tập ý tưởng", "content-pillars content-calendar"),

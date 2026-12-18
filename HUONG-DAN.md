@@ -1,15 +1,11 @@
 # HM Ai Office 2.0 — hướng dẫn
 
-Bản này được viết lại từ đầu theo `docs/VAN-PHONG-AI-TONG-HOP.md` và đã làm xong các bước 1–10 của lộ trình. Bước 11 đã gắn thêm Codex và DeepSeek; Copilot để làm sau.
-
-App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
-
 ## Cài đặt
 1. Bấm đúp `cai-dat.bat`. Lối tắt "HM Ai Office" trên Desktop sẽ mở bản này.
 2. Bấm đúp `chay-thu-tu-dong.bat` để chạy bộ kiểm tra tự động. Bộ này dùng AI giả lập, không tốn lượt.
 3. Bấm đúp `thu-cli-that.bat` để thử với Claude và agy **thật**:
    - chạy trong một dự án tạm, tốn khoảng 5–8 lượt AI;
-   - kết quả ghi vào `thu-cli-that-ket-qua.txt`, gửi tệp này cho Claude.
+   - kết quả ghi vào `thu-cli-that-ket-qua.txt`, gửi tệp này cho AI đang sửa app giúp bạn.
 
 ## Cách làm việc
 1. **Mở dự án.** Ở thanh bên (thu nhỏ hay mở rộng bằng nút khung có vạch dọc ở góc trên bên trái), bấm "Mở thư mục" hoặc "Dự án mới".
@@ -62,7 +58,7 @@ App cũ ở `C:\Claude\van-phong-ai` vẫn giữ nguyên.
 - Chọn AI dự phòng trong ⚙ ở khung chat của từng người.
 
 ## Danh sách dự án
-- Tên thư mục dự án (và thư mục chứa nó) không dùng dấu phẩy hay dấu chấm phẩy, vì app làm ra dễ bị lỗi "no Qt platform plugin". Tạo dự án mới thì app tự đặt thư mục không dấu, ví dụ "Lọc âm, mic" thành `loc-am-mic`. Mở thư mục có sẵn mà có hai dấu đó thì app nhắc bạn đổi tên trước.
+- Tên thư mục dự án (và thư mục chứa nó) không dùng dấu phẩy hay dấu chấm phẩy, vì app làm ra dễ bị lỗi "no Qt platform plugin". Tạo dự án mới thì app tự đặt thư mục không dấu, ví dụ "Bán hàng, kho" thành `ban-hang-kho`. Mở thư mục có sẵn mà có hai dấu đó thì app nhắc bạn đổi tên trước.
 - Bấm tên dự án để mở, các trang của nó bung ra ngay bên dưới. Thứ tự dự án giữ nguyên.
 - Di chuột vào tên dự án để **ghim** lên đầu hoặc bỏ khỏi danh sách. Nút ba vạch cạnh chữ DỰ ÁN để sắp xếp.
 - **Trợ lý** là bong bóng tròn nổi trên mọi trang. Kéo đi đâu cũng được, bấm để mở, thả vào dấu ✕ ở đáy để ẩn. Bấm “Trợ lý” ở cuối thanh bên để hiện lại. Trên điện thoại, bong bóng nằm ở góc dưới bên phải, kéo đi không làm đổi chỗ trên máy tính. Nút “Tới đâu rồi?” cho xem việc của mọi dự án, không tốn lượt AI. Số đỏ là số thẻ đang chờ bạn bấm.
