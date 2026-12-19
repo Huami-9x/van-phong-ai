@@ -21,8 +21,8 @@ GOC = Path(__file__).resolve().parent
 sys.path.insert(0, str(GOC))
 
 from vanphong.cai_dat import THU_MUC_DU_LIEU, CaiDat  # noqa: E402
-from vanphong.loi import VanPhong  # noqa: E402
 from vanphong.may_chu import tao_may_chu  # noqa: E402
+from vanphong.nhieu_du_an import ToaNha  # noqa: E402
 from vanphong.thong_bao import theo_doi  # noqa: E402
 
 TIEU_DE = "HM Ai Office"
@@ -81,7 +81,7 @@ def main():
         if not khoa:
             bao_dang_chay()
             return
-        loi = VanPhong(CaiDat())
+        loi = ToaNha(CaiDat())
         token = secrets.token_hex(16)
         may = tim_cong(lambda c: tao_may_chu(loi, token, c))
         url = f"http://127.0.0.1:{may.server_address[1]}/"

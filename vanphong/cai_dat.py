@@ -27,7 +27,8 @@ SAP_XEP_DU_AN = ("co_dinh", "moi_nhat", "a_z")
 CHE_DO = ("sang", "toi", "he_thong")
 
 MAC_DINH = {
-    "du_an_dang_mo": "",
+    "du_an_dang_mo": "",  # đang xem
+    "du_an_mo": [],  # mọi dự án đang mở, kể cả chạy nền
     "du_an_gan_day": [],  # thứ tự cố định, dự án mới thêm đứng đầu
     "du_an_ghim": [],
     "du_an_luc": {},  # đường dẫn -> lần cuối người dùng nhắn tin trong dự án

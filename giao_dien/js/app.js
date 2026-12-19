@@ -1,6 +1,6 @@
 // Gốc giao diện HM Ai Office (phương án C). Trạng thái lấy từ lõi, cập nhật qua sự kiện.
 import { html, render, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
-import { goi, nghe_su_kien } from "./api.js";
+import { dat_du_an_hien, goi, nghe_su_kien } from "./api.js";
 import { ap_dung } from "./chu-de.js";
 import { BangViec } from "./bang-viec.js";
 import { Hop, HopCaiDat, HopCaiDatDuAn, HopDiff, HopDuAnMoi, HopHanMuc, HopMoThuMuc, HopNhatKy, HopQuayLai, HopThanhVien, HopXacNhan } from "./hop.js";
@@ -39,7 +39,7 @@ function App() {
   };
   const tai = async () => {
     const t = await goi("trang_thai");
-    if (t && !t.loi) { ap_dung(t.giao_dien); dat_tt(t); }
+    if (t && !t.loi) { ap_dung(t.giao_dien); dat_du_an_hien(t.du_an && t.du_an.duong_dan); dat_tt(t); }
   };
   const lenh = async (ten, d = {}, im_lang = false) => {
     const kq = await goi(ten, d);
@@ -89,6 +89,14 @@ function App() {
     }, tai);
   }, []);
 
+  useEffect(() => {  // báo app biết bạn đang ngồi đây, để Trợ lý không giành duyệt thay (Tự duyệt mức 3)
+    let luc = 0;
+    const bao_co_mat = () => { if (Date.now() - luc > 5000) { luc = Date.now(); goi("co_mat"); } };
+    const ds = ["pointerdown", "keydown", "wheel", "touchmove"];
+    ds.forEach((x) => addEventListener(x, bao_co_mat, { passive: true, capture: true }));
+    return () => ds.forEach((x) => removeEventListener(x, bao_co_mat, { capture: true }));
+  }, []);
+
   const co_du_an = !!(tt && tt.du_an);
   useEffect(() => {  // số hạn mức còn đổi vì dùng AI ở ngoài app: cửa sổ đang hiện thì mỗi phút hỏi lại
     if (!co_du_an) return;
@@ -133,7 +141,7 @@ function App() {
   const co_doi = tt.du_an && tt.doi.length > 0;
   const co_cot = co_doi && hien_cot && !hep_cot && !tro_chuyen;
   return html`<div class=${"khung" + (co_cot ? " co-cot" : "") + (co_doi && hien_cot && tro_chuyen ? " tro-chuyen" : "")}>
-    <${ThanhBen} tt=${tt} trang=${trang} chon_trang=${dat_trang} mo_hop=${mo_hop} lenh=${lenh}
+    <${ThanhBen} tt=${tt} trang=${trang} chon_trang=${dat_trang} mo_hop=${mo_hop} lenh=${lenh} xac_nhan=${xac_nhan}
       goi_tro_ly=${async () => { if (tt.giao_dien.tro_ly.an) await lenh("giao_dien", { tro_ly: { an: false } }); dat_mtl(true); }} />
     ${noi_dung}
     ${co_doi && html`<${CotPhai} key=${tt.du_an.duong_dan} ...${p} bo_cuc=${bo_cuc} chat=${co_dien ? { ...chat, tab: "chat" } : chat} hien=${hien_cot} hep=${dong_duoc} dat_tab=${(tab) => dat_chat({ ...chat, tab })}

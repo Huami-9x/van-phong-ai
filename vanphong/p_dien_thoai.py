@@ -162,7 +162,7 @@ class PhanDienThoai:
     def lenh_dien_thoai_qr(self, d):
         if not self.dt_host:
             raise LoiDuAn("Hãy bật điều khiển từ điện thoại trước.")
-        return {"link": f"https://{self.dt_host}/?ma={self.tao_ma_mot_lan()}"}
+        return {"link": f"https://{self.dt_host}/?ma={(self.toa or self).tao_ma_mot_lan()}"}
 
     def lenh_dien_thoai_doi_ma(self, d):
         self._dt_ghi(ma_bam=[], lan_cuoi=None)

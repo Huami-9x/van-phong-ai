@@ -24,6 +24,7 @@ Bấm vào ảnh để xem video 64 giây, có nhạc. Video dùng dự án mẫ
 - **Lập đội theo ngành:** phần mềm, SEO, marketing… Đổi được tên, vai, AI và model của từng người.
 - **Duyệt kế hoạch trước khi làm:** trưởng nhóm hỏi lại bằng thẻ chọn, trình kế hoạch, bạn đồng ý thì mới giao việc.
 - **Làm song song mà không giẫm chân nhau:** mỗi việc có thư mục và nhánh Git riêng, mỗi nhân viên chỉ sửa tệp trong phạm vi được giao.
+- **Chạy nhiều dự án cùng lúc:** mỗi dự án có đội AI riêng, đổi qua lại thì dự án kia vẫn làm tiếp ở nền.
 - **Kiểm tra nhiều lớp:** app chạy lệnh test, trưởng nhóm rà soát, người vai Kiểm thử chạy thử cuối mỗi giai đoạn. Phòng Kiểm định cho nhiều AI cùng rà toàn dự án khi bạn bấm.
 - **Xét duyệt lệnh:** lệnh thường do trưởng nhóm đọc và duyệt, lệnh nhạy cảm thì hỏi bạn.
 - **Nhớ và rút kinh nghiệm:** có bộ nhớ dự án, bài học từ lỗi, kinh nghiệm chung theo vai cho mọi dự án, và kỹ năng kèm script để chạy lại việc lặp.
@@ -114,6 +115,7 @@ Click the image to watch the 64-second video (with music). It shows a sample pro
 - **Builds a team for your field:** software, SEO, marketing and more. You can change each member's name, role, AI and model.
 - **Plans before it works:** the lead asks questions on choice cards and presents a plan. Work is assigned only after you approve it.
 - **Works in parallel without collisions:** each task gets its own folder and Git branch, and each member may only edit the files assigned to them.
+- **Runs several projects at once:** each project has its own AI team and keeps working in the background while you switch to another.
 - **Checks work in layers:** the app runs your test command, the lead reviews the result, and a tester tries the product at the end of each stage. On request, several AIs can audit the whole project.
 - **Reviews commands:** the lead reads and approves routine commands. Sensitive ones are sent to you.
 - **Remembers and learns:** project memory, lessons from mistakes, experience shared by role across projects, and skills with saved scripts for repeated work.

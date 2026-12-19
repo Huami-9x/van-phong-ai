@@ -36,6 +36,10 @@ const BO_CUC = [
   ["so_do", "Sơ đồ việc", "Các việc nối với nhau theo thứ tự phải đợi, chat mở khi bạn bấm vào một người."],
 ];
 
+// Nhóm gập trong hộp cài đặt: đóng vẫn giữ chữ đang gõ dở bên trong.
+const Nhom = ({ ten, mo_ta, mo, children }) => html`<details class="nhom-cd" open=${mo}>
+  <summary><span><b>${ten}</b><small>${mo_ta}</small></span><i class="mui">${BT.mui}</i></summary><div>${children}</div></details>`;
+
 const ten_ban = (x) => { const [, truoc, n, t, d, g, p] = /(truoc khoi phuc )?(\d+)-(\d+)-(\d+) (\d+)-(\d+)/.exec(x);
   return `${g}:${p} ngày ${d}/${t}/${n}${truoc ? " (lưu trước lần khôi phục)" : ""}`; };
 
@@ -57,7 +61,7 @@ function CaiDatSaoLuu({ lenh, bao }) {
   const luu_ngay = async (d) => { const kq = await goi_sl({ ...d, ngay: true }); if (kq.ok && !kq.loi) bao("Đã sao lưu xong."); };
   const xem_ban = async () => { const kq = await lenh("khoi_phuc", { ten: chon, xem: true }); if (kq.ok) dat_kp(kq); };
   const khoi_phuc = async () => { dat_dang(true); const kq = await lenh("khoi_phuc", { ten: chon }); dat_kp(null); if (kq.ok) dat_chon(""); await goi_sl({}, true); };
-  return html`<label class="nhan">Sao lưu</label>
+  return html`
     <p class="ghi-chu">Mỗi ngày một lần khi mở app, giữ 10 bản gần nhất. Có: chat, việc, bộ nhớ, bài học, kỹ năng, cài đặt. <b>Không có: code của dự án</b>, key và đăng nhập của các AI.</p>
     <${OThuMuc} id="sl-duong" gia_tri=${duong} dat=${dat_duong} nhan="Thư mục để bản sao" />
     <p class="ghi-chu">Nên chọn thư mục OneDrive hoặc Google Drive để máy hỏng vẫn còn bản sao. Khi đó nội dung chat cũng lên đám mây của bạn.</p>
@@ -104,6 +108,7 @@ export function HopCaiDat({ tt, lenh, dong, bao }) {
     if (kq.ok) { bao("Đã lưu cài đặt."); dong(); }
   };
   return html`<${Hop} tieu_de="Cài đặt" dong=${dong}>
+    <${Nhom} ten="Giao diện" mo_ta="Bố cục, sáng tối, chủ đề màu" mo=${true}>
     <label class="nhan">Bố cục trang Văn phòng</label>
     <div class="chon-che-do" role="group" aria-label="Bố cục trang Văn phòng">
       ${BO_CUC.map(([id, ten]) => html`<button key=${id} class="nut"
@@ -118,14 +123,17 @@ export function HopCaiDat({ tt, lenh, dong, bao }) {
     <p class="ghi-chu">“Theo hệ thống” dùng chủ đề sáng khi Windows đang sáng và chủ đề tối khi Windows đang tối. Bấm chủ đề là đổi ngay.</p>
     <label class="nhan">Chủ đề sáng</label>${luoi("sang", "chu_de_sang")}
     <label class="nhan">Chủ đề tối</label>${luoi("toi", "chu_de_toi")}
-    <label class="nhan">Thông báo khi app không ở trước mặt</label>
+    </${Nhom}>
+    <${Nhom} ten="Thông báo" mo_ta="Khi app không ở trước mặt">
     ${[["taskbar", "Làm sáng biểu tượng app ở thanh tác vụ"], ["noi", "Hiện thông báo nổi của Windows"], ["tin", "Báo cả khi AI nhắn tin cho bạn, không chỉ khi cần bạn quyết"]].map(([k, chu]) => html`
-      <label key=${k} class="cong-tac"><input type="checkbox" checked=${gd.thong_bao[k]} onChange=${(e) => lenh("giao_dien", { thong_bao: { [k]: e.target.checked } })} />
+      <label key=${k} class="cong-tac"><input role="switch" type="checkbox" checked=${gd.thong_bao[k]} onChange=${(e) => lenh("giao_dien", { thong_bao: { [k]: e.target.checked } })} />
         ${chu}</label>`)}
     <p class="ghi-chu">Có trong cửa sổ app, không có khi mở bằng trình duyệt hay điện thoại. Windows đang bật Không làm phiền thì thông báo nổi không hiện.</p>
-    <${CaiDatTroLy} tt=${tt} lenh=${lenh} />
-    <${CaiDatDienThoai} lenh=${lenh} />
-    <${CaiDatSaoLuu} lenh=${lenh} bao=${bao} />
+    </${Nhom}>
+    <${Nhom} ten="Trợ lý" mo_ta="AI, model, những điều trợ lý nhớ"><${CaiDatTroLy} tt=${tt} lenh=${lenh} /></${Nhom}>
+    <${Nhom} ten="Điều khiển từ điện thoại" mo_ta="Qua Cloudflare của bạn"><${CaiDatDienThoai} lenh=${lenh} /></${Nhom}>
+    <${Nhom} ten="Sao lưu" mo_ta="Thư mục để bản sao, khôi phục"><${CaiDatSaoLuu} lenh=${lenh} bao=${bao} /></${Nhom}>
+    <${Nhom} ten="Giới hạn và làm việc" mo_ta="Lượt gọi mỗi giờ, khi nào tạm dừng, nén, nhật ký">
     <label class="nhan">Giới hạn lượt gọi trong 60 phút (0 = không giới hạn)</label>
     ${o("agy", "Antigravity")}${o("claude", "Claude")}${o("codex", "Codex")}${o("deepseek", "DeepSeek")}
     <label class="nhan">Làm việc</label>
@@ -136,6 +144,7 @@ export function HopCaiDat({ tt, lenh, dong, bao }) {
     ${o("nguong", "token ngữ cảnh thì AI tự nén (tóm tắt) rồi làm tiếp ở phiên mới", "(mỗi người đặt riêng được trong ⚙)")}
     ${o("tdt", "lần app tự nhắc AI làm tiếp mỗi ngày", "(0 = không tự nhắc)")}
     <div class="nhom-nut" style="justify-content: flex-end"><button class="nut chinh" onClick=${luu}>Lưu</button></div>
+    </${Nhom}>
   </${Hop}>`;
 }
 
@@ -165,7 +174,7 @@ export function HopMoThuMuc({ lenh, dong }) {
 
 function ChonNhieuAI({ tt, ds, chon, dat }) {
   return html`<div class="nhom-nut" role="group" aria-label="Các AI dùng trong dự án">${ds.map((x) => html`<label class="cong-tac" key=${x.ai}>
-    <input type="checkbox" checked=${chon.includes(x.ai)} onChange=${(e) => dat(e.target.checked ? [...chon, x.ai] : chon.filter((a) => a !== x.ai))} /> ${tt.ten_ai[x.ai]}</label>`)}</div>`;
+    <input role="switch" type="checkbox" checked=${chon.includes(x.ai)} onChange=${(e) => dat(e.target.checked ? [...chon, x.ai] : chon.filter((a) => a !== x.ai))} /> ${tt.ten_ai[x.ai]}</label>`)}</div>`;
 }
 
 // Mỗi dòng một tài liệu: link hoặc thư mục trên máy, kèm việc muốn làm với nó.
@@ -259,6 +268,7 @@ export function HopCaiDatDuAn({ tt, lenh, dong, bao }) {
     <${OTaiLieu} ds=${tai_lieu} dat=${dat_tl} />
     <span class="nhan">Các AI được dùng trong dự án</span>
     <${ChonNhieuAI} tt=${tt} ds=${Object.keys(tt.ten_ai).map((a) => ({ ai: a }))} chon=${ai_dung} dat=${dat_ai_dung} />
+    <${Nhom} ten="Lệnh kiểm tra và build" mo_ta=${[test && "test", kiem && "kiểm lỗi", build && "build"].filter(Boolean).join(", ") || "Chưa đặt lệnh nào"}>
     <label class="nhan" for="da-test">Lệnh test (cổng kiểm tra)</label>
     <input id="da-test" class="o-chu mono" value=${test} placeholder="ví dụ: python -B -m unittest" onInput=${(e) => dat_test(e.target.value)} />
     <label class="nhan" for="da-kiem">Lệnh kiểm lỗi hoặc kiểm kiểu</label>
@@ -266,11 +276,12 @@ export function HopCaiDatDuAn({ tt, lenh, dong, bao }) {
     <p class="ghi-chu">Chạy trong thư mục của việc khi nhân viên báo xong (trước khi trưởng nhóm đọc code), và chạy lại trên dự án chính sau khi gộp. Hỏng thì app hoàn tác lần gộp.</p>
     <label class="nhan" for="da-build">Lệnh build (nút “Chạy build”, không tốn token)</label>
     <input id="da-build" class="o-chu mono" value=${build} placeholder="ví dụ: npm run build" onInput=${(e) => dat_build(e.target.value)} />
-    <label class="cong-tac"><input type="checkbox" checked=${da.truong_nhom_sua_code} onChange=${(e) => lenh("du_an_cai_dat", { truong_nhom_sua_code: e.target.checked })} />
+    </${Nhom}>
+    <label class="cong-tac"><input role="switch" type="checkbox" checked=${da.truong_nhom_sua_code} onChange=${(e) => lenh("du_an_cai_dat", { truong_nhom_sua_code: e.target.checked })} />
       Cho trưởng nhóm sửa code trong dự án chính</label>
-    <label class="cong-tac"><input type="checkbox" checked=${da.tu_phan_vai} onChange=${(e) => lenh("du_an_cai_dat", { tu_phan_vai: e.target.checked })} />
+    <label class="cong-tac"><input role="switch" type="checkbox" checked=${da.tu_phan_vai} onChange=${(e) => lenh("du_an_cai_dat", { tu_phan_vai: e.target.checked })} />
       Tự phân vai (trưởng nhóm tự sắp đội rồi báo lại)</label>
-    <label class="cong-tac"><input type="checkbox" checked=${da.thu_giai_doan} onChange=${(e) => lenh("du_an_cai_dat", { thu_giai_doan: e.target.checked })} />
+    <label class="cong-tac"><input role="switch" type="checkbox" checked=${da.thu_giai_doan} onChange=${(e) => lenh("du_an_cai_dat", { thu_giai_doan: e.target.checked })} />
       Chạy thử cuối mỗi giai đoạn</label>
     <p class="ghi-chu">Người vai Kiểm thử chạy thử phần vừa xong rồi mới mở giai đoạn sau. Tốn thêm 1 lượt mỗi giai đoạn; có lỗi thì thêm lượt để sửa và thử lại một lần.</p>
     <p class="ghi-chu">Thư mục dự án: ${da.duong_dan}</p>

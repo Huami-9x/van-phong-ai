@@ -96,12 +96,13 @@ class PhanTroLy:
                 db.dong()
 
     def _xem_phong(self, d: dict) -> dict:
-        kq = {"ten": d["ten"], "duong_dan": d["duong_dan"], "dang_mo": d["dang_mo"], "xong": 0, "tong": 0, "viec": [],
+        kq = {"ten": d["ten"], "duong_dan": d["duong_dan"], "dang_mo": d["mo"], "xong": 0, "tong": 0, "viec": [],
               "cho": 0, "ma_the": [], "luc": 0, "loi": ""}
         if not d["con"]:
             return {**kq, "loi": "Không tìm thấy thư mục."}
-        if d["dang_mo"]:
-            kq["cho"] = len(self.ds_the())  # kể cả thẻ xin quyền, vốn không lưu
+        if p := self.phong_mo().get(os.path.normcase(d["duong_dan"])):
+            kq["ma_the"] = [t["id"] for t in p.ds_the()]  # kể cả thẻ xin quyền, vốn không lưu
+            kq["cho"] = len(kq["ma_the"])
         try:
             with self._mo_phong(d) as db:
                 if not db:
@@ -115,7 +116,7 @@ class PhanTroLy:
                           for v in db.nhieu("SELECT ma, tieu_de, nguoi, trang_thai, ket FROM viec "
                                             "WHERE trang_thai NOT IN ('xong','huy','cho_lam') ORDER BY giai_doan, ma")],
                     luc=db.mot("SELECT COALESCE(MAX(luc), 0) AS luc FROM tin")["luc"])
-                if not d["dang_mo"]:
+                if not d["mo"]:
                     kq["ma_the"] = [r["id"] for r in db.nhieu("SELECT id FROM the")]
                     kq["cho"] = len(kq["ma_the"])
         except sqlite3.Error:
@@ -245,8 +246,8 @@ class PhanTroLy:
 
     # ---------- nhờ một phòng ----------
     def _tin_cho(self) -> list[dict]:
-        mo = os.path.normcase(self.du_an["duong_dan"]) if self.du_an else None
-        return [{**m, "dang_mo": os.path.normcase(m["duong_dan"]) == mo} for m in self.tl_db.nhieu("SELECT * FROM tin_cho ORDER BY id")]
+        mo = self.phong_mo()
+        return [{**m, "dang_mo": os.path.normcase(m["duong_dan"]) in mo} for m in self.tl_db.nhieu("SELECT * FROM tin_cho ORDER BY id")]
 
     def lenh_tro_ly_tin_cho(self, d):
         m = self.tl_db.mot("SELECT * FROM tin_cho WHERE id=?", (d.get("id"),))
@@ -261,11 +262,12 @@ class PhanTroLy:
         elif chon == "bo":
             self.tl_db.chay("DELETE FROM tin_cho WHERE id=?", (m["id"],))
         elif chon == "gui":
-            if not (self.du_an and os.path.normcase(self.du_an["duong_dan"]) == os.path.normcase(m["duong_dan"])):
+            p = self.phong_mo().get(os.path.normcase(m["duong_dan"]))
+            if not p:
                 self.tl_db.sua("tin_cho", "id", m["id"], {"trang_thai": "cho_mo"})
                 self._tl_them("he_thong", f"Phòng {m['ten_phong']} đang đóng. Tin sẽ chờ, mở phòng đó thì trợ lý hỏi lại.")
             else:
-                self.lenh_gui_tin({"noi_dung": m["noi_dung"]})  # như người dùng tự nhắn cho trưởng nhóm
+                p.lenh_gui_tin({"noi_dung": m["noi_dung"]})  # như người dùng tự nhắn cho trưởng nhóm
                 self.tl_db.chay("DELETE FROM tin_cho WHERE id=?", (m["id"],))
                 self._tl_them("he_thong", f"Đã gửi cho trưởng nhóm phòng {m['ten_phong']}.")
         self._tl_phat()
@@ -334,7 +336,7 @@ class PhanTroLy:
             s = kien_thuc.luu_ky_nang(the["ten"], the["mo_ta"], the["noi_dung"])
             for v in vai:  # gắn vào bảng vai của app: dự án sau, nhân viên vai này tự có kỹ năng
                 kho_vai.gan(cai_dat.THU_MUC_DU_LIEU / "phan-vai.json", kien_thuc.slug(v, ""), v, s)
-            nguoi = self.phat_ky_nang(s, vai) if self.db else []  # dự án đang mở: gắn luôn cho người đang giữ vai đó
+            nguoi = [t for p in self.cac_phong() if p.db for t in p.phat_ky_nang(s, vai)]  # dự án đang mở: gắn luôn cho người đang giữ vai đó
             self._tl_them("he_thong", f"Đã lưu kỹ năng “{s}” vào kho chung" + (f", gắn cho vai {', '.join(vai)}" if vai else ", chưa gắn vai nào")
                           + (f" (trong phòng đang mở: {', '.join(nguoi)})." if nguoi else "."))
         self.tl["ky_nang"] = [x for x in self.tl["ky_nang"] if x is not the]

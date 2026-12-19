@@ -150,9 +150,10 @@ class PhanMCP:
             dong.append(f"{cau['hoi']} → {', '.join(nhan) or '(bỏ qua, trưởng nhóm tự chọn)'}")
         chu = "\n".join(dong)
         nguoi = the.get("nguoi", "truong_nhom")
-        self.them_tin("tra_loi", "nguoi_dung", chu, den=nguoi)
-        self.xep_hang(nguoi, 0, f"Người dùng trả lời {('«' + the['tieu_de'] + '»') if the.get('tieu_de') else 'câu hỏi'}:\n{chu}",
-                      tu_nguoi_dung=True)
+        thay = bool(d.get("tro_ly"))  # Trợ lý chọn thay: không ghi là lời người dùng
+        self.them_tin("tra_loi", "he_thong" if thay else "nguoi_dung", ("Trợ lý trả lời thay bạn:\n" if thay else "") + chu, den=nguoi)
+        self.xep_hang(nguoi, 0, f"{'Người dùng đang vắng, Trợ lý chọn thay phương án khuyên dùng của' if thay else 'Người dùng trả lời'} {('«' + the['tieu_de'] + '»') if the.get('tieu_de') else 'câu hỏi'}:\n{chu}",
+                      tu_nguoi_dung=not thay)
         return True
 
     def cc_xem_bang_viec(self, kn, t, ts):

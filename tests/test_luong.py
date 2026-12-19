@@ -23,6 +23,8 @@ def git(cwd, *ts):
 
 
 class NenLuong(unittest.TestCase):
+    LOI = None  # lớp lõi khác (test_nhieu_du_an.py)
+
     def setUp(self):
         self._tam = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.goc = Path(self._tam.name)
@@ -54,7 +56,7 @@ class NenLuong(unittest.TestCase):
                                 "antigravity": [sys.executable, str(GIA / "agy_gia.py")],
                                 "codex": [sys.executable, str(GIA / "codex_gia.py")]}
         c.du_lieu["gioi_han_moi_gio"] = {}
-        self.vp = VanPhong(c)
+        self.vp = (self.LOI or VanPhong)(c)
         self.may = tao_may_chu(self.vp, "ma", 0)
         self.vp.url_app = f"http://127.0.0.1:{self.may.server_address[1]}"
         threading.Thread(target=self.may.serve_forever, daemon=True).start()

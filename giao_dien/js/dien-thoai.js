@@ -44,8 +44,8 @@ export function CaiDatDienThoai({ lenh }) {
     return kq.ok;
   };
   const mo_qr = async () => { const kq = await lenh("dien_thoai_qr"); if (kq.ok) dat_qr(kq.link); };
-  return html`<label class="nhan">Điều khiển từ điện thoại</label>
-    <label class="cong-tac"><input type="checkbox" checked=${tt.bat} disabled=${dang}
+  return html`
+    <label class="cong-tac"><input role="switch" type="checkbox" checked=${tt.bat} disabled=${dang}
       onChange=${async (e) => { const o = e.target; if (!(await doi(o.checked ? "dien_thoai_bat" : "dien_thoai_tat", {}))) o.checked = tt.bat; }} />
       Bật điều khiển từ điện thoại</label>
     ${dang && html`<p class="canh-bao" role="status">Đang nối, có thể mất tới 15 giây. Đừng đóng hộp này.</p>`}

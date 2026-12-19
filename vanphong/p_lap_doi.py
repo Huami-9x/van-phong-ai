@@ -79,17 +79,17 @@ class PhanLapDoi:
         if muc_dich and (tn not in ai_dung or (dp and dp not in ai_dung)):
             raise LoiDuAn("Trưởng nhóm và AI dự phòng phải nằm trong các AI được dùng.")
         tai_lieu = kiem_tai_lieu(d.get("tai_lieu"))
-        self.mo_du_an(du_an.tao_du_an_moi(d.get("thu_muc_cha", ""), d.get("ten", "")))
-        self.db.dat_cd("tai_lieu", tai_lieu)
+        vp = (self.toa or self).mo_du_an(du_an.tao_du_an_moi(d.get("thu_muc_cha", ""), d.get("ten", "")))
+        vp.db.dat_cd("tai_lieu", tai_lieu)
         if not muc_dich:
-            self.chia_ky_nang()
+            vp.chia_ky_nang()
             return  # không mô tả: đội mặc định như mở dự án thường
-        self.db.dat_cd("muc_dich", muc_dich)
-        self.db.dat_cd("ai_dung", ai_dung)
-        self.db.sua("thanh_vien", "ma", "truong_nhom", {"ai": tn, "ai_du_phong": dp if dp != tn else ""})
-        self.db.chay("DELETE FROM thanh_vien WHERE la_truong_nhom=0")
-        self._goi_y_doi(str(d.get("nganh") or ""))
-        self._phat({"loai": "tai_lai"})
+        vp.db.dat_cd("muc_dich", muc_dich)
+        vp.db.dat_cd("ai_dung", ai_dung)
+        vp.db.sua("thanh_vien", "ma", "truong_nhom", {"ai": tn, "ai_du_phong": dp if dp != tn else ""})
+        vp.db.chay("DELETE FROM thanh_vien WHERE la_truong_nhom=0")
+        vp._goi_y_doi(str(d.get("nganh") or ""))
+        vp._phat({"loai": "tai_lai"})
 
     # ---------- các AI được dùng ----------
     @staticmethod

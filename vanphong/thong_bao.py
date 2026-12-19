@@ -101,9 +101,9 @@ def theo_doi(loi, cua_so, ten: str, logo: str):
     def chay():
         cua_so.events.shown.wait()
         cs = CuaSo(cua_so, ten, logo)
-        hang, loc = loi.dang_ky_nghe(), LocTin(loi)
+        hang = loi.nghe_thong_bao()
         while True:
-            tin = loc.xem(hang.get())
-            if tin and not cs.dang_truoc_mat():
+            tin = hang.get()
+            if not cs.dang_truoc_mat():
                 cs.bao(*tin, loi.cd["giao_dien"]["thong_bao"])
     threading.Thread(target=chay, name="thong_bao", daemon=True).start()

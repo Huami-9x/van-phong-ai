@@ -24,9 +24,11 @@ class PhanThem:
     # ---------- sao lưu (docs/thiet-ke/BO-SUNG-19-12.md) ----------
     _khoa_sl = threading.Lock()
     _khoa_cn = threading.Lock()
+    cho_mo_ai = threading.Event()  # tắt trong lúc đang cập nhật CLI, chung cho mọi dự án
+    cho_mo_ai.set()
 
     def co_ai_dang_chay(self) -> bool:
-        return self.tl["ban"] or any(k.ban for k in [*self.kn.values(), *self.ma_kn.values()])
+        return self.goc.tl["ban"] or any(k.ban for p in self.cac_phong() for k in [*p.kn.values(), *p.ma_kn.values()])
 
     def sao_luu_ngay(self):
         with self._khoa_sl:
@@ -58,10 +60,10 @@ class PhanThem:
             raise LoiDuAn(str(e)) from e
 
     def _khoi_phuc(self, tep: Path) -> dict:
-        dang_mo = self.du_an["duong_dan"] if self.du_an else ""
+        dang_mo = [(p, p.du_an["duong_dan"]) for p in self.cac_phong() if p.du_an]
         self._tl_dong()
-        if dang_mo:
-            self.dong_du_an(phat=False)
+        for p, _ in dang_mo:
+            p.dong_du_an(phat=False)
         try:
             with self._khoa:  # giữ khóa để không ai mở lại cơ sở dữ liệu trợ lý giữa chừng
                 if self._tl_db:
@@ -70,16 +72,15 @@ class PhanThem:
                 cu = self.cd.du_lieu
                 moi, xong, bo = sao_luu.khoi_phuc(tep, DL_APP, kien_thuc.KHO_KY_NANG, cu["du_an_gan_day"])
                 # thứ thuộc về máy này thì giữ: điện thoại đã ghép, nơi sao lưu, đường dẫn CLI. Dự án thêm sau bản sao vẫn còn trong danh sách
-                giu = {k: cu[k] for k in ("dien_thoai", "sao_luu", "lenh_ai", "du_an_dang_mo")}
+                giu = {k: cu[k] for k in ("dien_thoai", "sao_luu", "lenh_ai", "du_an_dang_mo", "du_an_mo")}
                 co = {os.path.normcase(x) for x in moi.get("du_an_gan_day", [])}
                 moi["du_an_gan_day"] = [*moi.get("du_an_gan_day", []), *(x for x in cu["du_an_gan_day"] if os.path.normcase(x) not in co)]
                 self.cd.thay({**moi, **giu})
                 self.gioi_han.cap_nhat_han_muc(self.cd["gioi_han_moi_gio"])
         finally:
-            if dang_mo:
-                self.mo_du_an(dang_mo)
-            else:
-                self._phat({"loai": "tai_lai"})
+            for p, duong in dang_mo:
+                p.mo_du_an(duong, phat=False)
+            self._phat({"loai": "tai_lai"})
         return {"chu": "Đã khôi phục" + (f": {', '.join(xong)}." if xong else " phần chung của app.")
                 + (f" Bỏ qua vì không thấy thư mục trên máy: {', '.join(bo)}." if bo else "")}
 
@@ -406,7 +407,7 @@ class PhanThem:
             ds.append({"ten": x["ten"], "nhan": x["ten"],
                        **tai_khoan.trang_thai("claude", lenh, tai_khoan.env_tai_khoan(DL_APP, x["ten"]))})
         return {"claude": ds, "agy": tai_khoan.trang_thai("antigravity", lenh),
-                "codex": tai_khoan.trang_thai("codex", lenh, tai_khoan.env_ai(DL_APP, "codex")), "phien_ban": self.phien_ban_cli,
+                "codex": tai_khoan.trang_thai("codex", lenh, tai_khoan.env_ai(DL_APP, "codex")), "phien_ban": self.goc.phien_ban_cli,
                 "deepseek": {"co_khoa": deepseek.co_khoa(DL_APP), "so_du": self.so_luot.lay("deepseek")["chu"] if self.so_luot.lay("deepseek").get("luc") else ""},
                 "dang_chon": self.db.lay_cd("tai_khoan_claude", "") if self.db else ""}
 
@@ -419,8 +420,9 @@ class PhanThem:
             if self.co_ai_dang_chay():
                 raise LoiDuAn("Đang có AI làm việc. Chờ xong hoặc bấm dừng rồi cập nhật.")
             self._tl_dong()
-            for k in list(self.kn.values()):  # kết nối nằm chờ còn chạy bản cũ; lượt sau tự mở lại và nối tiếp phiên
-                self._dong_kn(k)
+            for p in self.cac_phong():
+                for k in list(p.kn.values()):  # kết nối nằm chờ còn chạy bản cũ; lượt sau tự mở lại và nối tiếp phiên
+                    p._dong_kn(k)
             kq = [{"ten": self.ten_ai(ai), "chu": cap_nhat(ai, self.cd["lenh_ai"])} for ai in ("claude", "antigravity")]
             self._kiem_phien_ban()
             return {"ds": kq}
@@ -456,9 +458,10 @@ class PhanThem:
 
     def _dong_deepseek(self):
         """Key vừa đổi: tiến trình đang mở còn giữ key cũ."""
-        for t in self.ds_tv() if self.db else []:
-            if t["ai"] == "deepseek":
-                self.dong_ket_noi_tv(t["ma"])
+        for p in self.cac_phong():
+            for t in p.ds_tv() if p.db else []:
+                if t["ai"] == "deepseek":
+                    p.dong_ket_noi_tv(t["ma"])
 
     def lenh_dang_nhap(self, d):
         return {"chu": self._dang_nhap(d.get("ai", "claude"), d.get("ten", ""), bool(d.get("doi")))}

@@ -1,8 +1,8 @@
 // Trang chính (mẫu G): thẻ cần bạn quyết, bàn của từng người. Phòng chung nằm ở cột phải (popup.js).
 import { html, useEffect, useRef, useState } from "../thu-vien/preact-htm.module.js";
 import { ANH_CEO, Chibi, duong_anh } from "./chibi.js";
-import { DongGio } from "./dong-gio.js";
-import { KeHoach, SoDoViec, tinh_viec, viec_ke_hoach } from "./so-do-viec.js";
+import { DongGio, GioGiaiDoan } from "./dong-gio.js";
+import { cac_giai_doan, KeHoach, SoDoViec, tinh_viec, viec_ke_hoach } from "./so-do-viec.js";
 import { KhoiQuyet, the_gap } from "./the.js";
 import { AnhTin, BT, chu_con, chu_dep, chu_tat, con_bao_lau, con_lai, dang_lam, gio, gon, ngay_gio, muc_con, muc_dung, nhip, ten_cua_so, ten_nguoi } from "./tien-ich.js";
 
@@ -150,15 +150,15 @@ function DongTin({ tt, t, truoc }) {
 
 // Thanh tiến độ ở đầu trang: vàng dưới nửa, xanh dương từ nửa trở lên, xanh lá khi xong hết, đỏ khi có việc kẹt.
 // vach: mỗi việc một vạch màu thay cho thanh phần trăm, khi kế hoạch không quá dài
-function TienDo({ tt, mo, vach }) {
+function TienDo({ tt, mo, vach, gd }) {
   const td = tt.tien_do;
   const tong = td.xong + td.mo + td.chua_giao;
   if (!tong) return html`<button class="nut nho" onClick=${mo} title="Mở Bảng việc">Chưa có việc</button>`;
-  const pt = Math.floor(td.xong / tong * 100);
+  const pt = Math.floor(td.xong / tong * 100), so_gd = gd ? cac_giai_doan(tt).filter((g) => g.so) : [];
   const mau = td.ket ? "do" : pt === 100 ? "xanh" : pt >= 50 ? "xanh-duong" : "vang";
   const chu = [`${td.xong} việc xong`, td.mo && `${td.mo} việc đang mở`, td.chua_giao && `${td.chua_giao} bước trong kế hoạch chưa giao`, td.ket && "có việc bị kẹt"].filter(Boolean).join(", ");
   return html`<button class="nut nho tien-do" onClick=${mo} title=${`${chu}. Bấm để mở Bảng việc`} aria-label=${`Tiến độ ${pt}%: ${chu}. Mở Bảng việc`}>
-    <span>Xong ${td.xong}/${tong}</span>${vach && tong <= 14
+    ${so_gd.length > 1 && html`<b>Giai đoạn ${Math.min(so_gd.length, so_gd.filter((g) => g.kieu === "xong").length + 1)}/${so_gd.length}</b>`}<span>Xong ${td.xong}/${tong}</span>${vach && tong <= 14
       ? html`<span class="vach-viec">${viec_ke_hoach(tt).map((v) => html`<i key=${v.ma} class=${tinh_viec(tt, v).kieu}></i>`)}${Array.from({ length: td.chua_giao }, () => html`<i></i>`)}</span>`
       : html`<span class=${"thanh-muc " + mau}><i style=${`width: ${pt}%`}></i></span><b>${pt}%</b>`}</button>`;
 }
@@ -217,20 +217,19 @@ export function PhongChung({ tt, lenh, them_tin_cu, cuoi }) {
 }
 
 // Đáy bố cục Dòng thời gian và Sơ đồ việc: trưởng nhóm đang nói gì và ô nhắn nhanh. Cột chat mở thì ẩn đi nhưng giữ chữ đang gõ.
-function NhanNhanh({ tt, an, mo_chat, lenh }) {
+// an: cột chat đang mở nên khỏi ô nhắn nhanh; children: cả đội, bấm vào ai thì mở chat với người đó
+function NhanNhanh({ tt, an, lenh, children }) {
   const [chu, dat_chu] = useState("");
   const t = tt.doi.find((x) => x.la_truong_nhom);
-  const tin = tt.tin.findLast((m) => m.nguoi === t.id && ["tin", "hoi"].includes(m.loai) && ["", "nguoi_dung"].includes(m.den || ""));
   const gui = async (e) => {
     e.preventDefault();
     if (!chu.trim()) return;
     dat_chu("");
     if (!(await lenh("gui_tin", { den: t.id, noi_dung: chu, chi_hoi: false, anh: [] })).ok) dat_chu((c) => c || chu);
   };
-  return html`<footer class="nhan-nhanh" hidden=${an}>
-    <button class="loi-tn" onClick=${() => mo_chat(t.id)} title="Mở chat với trưởng nhóm"><${Avatar} t=${t} nho=${true} />
-      <span><b>${t.ten}${t.dang_chay ? html` <small>${dang_lam(tt, t).chu}</small>` : ""}</b><span>${tin ? tin.noi_dung : "Mở chat để gửi ảnh, lập kế hoạch."}</span></span></button>
-    <form class="o-nhap" onSubmit=${gui}><label class="an-chu" for="nhan-nhanh">Nhắn ${t.ten}</label>
+  return html`<footer class="nhan-nhanh">
+    <div class="dai-doi" role="group" aria-label="Đội">${children}</div>
+    <form class="o-nhap" hidden=${an} onSubmit=${gui}><label class="an-chu" for="nhan-nhanh">Nhắn ${t.ten}</label>
       <textarea id="nhan-nhanh" rows="1" title="Enter gửi, Shift+Enter xuống dòng" placeholder=${`Nhắn ${t.ten} việc cần làm…`} value=${chu} onInput=${(e) => dat_chu(e.target.value)}
         onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey) gui(e); }}></textarea>
       <button class="nut chinh" type="submit" aria-label="Gửi">${BT.gui}</button></form>
@@ -240,6 +239,20 @@ function NhanNhanh({ tt, an, mo_chat, lenh }) {
 // bo_cuc: van_phong | co_dien | tro_chuyen | dong_gio | so_do, chọn trong Cài đặt (màn hẹp luôn là van_phong).
 // Dòng thời gian và Sơ đồ việc (rong_gio): khối việc cần quyết đóng sẵn, bấm ô vàng hoặc nút ở đầu trang mới mở; AI xin quyền thì tự mở.
 // Trò chuyện: chat ở giữa vẫn là CotPhai (popup.js), trang này chỉ vẽ đầu trang, danh sách người và kế hoạch; app.css xếp vào lưới.
+const TU_DUYET = [["Tắt", "Hỏi bạn trước khi chạy lệnh và trước khi đưa việc vào dự án chính.", BT.tai_khoan],
+  ["Bật", "Lệnh trong dự án chạy luôn, việc đã rà soát tự vào dự án chính. Việc nguy hiểm vẫn hỏi bạn.", BT.dau_tich],
+  ["Trợ lý", "Như mức Bật. Thêm: bạn không thao tác trong app 1 phút thì Trợ lý đọc thẻ rồi quyết thay.", BT.tro_ly]];
+
+function NutTuDuyet({ muc, lenh }) {
+  return html`<button class=${"nut-tu-duyet muc-" + muc} popovertarget="chon-tu-duyet" aria-label=${"Tự duyệt: " + TU_DUYET[muc][0]} title=${TU_DUYET[muc][1]}>
+      <i class="o-muc">${TU_DUYET[muc][2]}</i><span class="an-hep">Tự duyệt:</span> ${TU_DUYET[muc][0]}<i class="mui">${BT.mui}</i></button>
+    <div id="chon-tu-duyet" popover="auto" class="bang-han-muc bang-tu-duyet" role="group" aria-label="Tự duyệt">
+      ${TU_DUYET.map(([ten, mo_ta, hinh], i) => html`<button key=${i} class=${"muc-" + i} aria-pressed=${i === muc} popovertarget="chon-tu-duyet" popovertargetaction="hide"
+        onClick=${() => i !== muc && lenh("du_an_cai_dat", { tu_duyet: i })}><i class="o-muc">${hinh}</i><span><b>${ten}</b><small>${mo_ta}</small></span></button>`)}
+      <p>Mức nào cũng chờ bạn: sửa tệp hệ thống, gửi dữ liệu ra ngoài, thanh toán, mật khẩu, đổi cài đặt Windows. Mức Trợ lý còn khóa cả tải và cài phần mềm.</p>
+    </div>`;
+}
+
 export function VanPhong({ tt, dang_chat, mo_chat, mo_phong, o_phong, mo_cot, bo_cuc, lenh, mo_hop, chon_trang, them_tin_cu }) {
   const so_do = bo_cuc === "so_do", co_dien = bo_cuc === "co_dien", tro_chuyen = bo_cuc === "tro_chuyen", rong_gio = so_do || bo_cuc === "dong_gio";
   const cuon = useRef(null), khoi = useRef(null), the_dang = useRef(null), [mo_khoi, dat_mo_khoi] = useState(false), [, ve_lai] = useState(0);
@@ -260,13 +273,11 @@ export function VanPhong({ tt, dang_chat, mo_chat, mo_phong, o_phong, mo_cot, bo
   return html`<main class=${"trang van-phong" + (rong_gio ? " rong-gio" : "") + (so_do ? " so-do" : co_dien ? " co-dien" : "")} id="noi-dung">
     <div class="dau-trang">
       <h1 title=${da.ten + (da.nhanh ? "\nNhánh " + da.nhanh : "")}>${da.ten}</h1>
-      <${TienDo} tt=${tt} vach=${co_dien || so_do} mo=${() => chon_trang("bang_viec")} />
+      <${TienDo} tt=${tt} vach=${co_dien} gd=${rong_gio} mo=${() => chon_trang("bang_viec")} />
       ${can_quyet > 0 && !tro_chuyen && html`<button class="nut nho chinh" aria-expanded=${rong_gio ? mo_khoi : null} onClick=${rong_gio && mo_khoi ? () => dat_mo_khoi(false) : len_dau}
         title="Xem các thẻ đang chờ bạn">${rong_gio && mo_khoi ? "Thu gọn thẻ" : html`${can_quyet} thẻ chờ<span class="an-hep"> bạn quyết</span>`}</button>`}
       <span class="gian"></span>
-      <button class=${"gat " + (da.tu_duyet ? "bat" : "")} role="switch" aria-checked=${da.tu_duyet ? "true" : "false"} onClick=${() => lenh("du_an_cai_dat", { tu_duyet: !da.tu_duyet })}
-        title=${(da.tu_duyet ? "Đang BẬT: " : "Đang TẮT. Bật lên thì ") + "lệnh trong dự án này chạy luôn không hỏi bạn, việc đã rà soát tự vào dự án chính.\nVẫn hỏi khi: xóa hoặc sửa tệp ở ngoài, đổi cài đặt Windows, thanh toán, mật khẩu, gửi dữ liệu lên mạng, đọc thư mục riêng."}>
-        <i aria-hidden="true"></i>Tự duyệt: ${da.tu_duyet ? "Bật" : "Tắt"}</button>
+      <${NutTuDuyet} muc=${da.tu_duyet} lenh=${lenh} />
       ${mo_phong && !tro_chuyen && html`<button class="nut nho nut-phong" aria-label="Phòng chung" title="Phòng chung" onClick=${mo_phong}>${BT.phong}<span class="an-hep"> Phòng chung</span></button>`}
       ${da.lenh_build && html`<button class="nut nho" onClick=${() => lenh("chay_build")} title=${da.lenh_build}>Chạy build</button>`}
       <button class="nut-bieu-tuong" aria-label="Thêm nhân viên" title="Thêm nhân viên" onClick=${() => mo_hop({ loai: "thanh_vien" })}>${BT.them_nguoi}</button>
@@ -283,9 +294,9 @@ export function VanPhong({ tt, dang_chat, mo_chat, mo_phong, o_phong, mo_cot, bo
     : html`<div class="cuon" ref=${cuon}>
       <div hidden=${rong_gio && !mo_khoi}>${khoi_quyet}</div>
       ${so_do ? html`<${SoDoViec} tt=${tt} mo_the=${mo_the} mo_hop=${mo_hop} chon_trang=${chon_trang} />`
-      : html`<div class="cot-giua"><${DongGio} tt=${tt} lon=${rong_gio} mo_chat=${mo_chat} mo_hop=${mo_hop} chon_trang=${chon_trang} mo_the=${mo_the} o_nguoi=${ban(false)} /></div>`}
+      : rong_gio ? html`<${GioGiaiDoan} tt=${tt} mo_chat=${mo_chat} mo_hop=${mo_hop} mo_the=${mo_the} />`
+      : html`<div class="cot-giua"><${DongGio} tt=${tt} mo_chat=${mo_chat} mo_hop=${mo_hop} chon_trang=${chon_trang} mo_the=${mo_the} o_nguoi=${ban(false)} /></div>`}
     </div>
-    ${so_do && day_ban()}
-    ${rong_gio && html`<${NhanNhanh} tt=${tt} an=${mo_cot} mo_chat=${mo_chat} lenh=${lenh} />`}`}
+    ${rong_gio && html`<${NhanNhanh} tt=${tt} an=${mo_cot} lenh=${lenh}>${tt.doi.map(ban(false))}</${NhanNhanh}>`}`}
   </main>`;
 }

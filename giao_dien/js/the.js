@@ -120,7 +120,7 @@ function TheLapDoi({ t, tt, lenh }) {
     ly="Sửa tên, chức danh, AI tùy ý. Bỏ chọn người không cần. Bấm “Lập đội” thì trưởng nhóm bắt đầu: đọc tài liệu (nếu có), hỏi lại bạn rồi trình kế hoạch."
     phai=${html`<div style="overflow-x: auto"><table class="bang lap-doi"><thead><tr><th>Chọn</th><th>Tên</th><th>Chức danh</th><th>Nhiệm vụ</th><th>AI</th><th>Dự phòng</th></tr></thead>
       <tbody>${doi.map((p, i) => html`<tr key=${i} class=${p.chon ? "" : "bo-chon"}>
-        <td><input type="checkbox" aria-label=${`Chọn ${p.ten}`} checked=${p.chon} onChange=${(e) => o(i, "chon", e.target.checked)} /></td>
+        <td><input role="switch" type="checkbox" aria-label=${`Chọn ${p.ten}`} checked=${p.chon} onChange=${(e) => o(i, "chon", e.target.checked)} /></td>
         <td>${nhap(p, i, "ten", "Tên")}</td><td><span class="o-vai"><${AnhVai} ...${p} />${nhap(p, i, "vai", "Chức danh")}</span></td><td>${nhap(p, i, "nhiem_vu", "Nhiệm vụ")}</td>
         <td><${ChonAI} tt=${tt} nhan=${`AI của ${p.ten}`} ds=${tt.du_an.ai_dung} gia_tri=${p.ai} dat=${(v) => o(i, "ai", v)} /></td>
         <td><${ChonAI} tt=${tt} nhan=${`AI dự phòng của ${p.ten}`} ds=${tt.du_an.ai_dung.filter((a) => a !== p.ai)} trong="Không có" gia_tri=${p.ai_du_phong} dat=${(v) => o(i, "ai_du_phong", v)} /></td>

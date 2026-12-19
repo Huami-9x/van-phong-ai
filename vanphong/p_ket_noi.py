@@ -20,7 +20,8 @@ from .tai_lieu import la_link, trang_duoc_mo, trong
 from .cai_dat import THU_MUC_DU_LIEU as DL_APP
 from .tien_ich import chay_lenh
 from .tim_lenh import lenh_cho_ai
-from .xet_lenh import GHI, RIENG_TU, XOA, dung_mat_khau, tep_lien_quan, tu_duyet_duoc, xep_loai
+from .p_duyet_thay import BAT, TRO_LY
+from .xet_lenh import GHI, RIENG_TU, XOA, dung_mat_khau, khoa_cung, tep_lien_quan, tu_duyet_duoc, xep_loai
 
 FILE_MCP = Path(__file__).resolve().parent / "mcp_vanphong.py"
 CHAN_HOI = "Người dùng chỉ đang hỏi. Trả lời và nêu phương án, chưa làm gì; họ bảo làm thì mới làm."
@@ -98,8 +99,6 @@ class PhanKetNoi:
         self.nen_som: dict = {}  # (ma_tv, ma_viec) → nén ở lượt sau nếu phiên đã quá số token này, dù chưa tới ngưỡng
         self.dem_nguoi: dict = {}
         self.dem_noi_bo = 0
-        self.cho_mo_ai = threading.Event()  # tắt trong lúc đang cập nhật CLI
-        self.cho_mo_ai.set()
         self.tam_dung = ""            # "" | "noi_bo" | "khoi_dong" | "nguoi_dung"
         self.tv_dung: set = set()     # người dùng bấm dừng: không tự đánh thức người này
         self.luon: dict = {}          # mã thành viên -> tập khóa "luôn cho phép"
@@ -107,6 +106,9 @@ class PhanKetNoi:
         self.dem_bi_chan: dict = {}   # (mã thành viên, việc) -> số lượt liền bị ngắt vì app từ chối một lệnh
         self.dem_ra_soat: dict = {}   # việc -> số lần đã nhắc trưởng nhóm rà soát
         self.cho_gio: dict = {}       # mã thành viên -> lúc hết bị giới hạn lượt gọi mỗi giờ
+        self.the_thay: dict = {}      # Trợ lý duyệt thay: thẻ -> lúc thấy lần đầu, thẻ đã xét, đang xét
+        self.da_duyet_thay: set = set()
+        self.dang_duyet_thay = False
         self.giu_ai: set = set()      # (mã thành viên, khóa hạn mức, đã hết hẳn chưa): người dùng bấm "Giữ nguyên"
 
     # ---------- lời nhắc chèn vào lượt sau ("tn": trưởng nhóm, số: nhân viên làm việc đó); lưu theo dự án để tắt app không mất ----------
@@ -1029,6 +1031,7 @@ class PhanKetNoi:
                 return self._hoi_the(kn, t, {"loai": "quyen", "ngan": f"{t['ten']} ({self.ten_ai(t['ai'])}) xin chạy lệnh",
                                              "chi_tiet": lenh[:4000] + (f"\n\nLý do AI nêu: {ly_do}" if ly_do else "") + vi_sao,
                                              "tu_duoc": self._lenh_tu_duoc(kn, t, lenh),
+                                             "lenh": lenh, "thu_muc": kn.cwd, "khoa": self._khoa_cung(kn, t, lenh),
                                              "co_luon": True, "khoa_luon": "lenh:" + lenh,
                                              "nhan_luon": "Luôn cho phép lệnh này"})
             return self._hoi_the(kn, t, {"loai": "quyen", "ngan": f"{t['ten']} xin dùng {ten}",
@@ -1054,7 +1057,9 @@ class PhanKetNoi:
             duoc, vi_sao = self._xet_lenh(kn, t, lenh, str(ri.get("toolSummary") or "")[:500], str(ri.get("Cwd") or ri.get("cwd") or ""))
             if duoc:
                 return duoc, ""
+        noi = str(ri.get("Cwd") or ri.get("cwd") or "")
         return self._hoi_the(kn, t, {"loai": "quyen", "ngan": f"{t['ten']} (Antigravity): {yc.get('ngan', '')}",
+                                     "lenh": lenh, "thu_muc": kn.cwd, "khoa": self._khoa_cung(kn, t, lenh, noi) if lenh else "",
                                      "chi_tiet": chi_tiet[:4000] + vi_sao, "khoa_luon": khoa_luon,
                                      "tu_duoc": self._lenh_tu_duoc(kn, t, lenh, str(ri.get("Cwd") or ri.get("cwd") or "")) if lenh
                                      else yc.get("kind") == "fetch" or self._tim_thuong(tc),
@@ -1073,12 +1078,27 @@ class PhanKetNoi:
 
     def _lenh_tu_duoc(self, kn, t: dict, lenh: str, cwd: str = "") -> bool:
         """Lệnh mà nút gạt "Tự duyệt" cho chạy luôn. App chỉ đọc mặt chữ của lệnh và script mà lệnh gọi thẳng."""
+        return not self._dung_cam(kn, t, lenh) and tu_duyet_duoc(lenh, kn.cwd, cwd)
+
+    def _khoa_cung(self, kn, t: dict, lenh: str, cwd: str = "") -> str:
+        """Mức 3: việc chỉ người dùng được bấm, dù họ vắng bao lâu. Trả về lý do, rỗng là Trợ lý xét được."""
+        if self._dung_cam(kn, t, lenh, tro_ly_doc=True):
+            return "đụng kho git, dữ liệu của app, tệp hệ thống hoặc thanh toán"
+        return khoa_cung(lenh, kn.cwd, cwd, tep_lien_quan(lenh, kn.cwd))
+
+    def _duoc_luon(self, tu_duoc: bool, khoa: str) -> bool:
+        muc = self.muc_tu_duyet()
+        return tu_duoc and (muc == BAT or muc == TRO_LY and not khoa)
+
+    def _dung_cam(self, kn, t: dict, lenh: str, tro_ly_doc: bool = False) -> bool:
         sua = XOA.search(lenh) or self._co_ghi(lenh)
         if sua and re.search(r"\.git(?![\w-])", lenh):
-            return False
-        if t["la_truong_nhom"] and (sua and ".van-phong-ai" in lenh or XOA.search(lenh) and re.search(r"[*]|\s\.[\\/]?(?:\s|$)", lenh)):
-            return False  # ở dự án chính: đừng đụng dữ liệu của app hay xóa cả loạt tệp
-        return tu_duyet_duoc(lenh, kn.cwd, cwd) and not any(NGUY_SCRIPT.search(nd) for _, nd in tep_lien_quan(lenh, kn.cwd))
+            return True
+        # trưởng nhóm rà soát hay chép tệp của việc ra thư mục nháp để chụp ảnh: Trợ lý đọc được, chỉ khóa khi xóa hay ghi thẳng vào
+        dung_app = XOA.search(lenh) or re.search(r">\s*[\"']?[^\s\"';|&<>]*\.van-phong-ai", lenh) if tro_ly_doc else sua
+        if t["la_truong_nhom"] and (dung_app and ".van-phong-ai" in lenh or XOA.search(lenh) and re.search(r"[*]|\s\.[\\/]?(?:\s|$)", lenh)):
+            return True  # ở dự án chính: đừng đụng dữ liệu của app hay xóa cả loạt tệp
+        return any(NGUY_SCRIPT.search(nd) for _, nd in tep_lien_quan(lenh, kn.cwd))
 
     def _xet_lenh(self, kn, t: dict, lenh: str, ly_do: str, cwd: str = "") -> tuple[str, str]:
         """Lệnh của nhân viên và của trưởng nhóm: ("cho_phep" | "tu_choi", "") nếu quyết được, không thì ("", câu nói vì sao phải hỏi người dùng)."""
@@ -1087,7 +1107,7 @@ class PhanKetNoi:
             return "cho_phep", ""
         if getattr(kn, "chi_hoi", False) and (XOA.search(lenh) or self._co_ghi(lenh)):
             return "tu_choi", ""
-        if self.db.lay_cd("tu_duyet", False) and self._lenh_tu_duoc(kn, t, lenh, cwd):
+        if self.muc_tu_duyet() and self._duoc_luon(self._lenh_tu_duoc(kn, t, lenh, cwd), self._khoa_cung(kn, t, lenh, cwd)):
             if kn.ma_viec and XOA.search(lenh):
                 self.chup_moc(kn.ma_viec, f"Trước khi xóa: {lenh}")
             self.ghi_hoat_dong(t["ma"], f"Tự duyệt: {lenh[:120]}", "dang_chay")
@@ -1166,7 +1186,7 @@ class PhanKetNoi:
         return dap, ly_do
 
     def _hoi_the(self, kn, t: dict, du_lieu: dict, tu_choi: str = "Người dùng đã từ chối. Đừng thử lại cách tương tự; hãy báo lại.") -> tuple[str, str]:
-        if du_lieu.get("tu_duoc") and self.db.lay_cd("tu_duyet", False):
+        if self._duoc_luon(du_lieu.get("tu_duoc"), du_lieu.get("khoa")):
             return "cho_phep", ""
         the = self.them_the(du_lieu["loai"], {**du_lieu, "nguoi": t["ma"], "khoa_kn": kn.khoa}, luu=False)
         o = {"su_kien": threading.Event(), "kq": None}
@@ -1187,15 +1207,21 @@ class PhanKetNoi:
             return dap, ly_do or tu_choi
         return dap, ""
 
-    def dat_tu_duyet(self, bat: bool):
+    def dat_tu_duyet(self, muc: int):
         """Nút gạt "Tự duyệt" của dự án. Vừa bật thì các thẻ đang chờ thuộc loại được tự duyệt cũng qua luôn."""
-        if bat == bool(self.db.lay_cd("tu_duyet", False)):
+        if muc not in (0, BAT, TRO_LY):
+            raise LoiDuAn("Mức tự duyệt không hợp lệ.")
+        if muc == self.muc_tu_duyet():
             return
-        self.db.dat_cd("tu_duyet", bat)
-        self.he_thong("Bạn đã bật Tự duyệt: lệnh thường trong dự án chạy luôn, việc đã rà soát tự vào dự án chính. Việc nguy hiểm vẫn hỏi bạn."
-                      if bat else "Bạn đã tắt Tự duyệt.")
-        for the in self.ds_the() if bat else []:
-            if the["loai"] == "quyen" and the.get("tu_duoc"):
+        if muc == TRO_LY and not self.cd["tro_ly_ai"]:
+            raise LoiDuAn("Hãy chọn AI cho Trợ lý trong Cài đặt trước rồi mới gạt sang mức Trợ lý.")
+        self.db.dat_cd("tu_duyet", muc)
+        self.he_thong(("Bạn đã tắt Tự duyệt.",
+                       "Bạn đã bật Tự duyệt: lệnh thường trong dự án chạy luôn, việc đã rà soát tự vào dự án chính. Việc nguy hiểm vẫn hỏi bạn.",
+                       "Bạn đã bật Tự duyệt mức Trợ lý: như mức Bật, thêm thẻ nào chờ 1 phút mà bạn không thao tác trong app thì Trợ lý đọc rồi quyết thay. "
+                       "Xóa tệp hệ thống, tải hay cài phần mềm, gửi dữ liệu ra ngoài, thanh toán, mật khẩu vẫn chờ bạn.")[muc])
+        for the in self.ds_the() if muc else []:
+            if the["loai"] == "quyen" and self._duoc_luon(the.get("tu_duoc"), the.get("khoa")):
                 self.the_quyen(the, {"chon": "cho_phep"})
             elif the["loai"] == "gop":
                 self.tu_gop(the)
@@ -1206,33 +1232,36 @@ class PhanKetNoi:
             o["kq"] = ({"cho_phep": "cho_phep", "luon": "luon"}.get(d.get("chon"), "tu_choi"), "")
             o["su_kien"].set()
         nhan = {"cho_phep": "cho phép", "luon": "luôn cho phép", "tu_choi": "từ chối"}.get(d.get("chon"), "từ chối")
-        self.ghi_hoat_dong(the.get("nguoi", ""), f"Bạn đã {nhan}: {the.get('chi_tiet', '')[:120]}", "xong" if nhan == "từ chối" else "dang_chay")
+        self.ghi_hoat_dong(the.get("nguoi", ""), f"{'Trợ lý' if d.get('tro_ly') else 'Bạn'} đã {nhan}: {the.get('chi_tiet', '')[:120]}", "xong" if nhan == "từ chối" else "dang_chay")
         return False  # thẻ tự xóa khi lượt xin quyền kết thúc
 
     def the_duyet_ke_hoach(self, the: dict, d: dict):
         ok, gop_y = d.get("chon") == "cho_phep", (d.get("ly_do") or "").strip()
         if ok:
             self.duyet_ke_hoach(the.get("chi_tiet", ""))
-        self.them_tin("tin", "nguoi_dung", "Đã duyệt kế hoạch." if ok else f"Chưa duyệt kế hoạch. {gop_y}".strip(),
-                      den=the.get("nguoi", ""))
+        thay = bool(d.get("tro_ly"))
+        if not thay:  # Trợ lý duyệt thay thì đã có dòng báo riêng
+            self.them_tin("tin", "nguoi_dung", "Đã duyệt kế hoạch." if ok else f"Chưa duyệt kế hoạch. {gop_y}".strip(),
+                          den=the.get("nguoi", ""))
         o = self._cho_quyen.get(the["id"])
         if o:  # ExitPlanMode của Claude: lượt đang chờ
             o["kq"] = ("cho_phep", "") if ok else ("tu_choi", f"Người dùng chưa duyệt kế hoạch. {gop_y}")
             o["su_kien"].set()
             return False
         self.xoa_the(the["id"])
-        self.xep_hang(the["nguoi"], 0, f"Người dùng đã duyệt {the['ngan']}. Giao việc theo kế hoạch, tự quyết các chi tiết bên trong."
+        self.xep_hang(the["nguoi"], 0, f"{'Người dùng đang vắng, Trợ lý thay mặt' if thay else 'Người dùng'} đã duyệt {the['ngan']}. Giao việc theo kế hoạch, tự quyết các chi tiết bên trong."
                       + (" Cuối mỗi giai đoạn app tự giao người vai Kiểm thử chạy thử cả giai đoạn, bạn không cần giao việc đó."
                          if self.db.lay_cd("thu_giai_doan", True) and self.nguoi_thu() else "") if ok
                       else f"Người dùng chưa duyệt {the['ngan']}. Góp ý: {gop_y or '(không ghi, hãy hỏi lại chỗ chưa ưng)'}",
-                      tu_nguoi_dung=True)
+                      tu_nguoi_dung=not thay)
 
     # ---------- canh treo ----------
     def _canh_treo(self):
-        while True:
+        while not self.da_bo:
             time.sleep(10)
             try:
                 self._kiem_treo()
+                self.xet_duyet_thay()
             except Exception:
                 pass
 

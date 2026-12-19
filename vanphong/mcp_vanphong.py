@@ -57,7 +57,7 @@ CONG_CU = {
         "Gọi xong thì kết thúc lượt.",
         {"tieu_de": S, "ban_se_co": {**S, "description": "người dùng sẽ có gì, dùng thế nào"},
          "khong_lam": DS, "tu_quyet": {**DS, "description": "những điều trưởng nhóm tự chọn, kèm lý do ngắn"},
-         "rui_ro": DS, "cac_buoc": {**DS, "description": "các giai đoạn, mỗi giai đoạn một dòng"}},
+         "rui_ro": DS, "cac_buoc": {**DS, "description": "các giai đoạn, mỗi giai đoạn một dòng dạng 'Tên ngắn: nội dung'"}},
         ("tieu_de", "ban_se_co", "cac_buoc")),
     "xem_bang_viec": _o("Xem danh sách việc và trạng thái.", {}),
     "ghi_bai_hoc": _o("Ghi một bài học rút ra từ lỗi (việc bị trả lại, cổng kiểm tra trượt...). Bỏ trống vai_chung thì bài học chỉ ở dự án này.",

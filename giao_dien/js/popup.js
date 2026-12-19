@@ -59,13 +59,9 @@ function Chat({ tt, id, an, hep, bo_cuc, lenh, mo_hop, xac_nhan, bao }) {
       ${t.la_truong_nhom && html`<div class="cong-cu">
         <button class="nut nho" onClick=${() => lenh("lap_ke_hoach")}>${BT.ke_hoach} Lập kế hoạch</button>
         <button class="nut nho" onClick=${() => lenh("nho_phan_vai")}>${BT.ky_nang} Nhờ phân vai</button>
-        <label class="cong-tac" title="Bật: Trưởng nhóm tự sắp xếp đội rồi báo lại (giữ người bạn tự sắp). Tắt: Trưởng nhóm đề xuất, bạn duyệt.">
-          <input type="checkbox" checked=${da.tu_phan_vai} onChange=${(e) => lenh("du_an_cai_dat", { tu_phan_vai: e.target.checked })} /> Tự phân vai</label>
-        <label class="cong-tac" title="Tắt: mọi lệnh sửa tệp của trưởng nhóm bị từ chối, việc sửa code giao cho nhân viên.">
-          <input type="checkbox" checked=${da.truong_nhom_sua_code} onChange=${(e) => lenh("du_an_cai_dat", { truong_nhom_sua_code: e.target.checked })} /> Cho trưởng nhóm sửa code</label>
       </div>`}
       <div class="dong-trang-thai">
-        <span>${t.viec_hien_tai}</span>
+        ${!t.viec_hien_tai.startsWith("Sẵn sàng") && html`<span>${t.viec_hien_tai}</span>`}
         ${viec && html`<button class="nut nho" title="Đưa tệp của việc này về một mốc trước đó" onClick=${() => mo_hop({ loai: "quay_lai", ma: viec.ma })}>${BT.quay_lai} Quay lại</button>`}
         <${NutModel} tt=${tt} t=${t} lenh=${lenh} id=${"model-" + id} lop="nut nho" />
         <${SoHanMuc} tt=${tt} t=${t} mo_hop=${mo_hop} lenh=${lenh} id=${"han-muc-chat-" + id} />

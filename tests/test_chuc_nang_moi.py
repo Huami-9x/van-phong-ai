@@ -987,7 +987,7 @@ class DangLamGi(NenLuong):
 
 class TienDo(NenLuong):
     def test_tien_do_tinh_ca_buoc_chua_giao(self):
-        xem = lambda: tuple(self.vp.xem_tien_do().values())
+        xem = lambda: tuple(self.vp.xem_tien_do().values())[:4]
         self.assertEqual(xem(), (0, 0, 0, False))
         them = lambda gd, tt, **k: self.vp.db.them("viec", {"tieu_de": "x", "giai_doan": gd, "trang_thai": tt, "luc_tao": 1, "luc_cap_nhat": 1, **k})
         them(1, "xong")
@@ -997,6 +997,23 @@ class TienDo(NenLuong):
         self.assertEqual(xem(), (0, 0, 3, False), "kế hoạch mới đếm lại từ đầu")
         them(1, "xong"); them(1, "huy"); them(2, "bi_chan", ket=1)
         self.assertEqual(xem(), (1, 1, 1, True))
+
+    def test_ten_giai_doan_lay_tu_ke_hoach_da_duyet(self):
+        ten = lambda: self.vp.xem_tien_do()["ten_gd"]
+        self.assertEqual(ten(), [], "chưa có kế hoạch")
+        self.vp.cc_trinh_ke_hoach(None, self.vp.truong_nhom(), {"ban_se_co": "web", "khong_lam": "app", "cac_buoc": [
+            "Giai đoạn 1: Giao diện mẫu: màu, chữ, trang chủ", "2. Trang bán hàng", "Kiểm thử và mở bán"]})
+        self.assertEqual(ten(), [], "chưa duyệt")
+        self.vp.duyet_ke_hoach(next(x for x in self.vp.ds_the() if x["loai"] == "duyet_ke_hoach")["chi_tiet"])
+        self.assertEqual(ten(), ["Giao diện mẫu", "Trang bán hàng", "Kiểm thử và mở bán"])
+        self.vp.db.dat_cd("ke_hoach_buoc", 2)
+        self.assertEqual(ten(), ["", ""], "không khớp số bước thì thà để trống")
+
+    def test_viec_co_tong_giay_lam(self):
+        self.vp.db.them("viec", {"ma": 1, "tieu_de": "x", "giai_doan": 1, "trang_thai": "xong", "luc_tao": 1, "luc_cap_nhat": 1})
+        for ma, dau, cuoi, tt in (("a", 100, 160, "xong"), ("b", 200, 230, "loi"), ("c", 300, 9000, "mat")):
+            self.vp.db.them("luot", {"ma": ma, "ma_viec": 1, "thanh_vien": "laptrinh1", "ai": "claude", "bat_dau": dau, "ket_thuc": cuoi, "trang_thai": tt})
+        self.assertEqual(self.vp.xem_viec()[0]["giay_lam"], 90, "lượt dở khi tắt app không tính")
 
 
 class DongThoiGian(NenLuong):

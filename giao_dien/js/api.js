@@ -1,12 +1,15 @@
 // Nói chuyện với lõi: mọi việc đi qua một cửa POST /api/lenh, sự kiện đẩy về qua SSE.
 const MA = document.querySelector('meta[name="ma-giao-dien"]').content;
 
+let du_an_hien = "";  // dự án màn hình này đang hiện: gửi kèm mỗi lệnh để máy khác vừa đổi dự án thì lệnh vẫn về đúng chỗ
+export const dat_du_an_hien = (d) => { du_an_hien = d || ""; };
+
 export async function goi(lenh, du_lieu = {}) {
   try {
     const r = await fetch("/api/lenh", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Token": MA },
-      body: JSON.stringify({ ...du_lieu, lenh }),
+      body: JSON.stringify({ ...du_lieu, lenh, _du_an: du_an_hien }),
     });
     return await r.json();
   } catch (e) {

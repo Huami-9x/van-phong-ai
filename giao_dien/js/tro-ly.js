@@ -47,8 +47,8 @@ function PhanNho({ phan, p, lenh }) {
 // Mục Trợ lý trong Cài đặt: hiện bong bóng, AI, model, bộ nhớ.
 export function CaiDatTroLy({ tt, lenh }) {
   const tl = tt.tro_ly;
-  return html`<label class="nhan">Trợ lý</label>
-    <label class="cong-tac"><input type="checkbox" checked=${!tt.giao_dien.tro_ly.an} onChange=${(e) => lenh("giao_dien", { tro_ly: { an: !e.target.checked } })} />
+  return html`
+    <label class="cong-tac"><input role="switch" type="checkbox" checked=${!tt.giao_dien.tro_ly.an} onChange=${(e) => lenh("giao_dien", { tro_ly: { an: !e.target.checked } })} />
       Hiện bong bóng trợ lý</label>
     <label class="nhan" for="ai-tro-ly">AI của trợ lý</label>
     <select id="ai-tro-ly" class="o-chu" value=${tl.ai} onChange=${(e) => lenh("tro_ly_chon_ai", { ai: e.target.value })}>
@@ -87,7 +87,7 @@ function TheKyNang({ k, lenh }) {
     ${k.trung && html`<p class="canh-bao">Kho đã có kỹ năng cùng tên. Lưu sẽ ghi đè bản cũ.</p>`}
     <details><summary>Xem nội dung</summary><pre>${k.noi_dung}</pre></details>
     ${k.vai.length ? html`<fieldset><legend>Gắn cho vai (nhân viên vai này ở mọi dự án sẽ có kỹ năng)</legend>
-      ${k.vai.map((v) => html`<label key=${v} class="cong-tac"><input type="checkbox" checked=${vai.includes(v)}
+      ${k.vai.map((v) => html`<label key=${v} class="cong-tac"><input role="switch" type="checkbox" checked=${vai.includes(v)}
         onChange=${(e) => dat_vai(e.target.checked ? [...vai, v] : vai.filter((x) => x !== v))} />${v}</label>`)}</fieldset>`
       : html`<p class="phu">Chưa gắn vai nào. Gắn sau ở trang Kho kỹ năng.</p>`}
     <div class="nhom-nut"><button class="nut nho chinh" onClick=${() => lenh("tro_ly_ky_nang", { id: k.id, chon: "luu", vai })}>Lưu vào kho</button>
@@ -115,8 +115,8 @@ export function TroLy({ tt, lenh, bao, mo, dat_mo, mo_cai_dat, co_cot }) {
     addEventListener("resize", doi);
     return () => removeEventListener("resize", doi);
   }, []);
-  useEffect(() => { xem(); }, [tt.du_an && tt.du_an.duong_dan, tt.gan_day.length]);
-  const cho_gui = tl.tin_cho.filter((m) => m.dang_mo).length;
+  useEffect(() => { xem(); }, [tt.du_an && tt.du_an.duong_dan, tt.gan_day.map((d) => d.mo + "|" + d.cho).join()]);
+  const cho_gui = tl.tin_cho.filter((m) => tt.du_an && m.duong_dan.toLowerCase() === tt.du_an.duong_dan.toLowerCase()).length;
   useEffect(() => { if (cho_gui) bao(`Trợ lý có ${cho_gui} tin chờ gửi cho phòng này. Mở trợ lý để xem.`); }, [tt.du_an && tt.du_an.duong_dan]);
   useEffect(() => dat_keo(null), [dat]);  // chỗ mới đã về tới nơi: thôi kéo lúc này thì bong bóng không giật về chỗ cũ
   useEffect(() => { if (mo && !dat.an && o_chat.current) o_chat.current.querySelector("textarea, .goi button").focus(); }, [mo, dat.an]);

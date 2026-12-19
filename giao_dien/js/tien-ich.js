@@ -80,6 +80,7 @@ export const BT = {
   sap_xep: net(html`<path d="M4 7h16M4 12h10M4 17h5"/>`),
   dong: net(html`<path d="M6 6l12 12M18 6L6 18"/>`),
   mui: net(html`<path d="M9 5l7 7-7 7"/>`),
+  dau_tich: net(html`<path d="M5 12.5l4.5 4.5L19 7.5"/>`),
   thu_nho: net(html`<path d="M5 12h14"/>`),
   gui: net(html`<path d="M4 12l16-8-6 16-2-6z"/>`),
   dung: net(html`<rect x="6" y="6" width="12" height="12" rx="2"/>`),
@@ -91,6 +92,11 @@ export const BT = {
 
 export const sap_lua_chon = (lc) =>
   lc.map((l, i) => ({ ...l, i })).sort((a, b) => (b.khuyen_dung ? 1 : 0) - (a.khuyen_dung ? 1 : 0));
+
+export const dai = (giay) => {
+  const p = Math.round(giay / 60), g = Math.floor(p / 60);
+  return !p ? "dưới 1 phút" : [g && `${g} giờ`, p % 60 && `${p % 60} phút`].filter(Boolean).join(" ");
+};
 
 export const TEN_TT_VIEC = {
   cho_lam: "Chờ làm", dang_lam: "Đang làm", bi_chan: "Bị chặn", cho_duyet: "Chờ duyệt",

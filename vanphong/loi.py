@@ -7,7 +7,10 @@ Chia thành các phần (mixin):
 - p_viec.py     phiếu việc, worktree, cổng kiểm tra, gộp, báo việc bị ảnh hưởng, giai đoạn
 - p_mcp.py      công cụ MCP `vanphong` mà AI gọi
 - p_them.py     bộ nhớ, kỹ năng, bài học, tài khoản, rà soát độc lập, tự nâng cấp tầng 2
+- p_duyet_thay.py  Tự duyệt mức 3: Trợ lý quyết thay khi người dùng vắng
 - p_tro_ly.py   trợ lý ngoài mọi dự án: xem tiến độ các phòng
+
+Một VanPhong giữ một dự án; nhieu_du_an.py giữ nhiều VanPhong cùng chạy.
 """
 
 import itertools
@@ -25,6 +28,7 @@ from .du_an import LoiDuAn
 from .gioi_han import GioiHanLuotGoi
 from .luot_dung import SoLuot
 from .p_dien_thoai import PhanDienThoai
+from .p_duyet_thay import PhanDuyetThay
 from .p_doi import PhanDoi
 from .p_lap_doi import PhanLapDoi, kiem_tai_lieu
 from .p_ket_noi import PhanKetNoi
@@ -51,10 +55,15 @@ class DuAnDaDong(Exception):
 
 
 class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, PhanThem, PhanTroLy, PhanKiemDinh,
-               PhanDienThoai):
-    def __init__(self, cai_dat: CaiDat, url_app: str = ""):
+               PhanDienThoai, PhanDuyetThay):
+    def __init__(self, cai_dat: CaiDat, toa=None):
         self.cd = cai_dat
-        self.url_app = url_app
+        self.toa = toa                         # ToaNha khi app mở nhiều dự án; None: văn phòng đứng một mình
+        sanh = toa.sanh if toa else None       # None khi văn phòng này chính là sảnh
+        self.url_app = sanh.url_app if sanh else ""
+        self.da_bo = False                     # đóng hẳn: luồng canh treo tự dừng
+        self.luc_co_mat = time.monotonic()     # lần cuối người dùng thao tác trong app
+        self.tinh_trang = (False, 0)           # (có AI đang chạy, số thẻ chờ) cho thanh bên; dự án khác chỉ đọc số này, không chờ khóa
         self._khoa = threading.RLock()
         self._ma_tam = itertools.count(int(time.time() * 1000))  # không trùng mã của lần mở app trước: "đã xem" nhớ theo mã
         self._nghe: list[queue.Queue] = []
@@ -64,19 +73,33 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
         self._db: CSDL | None = None
         self.the_tam: list[dict] = []          # thẻ không lưu (xin quyền, treo...)
         self.hoat_dong: dict[str, deque] = {}
-        self.ds_mh: dict[tuple, list] = {}     # (AI, tài khoản Claude) -> danh sách model, hỏi một lần
-        self.so_luot = SoLuot(THU_MUC_DU_LIEU / "luot-dung.json")
-        self.gioi_han = GioiHanLuotGoi(self.cd["gioi_han_moi_gio"], str(THU_MUC_DU_LIEU / "gioi-han.json"))
+        # dùng chung cho mọi dự án. ds_mh: (AI, tài khoản Claude) -> danh sách model, hỏi một lần
+        self.ds_mh: dict[tuple, list] = sanh.ds_mh if sanh else {}
+        self.so_luot = sanh.so_luot if sanh else SoLuot(THU_MUC_DU_LIEU / "luot-dung.json")
+        self.gioi_han = sanh.gioi_han if sanh else GioiHanLuotGoi(self.cd["gioi_han_moi_gio"], str(THU_MUC_DU_LIEU / "gioi-han.json"))
         self.phien_ban_cli: dict = {}
         self._khoi_tao_ket_noi()
         self._khoi_tao_moc()
         self._khoi_tao_tro_ly()
-        threading.Thread(target=self._kiem_phien_ban, daemon=True).start()
-        if self.cd["du_an_dang_mo"]:
+        if not sanh:
+            threading.Thread(target=self._kiem_phien_ban, daemon=True).start()
+        if not toa and self.cd["du_an_dang_mo"]:
             try:
                 self.mo_du_an(self.cd["du_an_dang_mo"], phat=False)
             except LoiDuAn:
                 self.cd.dat("du_an_dang_mo", "")
+
+    @property
+    def goc(self) -> "VanPhong":
+        """Văn phòng giữ phần chung của app: trợ lý, điện thoại, phiên bản CLI."""
+        return self.toa.sanh if self.toa else self
+
+    def cac_phong(self) -> list["VanPhong"]:
+        return self.toa.cac_phong() if self.toa else [self]
+
+    def phong_mo(self) -> dict[str, "VanPhong"]:
+        """Đường dẫn -> văn phòng của các dự án đang mở."""
+        return {os.path.normcase(d["duong_dan"]): p for p in self.cac_phong() if (d := p._du_an)}
 
     # ---------- dự án đang mở; luồng nền của dự án cũ không đọc, ghi được vào dự án mới ----------
     def _con_mo(self):
@@ -144,6 +167,8 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
         return len(self._nghe)
 
     def _phat(self, su_kien: dict):
+        if self.toa:
+            return self.toa.phat(self, su_kien)
         for q in list(self._nghe):
             q.put(su_kien)
 
@@ -160,6 +185,14 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
         if "du_an" in phan:
             d["du_an"] = self.thong_tin_du_an()
         self._phat({"loai": "phan", "du_lieu": d})
+        cu, (chay, cho) = self.tinh_trang, self.tinh_trang
+        self.tinh_trang = (any(t["dang_chay"] for t in d["doi"]) if "doi" in d else chay, self._dem_the(d["the"]) if "the" in d else cho)
+        if self.tinh_trang != cu:
+            self._phat_gan_day()
+
+    @staticmethod
+    def _dem_the(the: list[dict]) -> int:
+        return sum(not t.get("dang") for t in the)  # lap_doi đang soạn thì chưa cần quyết
 
     # ---------- tin, thẻ, hoạt động ----------
     def them_tin(self, loai: str, nguoi: str, noi_dung: str, den: str = "", ma_viec: int | None = None,
@@ -231,7 +264,7 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
         if self.db:
             d.update({"lenh_kiem": self.db.lay_cd("lenh_kiem", {}), "lenh_build": self.db.lay_cd("lenh_build", ""),
                       "truong_nhom_sua_code": bool(self.db.lay_cd("truong_nhom_sua_code", False)),
-                      "tu_duyet": bool(self.db.lay_cd("tu_duyet", False)), "tu_phan_vai": bool(self.db.lay_cd("tu_phan_vai", False)),
+                      "tu_duyet": self.muc_tu_duyet(), "tu_phan_vai": bool(self.db.lay_cd("tu_phan_vai", False)),
                       "thu_giai_doan": bool(self.db.lay_cd("thu_giai_doan", True)),
                       "tai_khoan_claude": self.db.lay_cd("tai_khoan_claude", ""),
                       "muc_dich": self.db.lay_cd("muc_dich", ""), "tai_lieu": self.db.lay_cd("tai_lieu", []), "ai_dung": self.ai_dung(),
@@ -257,15 +290,19 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
                 "hoat_dong": {k: list(v) for k, v in self.hoat_dong.items()},
                 "ten_ai": TEN_AI,
                 "trang_thai_ten": {k: {"ten": v[0], "mau": v[1]} for k, v in TRANG_THAI.items()},
-                "phien_ban_cli": self.phien_ban_cli,
-                "tro_ly": self.tl_trang_thai(),
+                "phien_ban_cli": self.goc.phien_ban_cli,
+                "tro_ly": self.goc.tl_trang_thai(),
             }
 
     def _gan_day(self) -> list[dict]:
         kq, ghim, luc = [], {os.path.normcase(x) for x in self.cd["du_an_ghim"]}, self.cd["du_an_luc"]
+        mo, xem = self.phong_mo(), self.toa.xem if self.toa else self
         for d in self.cd["du_an_gan_day"]:
+            p = mo.get(os.path.normcase(d))
+            chay, cho = p.tinh_trang if p else (False, 0)
             kq.append({"duong_dan": d, "ten": Path(d).name or d, "con": Path(d).is_dir(), "ghim": os.path.normcase(d) in ghim,
-                       "dang_mo": bool(self.du_an) and os.path.normcase(d) == os.path.normcase(self.du_an["duong_dan"])})
+                       # dang_mo: đang xem; mo: đang mở, có thể chạy nền
+                       "dang_mo": p is not None and p is xem, "mo": p is not None, "chay": chay, "cho": cho})
         sap = self.cd["giao_dien"]["sap_xep_du_an"]
         if sap == "a_z":
             kq.sort(key=lambda x: kien_thuc.slug(x["ten"]))
@@ -291,11 +328,12 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
             ghi_json(tep, moi)
         except OSError:
             pass
-        if doi and self.db:
-            self.he_thong("Phiên bản CLI đã đổi: " + "; ".join(doi) + ". App vẫn chạy bình thường.")
+        for p in self.cac_phong() if doi else []:
+            if p.db:
+                p.he_thong("Phiên bản CLI đã đổi: " + "; ".join(doi) + ". App vẫn chạy bình thường.")
 
     # ---------- dự án ----------
-    def mo_du_an(self, duong: str, phat: bool = True):
+    def mo_du_an(self, duong: str, phat: bool = True) -> "VanPhong":
         duong = str(Path((duong or "").strip().strip('"')))
         tt = du_an.thong_tin(duong)
         if not tt["con"]:
@@ -316,13 +354,16 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
                 self.the_tam.append({"id": next(self._ma_tam), "loai": "git", "nguoi": "he_thong", "luc": time.time()})
             gan_day = self.cd["du_an_gan_day"]
             if os.path.normcase(duong) not in map(os.path.normcase, gan_day):  # đã có thì giữ nguyên chỗ
-                ghim = {os.path.normcase(x) for x in self.cd["du_an_ghim"]}
+                ghim = {os.path.normcase(x) for x in self.cd["du_an_ghim"]} | set(self.phong_mo())
                 bo = next((d for d in reversed(gan_day) if os.path.normcase(d) not in ghim), None) if len(gan_day) >= 15 else None
                 self.cd.du_lieu["du_an_gan_day"] = [duong] + [d for d in gan_day if d != bo]
-            self.cd.du_lieu["du_an_dang_mo"] = duong
+            if not self.toa:
+                self.cd.du_lieu["du_an_dang_mo"] = duong
             self.cd.ghi()
+            self.tinh_trang = (False, self._dem_the(self.ds_the()))
         if phat:
             self._phat({"loai": "tai_lai"})
+        return self
 
     def _mo_csdl(self):
         """Mở dự án: đội mặc định nếu mới, dọn lượt cũ, thẻ tin chờ, đoán lệnh kiểm tra."""
@@ -341,7 +382,8 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
                 self._db.dong()
             self._du_an, self._db, self.the_tam = None, None, []
             self._xoa_trang_thai_du_an()
-            self.cd.dat("du_an_dang_mo", "")
+            if not self.toa:
+                self.cd.dat("du_an_dang_mo", "")
         if phat:
             self._phat({"loai": "tai_lai"})
 
@@ -380,13 +422,15 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
 
     # lệnh cơ bản
     def lenh_mo_du_an(self, d):
-        self.mo_du_an(d.get("duong_dan", ""))
+        (self.toa or self).mo_du_an(d.get("duong_dan", ""))
 
     def lenh_dong_du_an(self, d):
-        self.dong_du_an()
+        self.toa.dong_du_an(d.get("duong_dan", "")) if self.toa else self.dong_du_an()
 
     def lenh_bo_gan_day(self, d):
         p = os.path.normcase(d.get("duong_dan", ""))
+        if self.toa and p in self.phong_mo():
+            raise LoiDuAn("Dự án này đang mở. Đóng dự án trước rồi mới bỏ khỏi danh sách.")
         for k in ("du_an_gan_day", "du_an_ghim"):
             self.cd.dat(k, [x for x in self.cd[k] if os.path.normcase(x) != p])
         self._phat_gan_day()
@@ -448,7 +492,7 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
         if "thu_giai_doan" in d:
             self.db.dat_cd("thu_giai_doan", bool(d["thu_giai_doan"]))
         if "tu_duyet" in d:
-            self.dat_tu_duyet(bool(d["tu_duyet"]))
+            self.dat_tu_duyet(int(d["tu_duyet"]))
         if "tai_khoan_claude" in d:
             self.chon_tai_khoan_du_an(str(d["tai_khoan_claude"] or ""))
         self.phat_phan("du_an")

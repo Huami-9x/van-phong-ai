@@ -18,22 +18,24 @@ DAU = r"(?:^|[;&|\n({\"'`]|\s/c\s|\bxargs\s|-exec\s|\s-c\s|-command\s|\bsudo\s)\
 XOA = re.compile(DAU + r"(?:rm|del|erase|rd|rmdir|ri|unlink|shred)\b"
                 r"|\b(?:Remove-Item|Clear-Content|Clear-RecycleBin|rmtree|os\.(?:remove|unlink|rmdir))\b"
                 r"|\.unlink\(|\brimraf\b|\s-delete\b", re.I)
+TIEN, DOI_MAY, GUI = "thanh toán hoặc chuyển tiền", "đổi cài đặt máy hoặc tắt chương trình khác", "gửi hoặc tải dữ liệu qua mạng"
+GHI_NGOAI = "ghi tệp ở ngoài thư mục của việc"
 CAI, TAI, MAT_KHAU = "cài phần mềm vào máy", "tải dữ liệu từ mạng", "đụng tới mật khẩu hoặc tài khoản"
 # hai loại này nút gạt "Tự duyệt" cho qua; gỡ phần mềm thì vẫn hỏi
 GO = re.compile(r"\b(?:uninstall|remove|purge)\b", re.I)
 NHAY_CAM = [(ly_do, re.compile(mau, re.I)) for ly_do, mau in (
-    ("thanh toán hoặc chuyển tiền", r"\bsk_live_|\b(?:api\.stripe|paypal|vnpay|momo|zalopay|payos|checkout\.stripe)\.(?:com|vn)\b"
+    (TIEN, r"\bsk_live_|\b(?:api\.stripe|paypal|vnpay|momo|zalopay|payos|checkout\.stripe)\.(?:com|vn)\b"
                                    r"|\bstripe\s+(?:\w+\s+)?(?:charges|payment_intents|payouts|refunds|transfers|subscriptions|trigger)\b"),
     (CAI, r"\b(?:winget|choco|scoop|msiexec|pipx|apt|apt-get|brew)\b|\bInstall-(?:Module|Package|Script)\b"
-                             r"|\buv\s+(?:tool|python)\s+install\b|\s--(?:system|user|break-system-packages)\b"
+                             r"|\buv\s+(?:tool|python)\s+install\b|\s--(?:system|user|break-system-packages)(?![\w-])"
                              r"|\b(?:npm|pnpm|yarn|bun)\b[^;&|\n]*\s(?:-g|--global|global)\b|\b(?:cargo|go|gem)\s+install\b"),
-    ("đổi cài đặt máy hoặc tắt chương trình khác",
+    (DOI_MAY,
      DAU + r"(?:reg|sc|kill|format|setx|attrib)(?:\.exe)?\s"
      r"|\b(?:schtasks|netsh|bcdedit|icacls|takeown|diskpart|taskkill|shutdown|winreg|runas|sudo)\b"
      r"|\b(?:Set-ItemProperty|New-ItemProperty|Set-ExecutionPolicy|Stop-Process|Stop-Service|Start-Service|New-Service"
      r"|Restart-Computer|Stop-Computer|Register-ScheduledTask|SetEnvironmentVariable)\b|\$PROFILE\b"
      r"|\bpowercfg\b[^;&|\n]*\s[/-](?:s|x|h|change|set)"),
-    ("gửi hoặc tải dữ liệu qua mạng",
+    (GUI,
      r"\b(?:ssh|scp|sftp|ftp|rsync|twine|ncat|Start-BitsTransfer|certutil|bitsadmin)\b|\b(?:npm|yarn|pnpm|uv|cargo)\s+publish\b"
      r"|\bdocker\s+push\b|" + DAU + r"gh\s|\b(?:requests|httpx)\.(?:post|put|patch|delete)\b|\bupload_(?:file|folder)\b|\bwebhook\b"),
     (MAT_KHAU,
@@ -62,6 +64,11 @@ VENV = re.compile(r"(?:^|[\s\"'])(?:\.[\\/])?\.?(?:venv[\w-]*|env)[\\/]", re.I)
 GUI_WEB = re.compile(r"\s(?:(?-i:-d|-F|-T)|--data[\w-]*|--form[\w-]*|--json|--upload-file|--post-\w+|-Body|-InFile|-Form)\b"
                      r"|(?:-X|--request|-Method|--method)[\s=:]*[\"']?(?:POST|PUT|PATCH|DELETE)", re.I)
 TAI_WEB = re.compile(r"\b(?:curl|wget|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)\b", re.I)
+# mức 3 của nút gạt "Tự duyệt": thư mục hệ thống thì khóa; tắt chương trình thì Trợ lý xét được; script tự tải tệp về thì khóa
+HE_THONG = re.compile(r"Windows\b|System32|Program Files|ProgramData|AppData[\\/]+Roaming[\\/]+Microsoft|\b(?:HKLM|HKCU|HKEY_\w+)\b|\$\{?env:(?:SystemRoot|windir|ProgramFiles)|%(?:SystemRoot|windir|ProgramFiles)%", re.I)
+CHAY_EXE = re.compile(r"""(?:^|(?<=[;&|\n]))\s*&?\s*["'][^"'\n]*\.exe["']""", re.I)  # chạy Chrome trong Program Files để chụp ảnh không phải là ghi vào đó
+TAT_CT = re.compile(r"\b(?:taskkill|Stop-Process|kill)\b", re.I)
+TAI_SCRIPT = re.compile(r"\burlretrieve\b|\bDownloadFile\b|\b(?:curl|wget|Invoke-WebRequest|iwr)\b", re.I)
 HOST = re.compile(r"https?://([^/\s\"':]+)", re.I)
 MANG_CODEX = re.compile(r"^Kết nối mạng: \w+://(\S+)\n")
 KHO_THU_VIEN = {"pypi.org", "files.pythonhosted.org", "registry.npmjs.org", "registry.yarnpkg.com"}
@@ -107,8 +114,40 @@ def tu_duyet_duoc(lenh: str, thu_muc: str, cwd: str = "") -> bool:
     _, vi_sao = xet_het(lenh, thu_muc, cwd)
     if set(vi_sao) - {CAI, TAI} or (CAI in vi_sao and GO.search(lenh)):
         return False
-    # xóa theo biến thì không biết nó trỏ đâu: để trưởng nhóm đọc
-    return not any(XOA.search(x) and "$" in TEP_TAM.sub("", x) for x in re.split(r"[;\n]+|&&", lenh))
+    return not _xoa_theo_bien(lenh)
+
+
+def _xoa_theo_bien(lenh: str) -> bool:
+    """Xóa theo biến thì không biết nó trỏ đâu: để trưởng nhóm đọc."""
+    return any(XOA.search(x) and "$" in TEP_TAM.sub("", x) for x in re.split(r"[;\n]+|&&", lenh))
+
+
+def _bo_don_tam(lenh: str) -> str:
+    """Bỏ câu xóa thư mục tạm do chính lệnh này đặt tên trong TEMP; biến gán lại hay đường dẫn lạ thì giữ nguyên để khóa."""
+    if re.search(r"\$\{?env:TE?MP\}?\s*=|\b(?:Set-Variable|sv|Set-Item)\b", lenh, re.I):
+        return lenh
+    for ten in re.findall(r"""\$(\w+)\s*=\s*Join-Path\s+\$env:TE?MP\s+\(?\s*["'][\w-][\w.-]*["'](?:\s*\+\s*\[guid\]::NewGuid\(\)(?:\.ToString\(\s*(?:'\w')?\s*\))?)?\s*\)?[ \t]*(?=[\r\n;])""", lenh, re.I):
+        if len(re.findall(rf"\${ten}\b\s*(?:[+\-*/]?=|in\b)", lenh, re.I)) == 1:
+            lenh = re.sub(rf"\bRemove-Item\b(?:\s+-(?:Recurse|Force|LiteralPath|Path))*\s+\${ten}(?:\s+-(?:Recurse|Force|ErrorAction\s+\w+))*[ \t]*(?=[\r\n;}}]|$)", "", lenh, flags=re.I)
+    return lenh
+
+
+def khoa_cung(lenh: str, thu_muc: str, cwd: str, tep: list[tuple[str, str]]) -> str:
+    """Vì sao Trợ lý không được duyệt thay lệnh này; "" là được. tep: script lệnh gọi thẳng (tep_lien_quan)."""
+    lenh = _bo_don_tam(lenh)
+    for x in xet_het(lenh, thu_muc, cwd)[1]:
+        if x == GHI_NGOAI and not HE_THONG.search(CHAY_EXE.sub("", lenh)):
+            continue
+        if x == DOI_MAY and not dict(NHAY_CAM)[DOI_MAY].search(TAT_CT.sub("", lenh)):
+            continue  # chỉ tắt chương trình đang chạy: để Trợ lý đọc
+        return x
+    if _xoa_theo_bien(lenh):
+        return "xóa tệp mà không rõ ở đâu"
+    for ten, nd in tep:
+        ly_do = next((x for x, mau in NHAY_CAM if x in (TIEN, CAI, GUI) and mau.search(nd)), "") or (TAI if TAI_SCRIPT.search(nd) else "")
+        if ly_do:
+            return f"{ten} có đoạn {ly_do}"
+    return ""
 
 
 def xet_het(lenh: str, thu_muc: str, cwd: str = "") -> tuple[str, list[str]]:
@@ -138,7 +177,7 @@ def xet_het(lenh: str, thu_muc: str, cwd: str = "") -> tuple[str, list[str]]:
             if XOA.search(x) and not ro_rang:
                 vi_sao.append("xóa tệp trong khi có đụng tới chỗ ngoài thư mục của việc")
             if GHI.search(re.sub(r"\d?>&\d|\d?>\s*(?:\$null|nul|/dev/null)\b", "", x, flags=re.I)) and (ngoai_san or NGOAI.search(x)):
-                vi_sao.append("ghi tệp ở ngoài thư mục của việc")
+                vi_sao.append(GHI_NGOAI)
     doan = [x.strip() for x in re.split(r"[;\n&|]+", chu) if x.strip()]
     for x in doan:
         if PIP.search(x) and not VENV.search(x):

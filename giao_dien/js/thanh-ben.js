@@ -13,7 +13,7 @@ const CHAN = [{ id: "kho_ky_nang", ten: "Kho kỹ năng", bt: BT.kho }, { id: "t
 
 const HEP = window.matchMedia("(max-width: 760px)");  // giống @media trong app.css
 
-export function ThanhBen({ tt, trang, chon_trang, mo_hop, lenh, goi_tro_ly }) {
+export function ThanhBen({ tt, trang, chon_trang, mo_hop, lenh, xac_nhan, goi_tro_ly }) {
   const thu_gon = tt.giao_dien.thu_gon_thanh_ben;
   // màn hẹp (điện thoại): thanh bên thành menu trượt, mở/đóng chỉ ở máy này, không đổi cài đặt thu nhỏ của máy tính
   const [hep, dat_hep] = useState(HEP.matches);
@@ -21,18 +21,24 @@ export function ThanhBen({ tt, trang, chon_trang, mo_hop, lenh, goi_tro_ly }) {
   useEffect(() => { const f = () => dat_hep(HEP.matches); HEP.addEventListener("change", f); return () => HEP.removeEventListener("change", f); }, []);
   const muc = (m) => html`<button key=${m.id} class=${"muc" + (trang === m.id ? " dang-chon" : "")} title=${thu_gon ? m.ten : undefined}
     aria-current=${trang === m.id ? "page" : undefined} onClick=${() => chon_trang(m.id)}>${m.bt}<span class="chu-muc">${m.ten}</span></button>`;
+  const dong_du_an = async (d) => {
+    if (!d.chay || await xac_nhan(`Dự án ${d.ten} đang có AI làm việc. Đóng thì các AI dừng lại, việc dở giữ nguyên để lần sau làm tiếp. Đóng luôn?`))
+      lenh("dong_du_an", { duong_dan: d.duong_dan });
+  };
+  const tinh_trang = (d) => [d.chay && "đang làm", d.cho > 0 && `${d.cho} thẻ chờ bạn`, !d.chay && !d.cho && "đang mở"].filter(Boolean).join(", ");
   // các trang nằm trong dự án đang mở: chỉ trang đang xem được tô sáng
   const du_an = (d) => html`<div key=${d.duong_dan}>
     <div class=${"du-an-dong" + (d.dang_mo ? " dang-mo" : "")}>
-      <button class="muc" title=${d.dang_mo ? `${d.ten} (đang mở)\n${d.duong_dan}` : `Chuyển sang ${d.ten}\n${d.duong_dan}`} disabled=${!d.con}
+      <button class="muc" title=${(d.dang_mo ? d.ten : `Chuyển sang ${d.ten}`) + (d.mo ? ` (${tinh_trang(d)})` : "") + `\n${d.duong_dan}`} disabled=${!d.con}
         aria-current=${d.dang_mo ? "true" : undefined}
         onClick=${() => { chon_trang("van_phong"); if (!d.dang_mo) lenh("mo_du_an", { duong_dan: d.duong_dan }); }}>
-        <span class="chu-dau" aria-hidden="true">${[...d.ten][0].toUpperCase()}</span>
-        <span class="chu-muc">${d.ten}${d.con ? "" : " (không còn)"}</span></button>
+        <span class=${"chu-dau" + (d.chay ? " chay" : "")} aria-hidden="true">${[...d.ten][0].toUpperCase()}${d.cho > 0 && html`<i class="so-cho">${d.cho}</i>`}</span>
+        <span class="chu-muc">${d.ten}${d.con ? "" : " (không còn)"}${d.mo && html`<small>${tinh_trang(d)}</small>`}</span></button>
       <button class=${"nut-bieu-tuong bo" + (d.ghim ? " da-ghim" : "")} aria-pressed=${d.ghim} aria-label=${"Ghim " + d.ten} title=${d.ghim ? "Bỏ ghim" : "Ghim lên đầu"}
         onClick=${() => lenh("ghim_du_an", { duong_dan: d.duong_dan, ghim: !d.ghim })}>${BT.ghim}</button>
-      <button class="nut-bieu-tuong bo" aria-label=${"Bỏ " + d.ten + " khỏi danh sách"} title="Bỏ khỏi danh sách"
-        onClick=${() => lenh("bo_gan_day", { duong_dan: d.duong_dan })}>${BT.dong}</button>
+      ${d.mo ? html`<button class="nut-bieu-tuong bo tat" aria-label=${"Đóng dự án " + d.ten} title="Đóng dự án: tắt các AI của dự án này"
+        onClick=${() => dong_du_an(d)}>${BT.dung}</button>` : html`<button class="nut-bieu-tuong bo" aria-label=${"Bỏ " + d.ten + " khỏi danh sách"} title="Bỏ khỏi danh sách"
+        onClick=${() => lenh("bo_gan_day", { duong_dan: d.duong_dan })}>${BT.dong}</button>`}
     </div>
     ${d.dang_mo && html`<nav class="nhom-muc trang-du-an" aria-label=${"Các trang của " + d.ten}>${MENU.map(muc)}</nav>`}
   </div>`;

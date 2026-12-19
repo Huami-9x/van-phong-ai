@@ -1,6 +1,7 @@
 """Phiếu việc, thư mục riêng theo việc, cổng kiểm tra, gộp vào dự án chính (mục 4)."""
 
 import datetime
+import re
 import shutil
 import threading
 import time
@@ -46,18 +47,31 @@ class PhanViec:
         """Tiến độ của kế hoạch đang làm (chưa có kế hoạch thì cả dự án). Bước chưa giao tính là một việc chưa xong."""
         db = db or self.db
         if not db:
-            return {"xong": 0, "mo": 0, "chua_giao": 0, "ket": False}
+            return {"xong": 0, "mo": 0, "chua_giao": 0, "ket": False, "ten_gd": []}
         moc = db.lay_cd("ke_hoach_duyet")
         ds = db.nhieu("SELECT trang_thai, giai_doan, ket FROM viec WHERE ma>? AND trang_thai!='huy'", (moc or 0,))
         xong = sum(v["trang_thai"] == "xong" for v in ds)
         buoc = db.lay_cd("ke_hoach_buoc", 0) if moc is not None else 0
         return {"xong": xong, "mo": len(ds) - xong, "chua_giao": max(0, buoc - len({v["giai_doan"] for v in ds})),
-                "ket": any(v["ket"] and v["trang_thai"] != "xong" for v in ds)}
+                "ket": any(v["ket"] and v["trang_thai"] != "xong" for v in ds),
+                "ten_gd": self._ten_giai_doan(db, buoc)}
+
+    @staticmethod
+    def _ten_giai_doan(db, buoc: int) -> list[str]:
+        """Tên ngắn từng giai đoạn, lấy từ mục "Các bước" của kế hoạch đã duyệt. Không khớp số bước thì để trống."""
+        m = re.search(r"\n\nCác bước\n(.*?)(?:\n\n|\Z)", db.lay_cd("ke_hoach_chu") or "", re.S)
+        ds = re.findall(r"^- (.+)$", m[1], re.M) if m else []
+        if len(ds) != buoc:
+            return [""] * buoc
+        ds = [re.sub(r"^(?:(?:giai đoạn|bước)\s*)?\d+\s*[.:)–-]\s*", "", x.strip(), flags=re.I) for x in ds]
+        return [(x.split(": ")[0] if len(x.split(": ")[0]) <= 60 else x)[:80] for x in ds]
 
     def xem_viec(self) -> list[dict]:
         if not self.db:
             return []
         ds = self.db.nhieu("SELECT * FROM viec ORDER BY giai_doan, ma")
+        lam = {r["ma_viec"]: r["giay"] for r in self.db.nhieu("SELECT ma_viec, SUM(COALESCE(ket_thuc, ?) - bat_dau) AS giay FROM luot "
+                                                             "WHERE ma_viec IS NOT NULL AND trang_thai!='mat' GROUP BY ma_viec", (time.time(),))}
         kq = []
         for v in ds:
             kq.append({**{k: v[k] for k in ("ma", "tieu_de", "muc_tieu", "tieu_chi", "pham_vi", "linh_vuc", "nguoi", "giai_doan",
@@ -66,7 +80,7 @@ class PhanViec:
                        "cong": cong_kiem.tom_tat(v["cong"]) if isinstance(v["cong"], dict) else "",
                        "cong_dat": v["cong"].get("dat") if isinstance(v["cong"], dict) else None,
                        "chua_mo": self._ly_do_chua_mo(v, ds) if v["trang_thai"] == "cho_lam" else "",
-                       "luc_cap_nhat": v["luc_cap_nhat"]})
+                       "luc_cap_nhat": v["luc_cap_nhat"], "giay_lam": lam.get(v["ma"], 0)})
         return kq
 
     def bang_viec_chu(self) -> str:
@@ -439,7 +453,7 @@ class PhanViec:
                               "tom_tat": tom_tat, "tep": tk, "canh_bao": cb, "giao_thang": bool(v["giao_thang"]),
                               "da_ra_soat": da_ra_soat, "cong": cong_kiem.tom_tat(v["cong"]) if isinstance(v["cong"], dict) else "",
                               "goi_y_ra_soat": len(tk) >= GOI_Y_RA_SOAT_TU or het_gd})
-        if self.db.lay_cd("tu_duyet", False) and self.tu_gop(the):
+        if self.muc_tu_duyet() and self.tu_gop(the):
             return True
         self._ghi_nhat_ky_viec(ma, f"Việc #{ma} chờ bạn duyệt để đưa vào dự án chính.")
         return False
