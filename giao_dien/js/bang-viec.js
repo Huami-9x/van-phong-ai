@@ -13,7 +13,7 @@ function Phieu({ tt, v, lenh, mo_hop }) {
   const mo = !["xong", "huy"].includes(v.trang_thai);
   return html`<article class=${"phieu" + (v.ket ? " ket" : "")} key=${v.ma}>
     <b>#${v.ma} ${v.tieu_de}</b>
-    <span class="phu">${v.nguoi ? ten_nguoi(tt, v.nguoi) : "Chưa giao"} · ${v.pham_vi.length ? v.pham_vi.join(", ") : "không giới hạn phạm vi"}</span>
+    <span class="phu">${v.nguoi ? ten_nguoi(tt, v.nguoi) : "Chưa giao"} · ${v.thu ? "chỉ chạy thử, không sửa tệp" : v.pham_vi.length ? v.pham_vi.join(", ") : "không giới hạn phạm vi"}</span>
     <span class="nhom-nut">
       ${v.trang_thai !== "cho_lam" && html`<span class=${"nhan-nho " + (v.trang_thai === "xong" ? "xanh" : v.trang_thai === "huy" ? "xam" : "xanh-duong")}>${TEN_TT_VIEC[v.trang_thai]}</span>`}
       ${v.chua_mo && html`<span class="nhan-nho vang">${v.chua_mo}</span>`}
@@ -21,7 +21,7 @@ function Phieu({ tt, v, lenh, mo_hop }) {
       ${v.so_tra_lai > 0 && html`<span class="nhan-nho vang">trả lại ${v.so_tra_lai} lần</span>`}
       ${v.giao_thang && html`<span class="nhan-nho xam">giao thẳng</span>`}
       ${v.ky_nang.map((k) => html`<span class="nhan-nho xam" key=${k} title="Kỹ năng nạp cho việc này">☆ ${k}</span>`)}
-      ${v.cong_dat === false && html`<span class="nhan-nho do">cổng trượt</span>`}
+      ${v.cong_dat === false && html`<span class="nhan-nho do">${v.thu ? "thử còn lỗi" : "cổng trượt"}</span>`}
     </span>
     <span class="nhom-nut">
       <button class="nut trong nho" onClick=${() => mo_hop({ loai: "nhat_ky_viec", ma: v.ma, tieu_de: `Việc #${v.ma}: ${v.tieu_de}` })}>Chi tiết</button>

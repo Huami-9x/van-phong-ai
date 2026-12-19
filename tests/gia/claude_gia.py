@@ -105,6 +105,12 @@ def luot(tin):
                        '"ly_do": "Nhiều lần sửa ngoài phạm vi"}\nDE_XUAT>>>')
     elif "Đây là bài thử" in tin:
         tra_loi.append("XONG")
+    elif ": Chạy thử giai đoạn" in tin and os.environ.get("GIA_THU"):
+        kq = os.environ["GIA_THU"]
+        if kq == "sua":
+            ok, ly = xin("Write", {"file_path": "x.py", "content": "x"})
+            kq = "dat" if not ok and "chỉ chạy thử" in ly else "chặn sai"
+        tra_loi.append(mcp.cong("bao_cao_xong", {"tom_tat": "Đã thử", "dat": kq == "dat", "loi": [] if kq == "dat" else ["Bấm Chia thì lỗi"]}))
     elif "# Việc #" in tin or "trả lại việc #" in tin.lower() or "Làm tiếp việc" in tin or "Bắt đầu việc" in tin:
         mv = ma_viec(tin)
         if os.environ.get("GIA_HOI") and "Trưởng nhóm trả lời" not in tin and "trả lại" not in tin.lower():

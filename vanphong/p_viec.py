@@ -61,7 +61,7 @@ class PhanViec:
         kq = []
         for v in ds:
             kq.append({**{k: v[k] for k in ("ma", "tieu_de", "muc_tieu", "tieu_chi", "pham_vi", "linh_vuc", "nguoi", "giai_doan",
-                                            "bi_chan_boi", "trang_thai", "so_tra_lai", "nhanh", "tom_tat", "ky_nang")},
+                                            "bi_chan_boi", "trang_thai", "so_tra_lai", "nhanh", "tom_tat", "ky_nang", "thu")},
                        "ket": bool(v["ket"]), "giao_thang": bool(v["giao_thang"]), "thu_muc": self.rel(v["thu_muc"] or ""),
                        "cong": cong_kiem.tom_tat(v["cong"]) if isinstance(v["cong"], dict) else "",
                        "cong_dat": v["cong"].get("dat") if isinstance(v["cong"], dict) else None,
@@ -78,7 +78,25 @@ class PhanViec:
                          f"{', kẹt' if v['ket'] else ''}, {v['nguoi'] or 'chưa giao'}, phạm vi: {', '.join(v['pham_vi']) or 'không giới hạn'}"
                          for v in ds)
 
+    def brief_thu(self, v: dict) -> str:
+        """Người thử chỉ nhận yêu cầu, không nhận lời giải thích của người làm, để thử khách quan."""
+        lam = [x for x in self._viec_giai_doan(v["giai_doan"]) if not x["thu"] and x["trang_thai"] == "xong" and x["ma"] < v["ma"]]
+        dong = [f"# Việc #{v['ma']}: {v['tieu_de']}",
+                "Chạy thử như người dùng thật, trên bản đã gộp mới nhất. Không rà code, không sửa tệp nào; thay đổi trong thư mục này sẽ bị bỏ.",
+                f"Kế hoạch người dùng đã duyệt:\n{str(self.db.lay_cd('ke_hoach_chu', '') or '(không ghi)')[:6000]}",
+                f"Các việc của giai đoạn {v['giai_doan']} (chỉ thử phần này, phần của giai đoạn sau chưa có là bình thường):\n"
+                + "\n".join(f"- #{x['ma']} {x['tieu_de']}: {x['muc_tieu'][:600]}" + "".join(f"\n  - Tiêu chí: {c}" for c in x["tieu_chi"]) for x in lam),
+                f"Thư mục làm việc: {v['thu_muc']}"]
+        if self.lenh_da_duyet():
+            dong.append("Lệnh đã được duyệt sẵn (chạy đúng nguyên văn thì không phải xin phép):\n" + "\n".join(f"- {x}" for x in self.lenh_da_duyet()))
+        dong.append("Thử từng tiêu chí, thêm vài trường hợp dễ sai (bỏ trống, nhập sai, làm lại hai lần). Xong thì gọi bao_cao_xong với "
+                    "dat=true nếu mọi thứ chạy đúng; còn lỗi thì dat=false và loi là danh sách, mỗi lỗi ghi: làm gì, mong đợi gì, thấy gì. "
+                    "Chỗ nào không thử được thì nói rõ trong tom_tat, đừng tính là đạt.")
+        return "\n\n".join(dong)
+
     def brief_viec(self, v: dict, moi: bool = False) -> str:
+        if v["thu"]:
+            return self.brief_thu(v)
         bh = kien_thuc.chon_bai_hoc(self.du_an["duong_dan"], v["linh_vuc"], v["pham_vi"])
         dong = [f"# Việc #{v['ma']}: {v['tieu_de']}", f"Mục tiêu: {v['muc_tieu']}"]
         if v["tieu_chi"]:
@@ -124,16 +142,18 @@ class PhanViec:
 
     # ---------- tạo việc ----------
     def tao_viec(self, nguoi: str, tieu_de: str, muc_tieu: str, tieu_chi: list, pham_vi: list, giai_doan: int = 1,
-                 bi_chan_boi: list | None = None, linh_vuc: str = "", giao_thang: bool = False) -> int:
+                 bi_chan_boi: list | None = None, linh_vuc: str = "", giao_thang: bool = False, thu: int = 0) -> int:
         t = self.tv(nguoi)
         if not t or t["la_truong_nhom"]:
             raise LoiDuAn(f"Không có nhân viên mã {nguoi}. Đội: " + ", ".join(x["ma"] for x in self.ds_tv() if not x["la_truong_nhom"]))
         if not (tieu_de or "").strip():
             raise LoiDuAn("Việc cần có tiêu đề.")
         pham_vi = [git_viec._chuan(str(p)) for p in pham_vi or [] if str(p).strip()]
-        if not giao_thang and not pham_vi:
+        if not giao_thang and not thu and not pham_vi:
             raise LoiDuAn("Hãy ghi phạm vi tệp được sửa (pham_vi), ví dụ [\"src/auth/**\"].")
         for v in self.db.nhieu(f"SELECT * FROM viec WHERE trang_thai IN {MO} AND pham_vi != '[]'"):
+            if v["trang_thai"] == "cho_lam" and v["giai_doan"] > int(giai_doan or 1):
+                continue  # việc của giai đoạn sau chỉ mở khi việc này xong: không bao giờ sửa cùng lúc
             cn = git_viec.chong_nhau(pham_vi, v["pham_vi"])
             if cn:
                 raise LoiDuAn(f"Phạm vi chồng với việc đang mở #{v['ma']} ({v['tieu_de']}): {cn[0][0]} ↔ {cn[0][1]}. "
@@ -146,7 +166,7 @@ class PhanViec:
         ma = self.db.them("viec", {"tieu_de": tieu_de.strip()[:200], "muc_tieu": (muc_tieu or "").strip()[:4000],
                                    "tieu_chi": [str(x)[:300] for x in tieu_chi or []][:20], "pham_vi": pham_vi[:40],
                                    "linh_vuc": (linh_vuc or "").strip()[:60], "nguoi": nguoi, "giai_doan": max(1, int(giai_doan or 1)),
-                                   "bi_chan_boi": chan, "trang_thai": "cho_lam", "giao_thang": int(giao_thang),
+                                   "bi_chan_boi": chan, "trang_thai": "cho_lam", "giao_thang": int(giao_thang), "thu": thu,
                                    "luc_tao": bay_gio, "luc_cap_nhat": bay_gio})
         loi_dan.ghi_ban_giao(self.du_an["duong_dan"], f"viec-{ma}", {
             "Mục tiêu": muc_tieu, "Tiêu chí xong": "\n".join(f"- {x}" for x in tieu_chi or []) or "(theo yêu cầu)"})
@@ -217,6 +237,8 @@ class PhanViec:
         v = self.viec(kn.ma_viec)
         if not v or v["nguoi"] != kn.ma_tv or v["trang_thai"] not in ("dang_lam", "dang_sua_lai", "bi_chan"):
             raise LoiDuAn("Bạn không có việc nào đang làm để báo xong.")
+        if v["thu"]:
+            return self._bao_cao_thu(v, ts)
         du_an = self.du_an["duong_dan"]
         loi_dan.ghi_ban_giao(du_an, f"viec-{v['ma']}", {
             "Việc đã làm gần nhất": ts.get("viec_da_lam") or ts.get("tom_tat"), "Vướng mắc và quyết định": ts.get("vuong_mac"),
@@ -317,7 +339,7 @@ class PhanViec:
     def _cho_ra_soat(self) -> list[dict]:
         """Việc đã báo xong, qua cổng, mà trưởng nhóm chưa kết luận: chưa có thẻ duyệt cho người dùng."""
         co_the = {x.get("viec") for x in self.ds_the() if x["loai"] == "gop"}
-        return [v for v in self.db.nhieu("SELECT * FROM viec WHERE trang_thai='cho_duyet' AND giao_thang=0 AND ket=0 ORDER BY ma")
+        return [v for v in self.db.nhieu("SELECT * FROM viec WHERE trang_thai='cho_duyet' AND giao_thang=0 AND thu=0 AND ket=0 ORDER BY ma")
                 if v["ma"] not in co_the and isinstance(v["cong"], dict) and v["cong"].get("dat")]
 
     def nhac_ra_soat(self):
@@ -526,12 +548,14 @@ class PhanViec:
         self.db.chay("DELETE FROM hang_doi WHERE ma_viec=?", (ma,))
         self._don_thu_muc(v)
         self.them_nhac("tn", f"Việc #{ma} «{v['tieu_de']}» đã xong" + (" và đã vào dự án chính." if commit else "."))
-        self._doi_trang_thai(ma, "xong", khoa_luot=None)
+        with self._khoa_phan:  # giai đoạn sau không được mở xen giữa lúc việc này xong và lúc tạo việc chạy thử
+            self._doi_trang_thai(ma, "xong", khoa_luot=None)
+            dang_thu = self._tao_viec_thu(v["giai_doan"])
         self.them_tin("duyet", "he_thong", chu + (f" (commit {commit[:8]})" if commit else ""), den=v["nguoi"], ma_viec=ma,
                       du_lieu={"commit": commit})
         self.khong_tien_trien.pop(ma, None)
         cung = self.db.nhieu("SELECT trang_thai FROM viec WHERE giai_doan=?", (v["giai_doan"],))
-        if all(x["trang_thai"] in ("xong", "huy") for x in cung):
+        if not dang_thu and all(x["trang_thai"] in ("xong", "huy") for x in cung):
             con = self.db.mot("SELECT MIN(giai_doan) AS g FROM viec WHERE trang_thai NOT IN ('xong','huy')")
             self.he_thong(f"Giai đoạn {v['giai_doan']} xong." + (f" Mở giai đoạn {con['g']}." if con and con["g"] else ""))
             self.nen_som_truong_nhom()
@@ -544,6 +568,84 @@ class PhanViec:
             self._bao_anh_huong(ma, commit)
         self.phat_phan("viec", "doi")
         self.phan_viec()
+
+    # ---------- chạy thử cuối giai đoạn (docs/thiet-ke/BO-SUNG-19-12.md, bước 4) ----------
+    def _viec_giai_doan(self, gd: int) -> list[dict]:
+        moc = self.db.lay_cd("ke_hoach_duyet")
+        return [] if moc is None else self.db.nhieu("SELECT * FROM viec WHERE giai_doan=? AND ma>? AND giao_thang=0 ORDER BY ma", (gd, moc))
+
+    def nguoi_thu(self) -> list[dict]:
+        return [t for t in self.ds_tv() if not t["la_truong_nhom"] and "kiểm thử" in (t["vai"] or "").lower()]
+
+    def _hang_lam(self, gd: int) -> set:
+        return {t["ai"] for x in self._viec_giai_doan(gd) if not x["thu"] and x["trang_thai"] == "xong" and (t := self.tv(x["nguoi"]))}
+
+    def _tao_viec_thu(self, gd: int) -> bool:
+        """Giai đoạn vừa hết việc mở và có thay đổi đã vào dự án chính: giao người vai Kiểm thử chạy thử. Tối đa 2 lần mỗi giai đoạn."""
+        ds = self._viec_giai_doan(gd)
+        thu = [x for x in ds if x["thu"]]
+        moi = [x for x in ds if not x["thu"] and x["trang_thai"] == "xong" and x["tep_doi"] and x["ma"] > (thu[-1]["ma"] if thu else 0)]
+        if not moi or len(thu) >= 2 or not self.db.lay_cd("thu_giai_doan", True) or \
+                self.db.mot("SELECT 1 AS c FROM viec WHERE giai_doan=? AND trang_thai NOT IN ('xong','huy')", (gd,)):
+            return False
+        doi = self.nguoi_thu()
+        duoc = [t for t in doi if self._ai_dung_duoc(t["ai"], t["mo_hinh"] or "") or self._ai_thay(t)]
+        if not duoc:
+            self.he_thong(f"Giai đoạn {gd} chưa được chạy thử: " + ("AI của người Kiểm thử đang hết lượt hoặc chưa dùng được."
+                                                                   if doi else "đội chưa có người vai Kiểm thử."))
+            return False
+        hang = self._hang_lam(gd)
+        t = min(duoc, key=lambda x: x["ai"] in hang)  # ưu tiên người thử khác hãng với người làm
+        ma = self.tao_viec(t["ma"], f"Chạy thử giai đoạn {gd}" + (" (lần 2)" if thu else ""),
+                           f"Chạy thử phần vừa làm xong của giai đoạn {gd} như người dùng thật, báo đạt hay còn lỗi.",
+                           ["Đã thử từng tiêu chí của các việc trong giai đoạn"], [], giai_doan=gd, linh_vuc="kiểm thử", thu=len(thu) + 1)
+        self.he_thong(f"Giai đoạn {gd} đã làm xong, {t['ten']} đang chạy thử (việc #{ma}).")
+        return True
+
+    def _bao_cao_thu(self, v: dict, ts: dict) -> str:
+        loi = ts.get("loi") or []
+        loi = [str(x).strip()[:1500] for x in (loi if isinstance(loi, list) else [loi]) if str(x).strip()][:30]
+        dat = str(ts.get("dat")).lower()
+        if dat not in ("true", "false") or (dat == "false" and not loi):
+            raise LoiDuAn("Đây là việc chạy thử: gọi lại bao_cao_xong với dat=true, hoặc dat=false kèm loi là danh sách lỗi cụ thể.")
+        gd, t = v["giai_doan"], self.tv(v["nguoi"])
+        self.them_tin("bao_cao", v["nguoi"], f"Báo cáo việc #{v['ma']}: {ts.get('tom_tat', '')}" + "".join(f"\n- {x}" for x in loi),
+                      den="truong_nhom", ma_viec=v["ma"], du_lieu=ts)
+        cong = {"dat": not loi, "phan": [{"ten": "Chạy thử", "dat": not loi, "ra": "\n".join(f"- {x}" for x in loi)}]}
+        self._doi_trang_thai(v["ma"], "cho_duyet", tom_tat=str(ts.get("tom_tat") or "")[:2000], cong=cong)
+        self.khong_tien_trien.pop(v["ma"], None)
+        self.he_thong(f"Chạy thử giai đoạn {gd}: " + (f"còn {len(loi)} lỗi, trưởng nhóm đang xem." if loi else "đạt.")
+                      + (f" Người thử và người làm cùng dùng {self.ten_ai(t['ai'])} nên kết quả kém khách quan hơn." if t["ai"] in self._hang_lam(gd) else ""),
+                      ma_viec=v["ma"])
+        self._sau_bao_cao_thu(self.viec(v["ma"]))
+        self.phat_phan("viec", "doi")
+        return "Đã ghi kết quả chạy thử. Kết thúc lượt ở đây."
+
+    def _sau_bao_cao_thu(self, v: dict, day: bool = True):
+        """Đạt thì đóng việc. Còn lỗi thì giữ việc mở (giai đoạn sau phải chờ) tới khi trưởng nhóm đọc xong, xem dong_viec_thu."""
+        if v["cong"]["dat"]:
+            self._nen(self._dong_viec_thu, v["ma"])
+            return
+        gd = v["giai_doan"]
+        self.xep_hang(self.truong_nhom()["ma"], 0, (
+            f"Chạy thử giai đoạn {gd} (việc #{v['ma']}) còn lỗi:\n{v['cong']['phan'][0]['ra']}\nTóm tắt của người thử: {v['tom_tat']}\n\n"
+            f"Người thử chỉ chạy, không đọc code: bạn tự xem nguyên nhân. Ngay lượt này giao việc sửa bằng giao_viec với giai_doan={gd}; "
+            "giai đoạn sau chờ tới khi sửa xong. Lỗi nào không cần sửa thì nói rõ lý do cho người dùng, không giao.\n"
+            + ("Sửa xong app tự cho thử lại một lần." if v["thu"] < 2 else
+               "Đây là lần thử cuối: sửa xong app không tự thử nữa. Nói rõ điều này cho người dùng.")), day=day)
+
+    def dong_viec_thu(self):
+        """Trưởng nhóm đã đọc lỗi và giao việc sửa (hoặc quyết không sửa): đóng việc chạy thử. Đang hỏi người dùng thì chờ trả lời."""
+        if self.co_dang_cho(self.truong_nhom()["ma"]) or any(x["loai"] == "hoi" for x in self.ds_the()):
+            return
+        for v in self.db.nhieu("SELECT ma, cong FROM viec WHERE thu>0 AND trang_thai='cho_duyet' AND ket=0"):
+            if not v["cong"]["dat"]:
+                self._nen(self._dong_viec_thu, v["ma"])
+
+    def _dong_viec_thu(self, ma: int):
+        v = self.viec(ma)
+        if v and v["trang_thai"] == "cho_duyet":
+            self._xong_viec(ma, None, f"Đã đóng việc chạy thử #{ma}.")
 
     def _bao_anh_huong(self, ma_gop: int, commit: str, mo_dau: str = ""):
         """Báo việc bị ảnh hưởng (ý tưởng từ jcode): việc đang mở cũng đụng các tệp vừa đổi trên nhánh chính."""
@@ -647,6 +749,9 @@ class PhanViec:
                 self.xep_hang(v["nguoi"], v["ma"], f"Làm tiếp việc #{v['ma']} từ chỗ đang dở. Xem phần đã làm trong thư mục, xong thì gọi bao_cao_xong.",
                               day=False)
         dang_cho = self.co_dang_cho(self.truong_nhom()["ma"])
+        for v in self.db.nhieu("SELECT * FROM viec WHERE thu>0 AND trang_thai='cho_duyet' AND ket=0"):
+            if v["cong"]["dat"] or not dang_cho:  # app tắt trước khi đóng việc, hay trước khi trưởng nhóm đọc
+                self._sau_bao_cao_thu(v, day=False)
         for v in self._cho_ra_soat():
             if dang_cho:
                 self.dem_ra_soat.setdefault(v["ma"], 0)  # tin cũ còn đó; gửi xong mà chưa kết luận thì sẽ nhắc

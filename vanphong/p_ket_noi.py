@@ -758,6 +758,7 @@ class PhanKetNoi:
         if t and t["la_truong_nhom"]:
             self.cap_nhat_ban_giao_chat(van_ban)
             if not kq["loi"] and not kq["bi_dung"]:
+                self.dong_viec_thu()
                 self.nhac_ra_soat()
                 self.kd_xet_hoi()
                 self.kd_sau_luot()
@@ -1008,6 +1009,8 @@ class PhanKetNoi:
                 v = self.viec(kn.ma_viec) if kn.ma_viec else None
                 if not v or not trong(tuyet_doi, kn.cwd):
                     return "tu_choi", f"Chỉ được sửa tệp trong thư mục của việc ({kn.cwd})."
+                if v["thu"]:
+                    return "tu_choi", "Việc này chỉ chạy thử, không sửa tệp. Ghi lỗi vào báo cáo để trưởng nhóm giao người sửa."
                 rel = os.path.relpath(tuyet_doi, kn.cwd).replace("\\", "/")
                 if git_viec.ngoai_pham_vi([rel], v["pham_vi"]):
                     return "tu_choi", (f"Tệp {rel} nằm ngoài phạm vi được giao ({', '.join(v['pham_vi'])}). "
@@ -1218,7 +1221,9 @@ class PhanKetNoi:
             o["su_kien"].set()
             return False
         self.xoa_the(the["id"])
-        self.xep_hang(the["nguoi"], 0, f"Người dùng đã duyệt {the['ngan']}. Giao việc theo kế hoạch, tự quyết các chi tiết bên trong." if ok
+        self.xep_hang(the["nguoi"], 0, f"Người dùng đã duyệt {the['ngan']}. Giao việc theo kế hoạch, tự quyết các chi tiết bên trong."
+                      + (" Cuối mỗi giai đoạn app tự giao người vai Kiểm thử chạy thử cả giai đoạn, bạn không cần giao việc đó."
+                         if self.db.lay_cd("thu_giai_doan", True) and self.nguoi_thu() else "") if ok
                       else f"Người dùng chưa duyệt {the['ngan']}. Góp ý: {gop_y or '(không ghi, hãy hỏi lại chỗ chưa ưng)'}",
                       tu_nguoi_dung=True)
 

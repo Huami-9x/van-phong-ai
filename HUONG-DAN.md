@@ -80,7 +80,8 @@
 5. Nhân viên báo xong thì ô của họ ghi **Chờ rà soát** (trưởng nhóm đang xem) hoặc **Chờ bạn duyệt** (có thẻ cho bạn bấm). Trưởng nhóm xem mãi không kết luận thì app tự đưa thẻ cho bạn, có ghi "CHƯA rà soát xong": nên bấm Trả lại hoặc nhờ rà soát độc lập trước.
 6. Việc xong, thẻ **Đưa vào dự án chính** ghi bạn được gì, thử thế nào, rủi ro gì. Bạn bấm thì mới vào dự án.
 
-7. Xong một giai đoạn, trưởng nhóm tự giao giai đoạn kế theo kế hoạch bạn đã duyệt. Các AI trao đổi quá số lượt liền đã đặt trong Cài đặt thì app vẫn dừng hỏi bạn.
+7. Làm hết việc của một giai đoạn, app giao người vai **Kiểm thử** chạy thử như người dùng thật (việc “Chạy thử giai đoạn N”). Còn lỗi thì trưởng nhóm giao sửa rồi app cho thử lại một lần. Đội chưa có người vai Kiểm thử thì bỏ qua bước này; tắt ở **Cài đặt dự án**, mục “Chạy thử cuối mỗi giai đoạn”.
+8. Xong một giai đoạn, trưởng nhóm tự giao giai đoạn kế theo kế hoạch bạn đã duyệt. Các AI trao đổi quá số lượt liền đã đặt trong Cài đặt thì app vẫn dừng hỏi bạn.
 
 ## Hỏi trưởng nhóm mà chưa muốn làm
 - Cứ hỏi bình thường: trưởng nhóm trả lời, nêu phương án, rồi hỏi bạn có làm không.

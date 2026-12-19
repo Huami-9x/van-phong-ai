@@ -232,6 +232,7 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
             d.update({"lenh_kiem": self.db.lay_cd("lenh_kiem", {}), "lenh_build": self.db.lay_cd("lenh_build", ""),
                       "truong_nhom_sua_code": bool(self.db.lay_cd("truong_nhom_sua_code", False)),
                       "tu_duyet": bool(self.db.lay_cd("tu_duyet", False)), "tu_phan_vai": bool(self.db.lay_cd("tu_phan_vai", False)),
+                      "thu_giai_doan": bool(self.db.lay_cd("thu_giai_doan", True)),
                       "tai_khoan_claude": self.db.lay_cd("tai_khoan_claude", ""),
                       "muc_dich": self.db.lay_cd("muc_dich", ""), "tai_lieu": self.db.lay_cd("tai_lieu", []), "ai_dung": self.ai_dung(),
                       "ky_nang_chung": self.db.lay_cd("ky_nang_chung", []),
@@ -444,6 +445,8 @@ class VanPhong(PhanDoi, PhanLapDoi, PhanKetNoi, PhanViec, PhanMoc, PhanMCP, Phan
             self.db.dat_cd("ky_nang_chung", [x for x in kho if x in (d["ky_nang_chung"] or [])])
         if "tu_phan_vai" in d:
             self.db.dat_cd("tu_phan_vai", bool(d["tu_phan_vai"]))
+        if "thu_giai_doan" in d:
+            self.db.dat_cd("thu_giai_doan", bool(d["thu_giai_doan"]))
         if "tu_duyet" in d:
             self.dat_tu_duyet(bool(d["tu_duyet"]))
         if "tai_khoan_claude" in d:

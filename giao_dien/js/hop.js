@@ -270,6 +270,9 @@ export function HopCaiDatDuAn({ tt, lenh, dong, bao }) {
       Cho trưởng nhóm sửa code trong dự án chính</label>
     <label class="cong-tac"><input type="checkbox" checked=${da.tu_phan_vai} onChange=${(e) => lenh("du_an_cai_dat", { tu_phan_vai: e.target.checked })} />
       Tự phân vai (trưởng nhóm tự sắp đội rồi báo lại)</label>
+    <label class="cong-tac"><input type="checkbox" checked=${da.thu_giai_doan} onChange=${(e) => lenh("du_an_cai_dat", { thu_giai_doan: e.target.checked })} />
+      Chạy thử cuối mỗi giai đoạn</label>
+    <p class="ghi-chu">Người vai Kiểm thử chạy thử phần vừa xong rồi mới mở giai đoạn sau. Tốn thêm 1 lượt mỗi giai đoạn; có lỗi thì thêm lượt để sửa và thử lại một lần.</p>
     <p class="ghi-chu">Thư mục dự án: ${da.duong_dan}</p>
     <div class="nhom-nut" style="justify-content: flex-end"><button class="nut chinh" onClick=${luu}>Lưu</button></div>
   </${Hop}>`;
