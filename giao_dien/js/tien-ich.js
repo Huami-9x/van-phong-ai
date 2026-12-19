@@ -44,7 +44,8 @@ const VIEC_DANG = /^(Đọc|Sửa|Ghi|Tìm|Chạy|Trình|Mở|Giao|Báo|Hỏi|Tr
 export function dang_lam(tt, t) {
   const hd = (tt.hoat_dong[t.id] || []).filter((h) => !t.dang_chay || h.luc >= t.bat_dau), cuoi = hd[hd.length - 1];
   const chu = t.trang_thai === "xin_quyen" ? "Đang chờ bạn duyệt" : cuoi && ["dang_chay", "cho"].includes(cuoi.loai) ? cuoi.chu : "Đang suy nghĩ";
-  return { chu: VIEC_DANG.test(chu) ? "Đang " + chu[0].toLowerCase() + chu.slice(1) : chu, luc: cuoi ? cuoi.luc : t.bat_dau,
+  const phut = cuoi && cuoi.loai === "dang_chay" && chu === cuoi.chu ? Math.floor((Date.now() / 1000 - cuoi.luc) / 60) : 0;
+  return { da: phut >= 1 ? `${phut} phút` : "", chu: VIEC_DANG.test(chu) ? "Đang " + chu[0].toLowerCase() + chu.slice(1) : chu, luc: cuoi ? cuoi.luc : t.bat_dau,
     buoc: hd.filter((h) => h.loai !== "nghi") };
 }
 

@@ -83,7 +83,7 @@ function Ban({ tt, t, mo, mo_chat, lenh, mo_hop, o_day }) {
   const st = tt.trang_thai_ten[t.trang_thai] || { ten: t.trang_thai, mau: "xam" };
   const phu = `${tt.ten_ai[t.ai] || t.ai}${t.ai_goc ? ` (tạm thay ${tt.ten_ai[t.ai_goc]})` : ""} · ${t.vai || "chưa có vai"}` + (t.thu_muc ? ` · ${t.thu_muc}` : "");
   // vòng quanh avatar: lượt 5 giờ (Codex miễn phí chỉ có lượt 30 ngày)
-  const lam = t.dang_chay ? dang_lam(tt, t).chu : t.trang_thai === "ranh" ? phu : t.viec_hien_tai;
+  const dl = dang_lam(tt, t), lam = t.dang_chay ? (dl.da && dl.da + " · ") + dl.chu : t.trang_thai === "ranh" ? phu : t.viec_hien_tai;
   const id = "han-muc-" + t.id, id_doi = "doi-ai-" + t.id;
   const doi_duoc = t.doi_sang.length > 0 && !tt.the.some((x) => x.loai === "het_luot" && x.nguoi === t.ma);
   return html`<div class=${"ban" + (t.dang_chay ? " vien-sang" : "") + (t.la_truong_nhom ? " truong-nhom" : "") + (mo ? " dang-mo" : "") + (o_day ? " " + t.ai + (tt.the.some((x) => x.nguoi === t.id) ? " doi-ban" : "") : "")}

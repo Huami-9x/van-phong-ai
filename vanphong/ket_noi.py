@@ -127,7 +127,7 @@ class KetNoi:
     # ---------- nhật ký JSONL ----------
     def ghi_nk(self, huong: str, du_lieu):
         if huong in ("vao", "loi"):
-            self.luc_tin_cuoi = time.monotonic()
+            self.luc_tin_cuoi, self.lan_hoi_im = time.monotonic(), 0
         with self._nk_khoa:
             f = self._nk
             if f is None and self.da_dung:

@@ -1268,21 +1268,26 @@ class PhanKetNoi:
     def _kiem_treo(self):
         bay_gio = time.monotonic()
         ct = self.cd["canh_treo"]
+        for the in [x for x in self.the_tam if x["loai"] == "treo"]:  # AI đã làm tiếp hoặc xong lượt: thẻ hết ý nghĩa
+            kn = self.kn.get(the.get("khoa_kn"))
+            if not kn or not kn.ban or bay_gio - kn.luc_tin_cuoi < ct["im_phut"] * 60:
+                self.xoa_the(the["id"])
         tat_ca = list(self.kn.values()) + [k for k in list(self.ma_kn.values()) if getattr(k, "loai", "") == "mot_luot"]
         for kn in tat_ca:
             if not kn.ban or kn.so_dang_duyet:
                 continue
+            moi_lan = max(30, ct["im_phut"]) if kn._buoc else ct["im_phut"]  # đang chạy dở một lệnh thì im lâu là thường
             if kn.luc_xin_dung and bay_gio - kn.luc_xin_dung > 30:
                 self._tat_han(kn, "Dừng nhẹ không được sau 30 giây, app đã tắt hẳn.")
             elif bay_gio - kn.luc_bat_dau > ct["toi_da_phut"] * 60 and not kn.luc_xin_dung:
                 kn.dung_luot()
                 self.he_thong(f"Lượt chạy quá {ct['toi_da_phut']} phút, app đã dừng.")
-            elif bay_gio - kn.luc_tin_cuoi > ct["im_phut"] * 60 * (kn.lan_hoi_im + 1) and getattr(kn, "loai", "") == "thuong":
+            elif bay_gio - kn.luc_tin_cuoi > moi_lan * 60 * (kn.lan_hoi_im + 1) and getattr(kn, "loai", "") == "thuong":
                 kn.lan_hoi_im += 1
                 if not any(x["loai"] == "treo" and x.get("khoa_kn") == kn.khoa for x in self.the_tam):
                     t = self.tv(kn.ma_tv)
                     self.them_the("treo", {"nguoi": kn.ma_tv, "khoa_kn": kn.khoa,
-                                           "chu": f"{t['ten'] if t else kn.ma_tv} im lặng hơn {ct['im_phut'] * kn.lan_hoi_im} phút."},
+                                           "chu": f"{t['ten'] if t else kn.ma_tv} {'chạy một lệnh' if kn._buoc else 'im lặng'} hơn {moi_lan * kn.lan_hoi_im} phút."},
                                   luu=False)
 
     def _tat_han(self, kn, ly_do: str):

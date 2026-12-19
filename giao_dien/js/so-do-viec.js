@@ -24,7 +24,8 @@ export function tinh_viec(tt, v) {
   if (the) return { kieu: "doi", chu: ten_the(the), the };
   if (v.ket) return { kieu: "ket", chu: "Bị kẹt" };
   if (v.trang_thai === "cho_lam") return { kieu: "cho", chu: v.chua_mo || "chưa tới" };
-  return { kieu: "lam", chu: t && t.dang_chay && v.trang_thai !== "cho_duyet" ? dang_lam(tt, t).chu : TEN_TT_VIEC[v.trang_thai] };
+  const dl = t && t.dang_chay && v.trang_thai !== "cho_duyet" && dang_lam(tt, t);
+  return { kieu: "lam", chu: dl ? dl.chu + (dl.da && `, đã ${dl.da}`) : TEN_TT_VIEC[v.trang_thai], da: dl ? dl.da : "" };
 }
 
 // Bước của một việc: 0 làm, 1 cổng kiểm tra đang chạy, 2 trưởng nhóm rà soát, 3 đợi đưa vào dự án chính. Việc chạy thử và việc chưa mở thì không có bước.
@@ -143,7 +144,7 @@ export function SoDoViec({ tt, mo_the, mo_hop, chon_trang }) {
     g.cot.forEach((c, k) => c.forEach((v) => vi_tri.set(v.ma, { x: g.x + LE + k * BUOC_X, y: giua + g.hang.get(v.ma) * HANG })));
     const co_sau = new Set([...g.noi.values()].flat()), mo = g.kieu !== "cho";
     for (const v of g.ds) {
-      const p = vi_tri.get(v.ma), { kieu, chu, the } = tinh_viec(tt, v), t = tt.doi.find((x) => x.id === v.nguoi), sang = dang_sang(tt, v);
+      const p = vi_tri.get(v.ma), { kieu, chu, the, da } = tinh_viec(tt, v), t = tt.doi.find((x) => x.id === v.nguoi), sang = dang_sang(tt, v);
       const truoc = g.noi.get(v.ma), b = buoc_viec(tt, v), ten = t ? t.ten : "Chưa giao";
       for (const m of truoc) {
         const a = vi_tri.get(m), w = g.theo_ma.get(m);
@@ -151,7 +152,7 @@ export function SoDoViec({ tt, mo_the, mo_hop, chon_trang }) {
       }
       if (g.so && !truoc.length) cong_day("vao-" + v.ma, g.x, giua, p.x - O, p.y, mo ? "xong" : "");
       if (g.so && !co_sau.has(v.ma)) cong_day("ra-" + v.ma, p.x + O, p.y, g.x + g.rong, giua, kieu, sang);
-      const phu = the ? "Bấm để quyết" : kieu === "ket" ? "Bị kẹt" : b >= 0 ? `Bước ${b + 1}/4: ${BUOC[b]}` : chu[0].toUpperCase() + chu.slice(1);
+      const phu = the ? "Bấm để quyết" : kieu === "ket" ? "Bị kẹt" : da ? `Đang chạy lệnh, đã ${da}` : b >= 0 ? `Bước ${b + 1}/4: ${BUOC[b]}` : chu[0].toUpperCase() + chu.slice(1);
       o.push(html`<button key=${v.ma} class=${`sd-nut ${kieu} ${t ? t.ai : ""}`} style=${`left: ${p.x}px; top: ${p.y}px`}
         title=${`#${v.ma} ${v.tieu_de}\n${ten}, ${chu}`} onClick=${() => the ? mo_the(the.id) : mo_viec(mo_hop, v)}>
         <span class="sd-o">${sang && html`<svg class="vien-tia" viewBox="0 0 84 84" aria-hidden="true">${VIEN.map((d) => tia(d, 147))}</svg>`}

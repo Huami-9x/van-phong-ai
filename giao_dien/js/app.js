@@ -16,7 +16,7 @@ import { ten_nguoi } from "./tien-ich.js";
 const HEP_COT = window.matchMedia("(max-width: 1000px)");  // giống @media của .cot-phai trong app.css
 
 function App() {
-  const [tt, dat_tt] = useState(null);
+  const [tt, dat_tt] = useState(null), [, dem_phut] = useState(0);
   const [trang, dat_trang] = useState("van_phong");
   const [hop, dat_hop] = useState(null);
   const [hoi_xn, dat_hoi_xn] = useState(null);
@@ -100,7 +100,7 @@ function App() {
   const co_du_an = !!(tt && tt.du_an);
   useEffect(() => {  // số hạn mức còn đổi vì dùng AI ở ngoài app: cửa sổ đang hiện thì mỗi phút hỏi lại
     if (!co_du_an) return;
-    const hoi = () => document.visibilityState === "visible" && goi("lam_moi_han_muc");
+    const hoi = () => { if (document.visibilityState === "visible") { goi("lam_moi_han_muc"); dem_phut((n) => n + 1); } };  // số phút "đã chạy" cũng phải nhích
     hoi();
     const h = setInterval(hoi, 60000);
     document.addEventListener("visibilitychange", hoi);

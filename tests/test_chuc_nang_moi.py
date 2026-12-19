@@ -12,6 +12,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -973,6 +974,26 @@ class DangLamGi(NenLuong):
                 for x in ds:
                     getattr(kn, ham)(x)
                 self.assertEqual(hd, mong)
+
+    def test_dang_chay_lenh_thi_khong_bao_im_lang(self):
+        kn = mock.Mock(ban=True, so_dang_duyet=0, luc_xin_dung=None, luc_bat_dau=time.monotonic(), lan_hoi_im=0,
+                       loai="thuong", khoa="laptrinh1", ma_tv="laptrinh1", ma_viec=0, _buoc={"1"}, luc_tin_cuoi=0)
+        the = lambda: [t["chu"] for t in self.vp.the_tam if t["loai"] == "treo"]
+
+        def im(phut):
+            kn.luc_tin_cuoi, kn.lan_hoi_im = time.monotonic() - phut * 60, 0
+            self.vp._kiem_treo()
+            return the()
+        self.enterContext(mock.patch.object(self.vp, "kn", {"laptrinh1": kn}))
+        self.enterContext(mock.patch.object(self.vp, "phat_phan"))
+        self.assertEqual(im(20), [], "lệnh chạy 20 phút là bình thường")
+        self.assertIn("chạy một lệnh hơn 30 phút", im(31)[0])
+        self.assertEqual(im(0), [], "có tin mới thì cất thẻ")
+        kn._buoc = set()
+        self.assertIn("im lặng hơn 5 phút", im(6)[0], "không chạy lệnh nào thì vẫn hỏi sau 5 phút")
+        kn.ban = False
+        self.vp._kiem_treo()
+        self.assertEqual(the(), [], "xong lượt thì cất thẻ")
 
     def test_gio_bat_dau_va_hai_nhom_han_muc(self):
         o = lambda ma: next(x for x in self.vp.xem_doi() if x["ma"] == ma)
