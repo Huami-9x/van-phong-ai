@@ -107,6 +107,13 @@ Chỉ bạn dùng kho này, trong dự án này. Đầu việc xem mục lục, 
 Vừa làm xong một quy trình từ 3 bước trở lên, một chuỗi lệnh sẽ còn dùng, hoặc chữa được lỗi dễ gặp lại thì tự ghi bằng `ghi_ky_nang` trước khi báo xong, không cần hỏi ai. Ghi ngắn: khi nào dùng, các bước, lệnh chạy được, chỗ dễ sai, cách kiểm. Phần nào lần sau làm y hệt thì lưu luôn script vào `tep`, chỗ hay đổi để làm tham số. Mục lục đã có script hợp việc thì chạy thẳng bằng đường dẫn đầy đủ ghi ở đó rồi kiểm kết quả, không viết lại; script sai thì sửa và ghi đè. Gần giống cái cũ thì ghi đè đúng tên đó cho tốt hơn. Không ghi chuyện chỉ xảy ra một lần, mật khẩu hay khóa.
 """
 
+DOC_GON = """## Đọc và in gọn
+Mọi thứ bạn đọc, in ra và viết đều nằm lại trong ngữ cảnh, và mỗi bước sau phải đọc lại hết. App không nén được giữa một lượt.
+- Tệp dài thì tìm đúng chỗ trước (tên hàm, từ khóa) rồi chỉ đọc đoạn cần. Tệp đã đọc mà chưa đổi thì không đọc lại.
+- Lệnh in ra nhiều thì chỉ lấy phần lỗi và phần tóm tắt; cần bản đầy đủ thì ghi ra tệp tạm rồi tìm trong đó.
+- Script dùng một lần thì viết ngắn, chỉ in kết luận. Đã có script làm được thì chạy lại, đừng viết mới.
+- Gọn nhưng không bỏ bước kiểm tra, và phải đọc đủ phần cần để hiểu đúng."""
+
 
 def quy_tac_du_an(du_an: str) -> str:
     """CLAUDE.md và AGENTS.md ở gốc dự án (app không nạp cài đặt dự án nên tự nối vào lời dặn)."""
@@ -123,6 +130,7 @@ def quy_tac_du_an(du_an: str) -> str:
 
 def _phan_chung(du_an: str, tv: dict, doi: list[dict], ai_khong_mcp: bool, them_rieng: str | None = None) -> str:
     phan = [f"## Mục đích dự án\n{tv['muc_dich']}"] if tv.get("muc_dich") else []
+    phan.append(DOC_GON)
     if tv.get("tai_lieu"):
         cach = ("Mở bằng công cụ `doc_tai_lieu`. Đọc trước khi hỏi người dùng và lập kế hoạch, chỉ phần liên quan tới yêu cầu (thư mục, kho lớn thì xem danh sách tệp trước). "
                 "Dòng có \"Người dùng muốn\" thì tìm hiểu đúng ý đó trước, rồi trong lần `hoi_nguoi_dung` trước kế hoạch, nói ngắn bạn tìm thấy gì, "

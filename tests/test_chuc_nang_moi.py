@@ -244,6 +244,11 @@ class LapDoi(NenLuong):
         the2 = self.tao("web-seo-2", "SEO shop hoa")
         self.assertEqual((the2["doi"][0]["vai"], the2["doi"][3]["chon"]), ("Trưởng từ khóa", False), "lần sau nhớ chỗ đã sửa")
 
+    def test_moi_du_an_moi_vai_deu_duoc_dan_doc_gon(self):
+        for du_an in (str(self.da), str(self.goc / "du-an-khac")):
+            self.assertIn(loi_dan.DOC_GON, loi_dan.loi_dan_truong_nhom(du_an, self.vp.tv("truong_nhom"), [], False, False))
+            self.assertIn(loi_dan.DOC_GON, loi_dan.loi_dan_nhan_vien(du_an, self.vp.tv("laptrinh1"), [], False))
+
     def test_nganh_la_hoi_truong_nhom_mot_lan_roi_nho(self):
         goi = []
 
