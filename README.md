@@ -16,6 +16,10 @@ App chạy trên máy của bạn và dùng các công cụ AI bạn đã cài v
 
 > Đây là dự án cá nhân, đang phát triển. Hãy sao lưu dự án quan trọng trước khi dùng.
 
+[![Xem video giới thiệu HM Ai Office](video/bia.jpg)](video/gioi-thieu.mp4)
+
+Bấm vào ảnh để xem video 64 giây, có nhạc. Video dùng dự án mẫu và AI mô phỏng, đã tua nhanh.
+
 ### App làm được gì
 - **Lập đội theo ngành:** phần mềm, SEO, marketing… Đổi được tên, vai, AI và model của từng người.
 - **Duyệt kế hoạch trước khi làm:** trưởng nhóm hỏi lại bằng thẻ chọn, trình kế hoạch, bạn đồng ý thì mới giao việc.
@@ -101,6 +105,10 @@ The app runs on your own computer and uses the AI tools you have already install
 > This is a personal project under active development. Back up important projects before using it.
 >
 > **The app and its full guide are in Vietnamese only.** The button names below are shown in Vietnamese with an English translation.
+
+[![Watch the HM Ai Office intro video](video/bia.jpg)](video/gioi-thieu.mp4)
+
+Click the image to watch the 64-second video (with music). It shows a sample project with simulated AI, sped up.
 
 ### What it does
 - **Builds a team for your field:** software, SEO, marketing and more. You can change each member's name, role, AI and model.
