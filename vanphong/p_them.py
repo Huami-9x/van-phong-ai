@@ -8,8 +8,8 @@ import threading
 import time
 from pathlib import Path
 
-from . import cong_kiem, deepseek, git_viec, kho_vai, kien_thuc, loi_dan, tai_khoan
-from .cai_dat import THU_MUC_DU_LIEU as DL_APP
+from . import cong_kiem, deepseek, git_viec, kho_vai, kien_thuc, loi_dan, sao_luu, tai_khoan
+from .cai_dat import GOC_APP, THU_MUC_DU_LIEU as DL_APP
 from .du_an import TEN_GIT, THU_MUC_DU_LIEU, LoiDuAn, git
 from .ket_noi import tao_ket_noi
 from .p_ket_noi import FILE_MCP, NgheDuAn, _python_cho_mcp, trong
@@ -21,6 +21,54 @@ THOI_HAN_MOT_LUOT = 900
 
 
 class PhanThem:
+    # ---------- sao lưu (docs/thiet-ke/BO-SUNG-19-12.md) ----------
+    _khoa_sl = threading.Lock()
+
+    def co_ai_dang_chay(self) -> bool:
+        return self.tl["ban"] or any(k.ban for k in [*self.kn.values(), *self.ma_kn.values()])
+
+    def sao_luu_ngay(self):
+        with self._khoa_sl:
+            sl = self.cd["sao_luu"]
+            try:
+                _, hong = sao_luu.tao(sl["thu_muc"], DL_APP, kien_thuc.KHO_KY_NANG, self.cd["du_an_gan_day"])
+                loi = f"Bản vừa rồi thiếu {len(hong)} tệp không đọc được: " + "; ".join(hong[:3]) if hong else ""
+                self.cd.dat("sao_luu", {**sl, "lan_cuoi": time.time(), "loi": loi})
+            except OSError as e:
+                self.cd.dat("sao_luu", {**sl, "loi": f"Chưa sao lưu được: {e}"})
+
+    def sao_luu_hang_ngay(self):
+        """Mỗi ngày một lần khi app mở và không AI nào chạy. Lỗi thì 10 phút sau thử lại, báo một lần mỗi ngày."""
+        def chay():
+            da_bao = ""
+            while True:
+                sl, hom_nay = self.cd["sao_luu"], time.strftime("%Y-%m-%d")
+                if sl["thu_muc"] and time.strftime("%Y-%m-%d", time.localtime(sl["lan_cuoi"])) != hom_nay and not self.co_ai_dang_chay():
+                    self.sao_luu_ngay()
+                    if self.cd["sao_luu"]["loi"] and da_bao != hom_nay:
+                        da_bao = hom_nay
+                        self._phat({"loai": "bao", "chu": self.cd["sao_luu"]["loi"]})
+                time.sleep(600 if sl["thu_muc"] else 60)
+        threading.Thread(target=chay, name="sao_luu", daemon=True).start()
+
+    def lenh_sao_luu(self, d):
+        """Xem, đổi thư mục (có "thu_muc"), hoặc lưu ngay (có "ngay")."""
+        if "thu_muc" in d:
+            tm = str(d["thu_muc"] or "").strip().strip('"')
+            if tm and not (os.path.isabs(tm) and Path(tm).is_dir()):
+                raise LoiDuAn("Thư mục không tồn tại.")
+            if tm and any(trong(tm, x) for x in (str(GOC_APP), *self.cd["du_an_gan_day"])):
+                raise LoiDuAn("Đừng chọn thư mục của app hay của dự án: bản sao có nội dung chat, dễ bị đưa lên GitHub cùng code.")
+            with self._khoa_sl:  # đang lưu dở thì chờ, kẻo kết quả của thư mục cũ ghi đè
+                self.cd.dat("sao_luu", {"thu_muc": tm, "lan_cuoi": 0, "loi": ""})
+        if d.get("ngay"):
+            if not self.cd["sao_luu"]["thu_muc"]:
+                raise LoiDuAn("Hãy chọn thư mục sao lưu trước.")
+            self.sao_luu_ngay()
+        sl = self.cd["sao_luu"]
+        return {**sl, "so_ban": len(sao_luu.ds_ban(sl["thu_muc"])) if sl["thu_muc"] else 0, "onedrive": os.environ.get("OneDrive", ""),
+                "dam_may": bool(re.search(r"onedrive|google ?drive|my drive|drive của tôi|dropbox", sl["thu_muc"], re.I))}
+
     # ---------- một lượt riêng (rà soát độc lập, người cải tiến, bài thử) ----------
     def _mot_luot(self, ai: str, cwd: str, loi_dan_chu: str, tin: str, cong_cu: str, chinh_sach,
                   thoi_han: float = THOI_HAN_MOT_LUOT, mo_hinh: str = "", muc_nghi: str = "") -> dict:

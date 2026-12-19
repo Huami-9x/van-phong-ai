@@ -36,6 +36,35 @@ const BO_CUC = [
   ["so_do", "Sơ đồ việc", "Các việc nối với nhau theo thứ tự phải đợi, chat mở khi bạn bấm vào một người."],
 ];
 
+function CaiDatSaoLuu({ lenh, bao }) {
+  const [tt, dat_tt] = useState(null);
+  const [duong, dat_duong] = useState("");
+  const [dang, dat_dang] = useState(false);
+  const goi_sl = async (d, im) => {
+    dat_dang(true);
+    const kq = await lenh("sao_luu", d, im);
+    dat_dang(false);
+    if (kq.ok) { dat_tt(kq); dat_duong(kq.thu_muc || kq.onedrive); }
+    return kq;
+  };
+  useEffect(() => { goi_sl({}, true); }, []);
+  if (!tt) return null;
+  const luu_ngay = async (d) => { const kq = await goi_sl({ ...d, ngay: true }); if (kq.ok && !kq.loi) bao("Đã sao lưu xong."); };
+  return html`<label class="nhan">Sao lưu</label>
+    <p class="ghi-chu">Mỗi ngày một lần khi mở app, giữ 10 bản gần nhất. Có: chat, việc, bộ nhớ, bài học, kỹ năng, cài đặt. <b>Không có: code của dự án</b>, key và đăng nhập của các AI.</p>
+    <${OThuMuc} id="sl-duong" gia_tri=${duong} dat=${dat_duong} nhan="Thư mục để bản sao" />
+    <p class="ghi-chu">Nên chọn thư mục OneDrive hoặc Google Drive để máy hỏng vẫn còn bản sao. Khi đó nội dung chat cũng lên đám mây của bạn.</p>
+    <div class="nhom-nut">
+      ${duong.trim() !== tt.thu_muc && html`<button class="nut nho chinh" disabled=${dang || !duong.trim()} onClick=${() => luu_ngay({ thu_muc: duong })}>Dùng thư mục này và sao lưu</button>`}
+      ${tt.thu_muc && html`<button class="nut nho" disabled=${dang} onClick=${() => luu_ngay({})}>Sao lưu ngay</button>
+        <button class="nut nho" disabled=${dang} onClick=${() => goi_sl({ thu_muc: "" })}>Tắt sao lưu</button>`}
+    </div>
+    <p class="ghi-chu" style="overflow-wrap: anywhere" role="status">${dang ? "Đang làm…" : !tt.thu_muc ? "Chưa bật sao lưu."
+      : `Đang lưu vào ${tt.thu_muc}. ${tt.lan_cuoi ? `Lần gần nhất: ${ngay_gio(tt.lan_cuoi)}, đang có ${tt.so_ban} bản.` : "Chưa có bản nào."}`}</p>
+    ${tt.thu_muc && !tt.dam_may && html`<p class="canh-bao">Bản sao chỉ nằm trên máy này. Máy hỏng là mất cả bản sao.</p>`}
+    ${tt.loi && html`<p class="canh-bao" role="alert">${tt.loi}</p>`}`;
+}
+
 export function HopCaiDat({ tt, lenh, dong, bao }) {
   const gd = tt.giao_dien;
   const [so, dat_so] = useState({
@@ -80,6 +109,7 @@ export function HopCaiDat({ tt, lenh, dong, bao }) {
     <p class="ghi-chu">Có trong cửa sổ app, không có khi mở bằng trình duyệt hay điện thoại. Windows đang bật Không làm phiền thì thông báo nổi không hiện.</p>
     <${CaiDatTroLy} tt=${tt} lenh=${lenh} />
     <${CaiDatDienThoai} lenh=${lenh} />
+    <${CaiDatSaoLuu} lenh=${lenh} bao=${bao} />
     <label class="nhan">Giới hạn lượt gọi trong 60 phút (0 = không giới hạn)</label>
     ${o("agy", "Antigravity")}${o("claude", "Claude")}${o("codex", "Codex")}${o("deepseek", "DeepSeek")}
     <label class="nhan">Làm việc</label>

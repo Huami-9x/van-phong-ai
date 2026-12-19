@@ -62,6 +62,7 @@ function App() {
   useEffect(() => {
     tai();
     return nghe_su_kien((ev) => {
+      if (ev.loai === "bao") { bao(ev.chu); return; }
       if (ev.loai === "tai_lai") { dat_chat((c) => ({ ...c, id: "truong_nhom" })); tai(); return; }
       dat_tt((t) => {
         if (!t) return t;

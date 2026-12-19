@@ -55,6 +55,8 @@ MAC_DINH = {
     "tro_ly_mo_hinh": "",
     "tro_ly_muc_nghi": "",
     "tro_ly_da_xem": [],  # khóa các thẻ đã thấy khi mở trợ lý: số đỏ không đếm nữa
+    # Sao lưu mỗi ngày: thư mục người dùng chọn ("" = chưa bật), lần cuối lưu xong, lỗi lần gần nhất
+    "sao_luu": {"thu_muc": "", "lan_cuoi": 0, "loi": ""},
     # Điều khiển từ điện thoại qua Cloudflare: chỉ lưu bản băm mã của từng điện thoại đã quét QR
     "dien_thoai": {"bat": False, "ma_bam": [], "lan_cuoi": None,
                    "dia_chi": "", "khoa_may": ""},  # khoa_may do Windows mã hóa

@@ -41,6 +41,7 @@
 - **Xem chi tiết và ngữ cảnh** cho biết ngữ cảnh gồm những phần nào (chỉ Claude cho biết từng phần).
 - **Dòng thời gian** bên phải mỗi người: thanh màu là lúc người đó thật sự làm, màu theo hãng AI. Vạch dọc là bây giờ. Sau vạch, ô vàng là việc đợi bạn quyết (bấm để mở thẻ), ô nét đứt là việc chưa tới. Ngày dài thì kéo ngang để xem lại buổi sáng.
 - **Thông báo:** khi bạn đang ở cửa sổ khác mà có việc cần bạn quyết hoặc AI nhắn tin, biểu tượng app ở thanh tác vụ sáng lên và Windows hiện thông báo nổi; bấm vào thông báo thì mở app. Bật tắt trong **Cài đặt**.
+- **Sao lưu:** vào **Cài đặt**, mục “Sao lưu”, chọn một thư mục (nên là OneDrive hoặc Google Drive). App tự lưu mỗi ngày một lần khi mở app và giữ 10 bản gần nhất; nút “Sao lưu ngay” để lưu liền. Bản sao có chat, việc, bộ nhớ, bài học, kỹ năng và cài đặt; **không có code của dự án**, key hay đăng nhập của các AI.
 - **Năm bố cục:** vào **Cài đặt**, mục “Bố cục trang Văn phòng”, bấm là đổi ngay. Điện thoại và cửa sổ hẹp luôn dùng bố cục Văn phòng.
   - **Văn phòng:** việc cần bạn quyết ở trên, đội ở dưới, chat mở sẵn bên phải.
   - **Văn phòng cổ điển:** phòng chung ở giữa, dãy bàn của đội ở đáy. Bấm vào bàn thì mở cửa sổ chat, bấm lần nữa thì đóng.

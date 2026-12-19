@@ -87,6 +87,7 @@ def main():
         url = f"http://127.0.0.1:{may.server_address[1]}/"
         loi.url_app = url.rstrip("/")  # máy chủ MCP của từng AI gọi về địa chỉ này
         loi.dt_khoi_dong()
+        loi.sao_luu_hang_ngay()
         threading.Thread(target=may.serve_forever, daemon=True).start()
 
         if "--trinh-duyet" not in sys.argv:
