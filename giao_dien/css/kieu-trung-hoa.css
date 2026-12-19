@@ -1,0 +1,94 @@
+/* Ba chủ đề có họa tiết: Thủy mặc, Cung đình, Thanh Hoa. Màu nằm ở chu-de.css, hình ở giao_dien/hinh/.
+   Mỗi chủ đề có bản sáng và bản đêm (mã thêm "_toi"), dùng chung luật ở đây nhờ [data-chu-de^=…].
+   --net: màu nét họa tiết; --son: màu nhấn trong họa tiết; --kq-nen, --kq-chu: khối việc cần quyết. */
+[data-chu-de="thuy_mac"] { --net: #28312F; --son: #A8281F; --kq-nen: #F3EEE1; --kq-chu: #23221F; --xanh-nen: #DFE9DB; --duong-nen: #E4E6E2; --duong-chu: #2F3A39; }
+[data-chu-de="thuy_mac_toi"] { --net: #B4BFB7; --son: #E8877A; --kq-nen: #1C1E1B; --kq-chu: #ECE8DC; --duong-nen: #343935; --duong-chu: #DADFD9; }
+[data-chu-de="cung_dinh"] { --net: #D9A441; --son: #8F1417; --kq-nen: #8F1417; --kq-chu: #FFF1CF; --duong-nen: #FBE3D6; --duong-chu: #8C1517; }
+[data-chu-de="cung_dinh_toi"] { --net: #B98A3A; --son: #F3CF86; --kq-nen: #6A1012; --kq-chu: #FFF1CF; --duong-nen: #4E2317; --duong-chu: #F8D9A0; }
+[data-chu-de="thanh_hoa"] { --net: #1B4B9B; --son: #12387A; --kq-nen: #FFFFFF; --kq-chu: #12387A; --song: url("/tinh/hinh/song.svg"); }
+[data-chu-de="thanh_hoa_toi"] { --net: #7FA9E6; --son: #CFE1FA; --kq-nen: #10203C; --kq-chu: #DCEAFC; --song: url("/tinh/hinh/song-toi.svg"); }
+
+/* chung cả ba */
+:is([data-chu-de^="thuy_mac"], [data-chu-de^="cung_dinh"], [data-chu-de^="thanh_hoa"]) {
+  & :is(.khoi-quyet h2, .dau-trang h1, .dau-gio h2, .sd-khung header b) { font-family: "Palatino Linotype", Constantia, "Noto Serif", serif; letter-spacing: 0; font-weight: 700; }
+  & .dau-gio h2 { font-size: 20px; color: var(--son); }
+  & .khoi-quyet { --kq: var(--kq-nen); --tren-kq: var(--kq-chu); position: relative; isolation: isolate; }
+  & .khoi-quyet:not(.trong)::before, & .khoi-quyet:not(.trong)::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }
+  & .khoi-quyet .hanh-dong .nut:not(.chinh) { background: transparent; border-color: currentColor; }
+  & .so-do-viec::before { content: ""; position: absolute; inset: 0; pointer-events: none; }
+  & .sd-cuon { background: none; position: relative; }
+}
+
+/* ---------- Thủy mặc: giấy, mực, con dấu đỏ ---------- */
+[data-chu-de^="thuy_mac"] {
+  & .dau-trang h1 { font-size: 22px; }
+  & :is(.van-phong .dau-trang, .dau-gio) { position: relative; border-bottom: 0; }
+  & :is(.van-phong .dau-trang, .dau-gio)::after { content: ""; position: absolute; inset: auto 0 0; height: 5px; background: var(--net); mask: url("/tinh/hinh/net-but.svg") center / 100% 100% no-repeat; pointer-events: none; }
+  & .dau-gio h2 { color: var(--chu); }
+  & :is(.nut, .nut-tu-duyet, .o-muc, .o-chu, .o-nhap textarea, .bong-tin, .lua-chon, .sau button) { border-radius: 5px; } & .sau button { border-radius: 5px 5px 0 0; }
+  & .khoi-quyet:not(.trong) { padding-top: 34px; }
+  & .khoi-quyet:not(.trong)::before { inset: auto 0 0; height: min(240px, 100%); background: var(--net); mask: url("/tinh/hinh/nui.svg") center bottom / cover no-repeat; }
+  & .khoi-quyet h2:not(.dai)::after { content: ""; display: inline-block; width: 40px; height: 40px; margin-left: 14px; vertical-align: -10px; background: url("/tinh/hinh/con-dau.svg") center / contain no-repeat; }
+  & .khoi-quyet .tam { border-radius: 4px; border: 1px solid var(--net); outline: 1px solid color-mix(in srgb, var(--net) 40%, transparent); outline-offset: 4px; margin: 5px; }
+  & .so-do-viec { --nhan: var(--son); }
+  & .so-do-viec::before { top: auto; height: 260px; background: var(--net); opacity: .75; mask: url("/tinh/hinh/nui.svg") center bottom / 1600px 240px repeat-x; }
+  & .sd-khung { border-radius: 4px; background: color-mix(in srgb, var(--mat) 88%, transparent); } & .sd-khung.xong { background: color-mix(in srgb, var(--xanh-nen) 85%, transparent); } & .sd-khung.cho { background: color-mix(in srgb, var(--nen) 70%, transparent); }
+}
+
+/* ---------- Cung đình: sơn son thếp vàng ---------- */
+[data-chu-de^="cung_dinh"] {
+  --vang-kim: #E7B85A;
+  & .thanh-ben { --chu: #F8DFA6; --chu-2: #F8DFA6; --chu-mo: #E7C987; --chip: #7E1013; --mat: #7E1013; --nen: #650C0F; --vien: #B98A3A; --nhan: #E7B85A; --tren-nhan: #4A0B0C; color: #F8DFA6; background: #650C0F; border-right: 3px double var(--vang-kim); }
+  @media (min-width: 1001px) { & .nut-thanh-ben { background: #7E1013; color: #F8DFA6; border-color: #B98A3A; } }
+  & :is(.nut, .nut-tu-duyet, .o-muc, .o-chu, .o-nhap textarea, .bong-tin, .lua-chon) { border-radius: 4px; } & .sau button { border-radius: 4px 4px 0 0; }
+  & .nut.chinh { box-shadow: inset 0 0 0 1.5px var(--nhan), inset 0 0 0 2.5px color-mix(in srgb, var(--vang-kim) 80%, var(--tren-nhan)); }
+  & .van-phong .dau-trang { border-bottom: 3px double var(--net); background: var(--mat); } & .dau-trang h1 { color: var(--son); }
+  & .khoi-quyet:not(.trong) { padding: 30px 30px 32px; }
+  & .khoi-quyet:not(.trong)::before { inset: 0; opacity: .2; background: url("/tinh/hinh/cua-go.svg") center / 64px; mask: linear-gradient(90deg, #000, transparent 24%, transparent 76%, #000); }
+  & .khoi-quyet:not(.trong)::after { inset: auto 0 0; height: 18px; background: url("/tinh/hinh/hoi-van.svg") left bottom / 25px 18px repeat-x; }
+  & .khoi-quyet .tam { border: 2px solid var(--vang-kim); border-radius: 4px; }
+  & .khoi-quyet h2 { color: #FBDD94; }
+  & .so-do-viec::before { background: var(--net); opacity: .2; mask: url("/tinh/hinh/cua-go.svg") center / 64px; }
+  & .sd-khung { border-radius: 4px; background: var(--mat); } & .sd-khung.xong { background: color-mix(in srgb, var(--xanh-nen) 55%, var(--mat)); } & .sd-khung.cho { background: var(--nen); }
+  & .sd-khung.lam { box-shadow: 0 0 0 4px var(--mat), 0 0 0 5.5px var(--net); } & .sd-khung.lam header > i { border-radius: 4px; }
+  & .sd-o { border-radius: 4px; outline: 1.5px solid var(--net); outline-offset: 3px; }
+}
+/* câu hỏi là tấm hoành phi ở giữa, lựa chọn xếp ngang bên dưới */
+@container (min-width: 701px) {
+  [data-chu-de^="cung_dinh"] .khoi-quyet .viec-quyet { grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 860px; padding-bottom: 14px; }
+  [data-chu-de^="cung_dinh"] .khoi-quyet .ben-trai { --kq: color-mix(in srgb, var(--kq-nen) 78%, #000); align-items: center; text-align: center; justify-self: center; max-width: calc(100% - 14px); margin: 7px; padding: 14px 30px 18px; background: var(--kq); border: 2px solid var(--vang-kim); border-radius: 3px; outline: 1px solid var(--vang-kim); outline-offset: 5px; }
+  [data-chu-de^="cung_dinh"] .khoi-quyet .hanh-dong { justify-content: center; }
+  [data-chu-de^="cung_dinh"] .khoi-quyet h2 { max-width: 60ch; }
+  [data-chu-de^="cung_dinh"] .khoi-quyet .the-hoi { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  [data-chu-de^="cung_dinh"] .khoi-quyet .the-hoi > :not(.lua-chon) { grid-column: 1 / -1; }
+}
+
+/* ---------- Thanh Hoa: men trắng, hoa lam ---------- */
+[data-chu-de^="thanh_hoa"] {
+  & :is(.thanh-ben, .van-phong .dau-trang) { background: var(--mat); } & .dau-trang h1 { color: var(--son); }
+  & :is(.nut, .nut-tu-duyet) { border-radius: 99px; } & .o-muc { border-radius: 50%; } & .bong-tin { border-radius: 18px; } & .o-nhap textarea { border-radius: 20px; }
+  & .khoi-quyet:not(.trong) { padding: 50px 26px 44px; }
+  & .khoi-quyet:not(.trong)::before { inset: 0 0 auto; height: 35px; background: linear-gradient(var(--net), var(--net)) 0 32px / 100% 1px no-repeat, linear-gradient(var(--net), var(--net)) 0 34px / 100% 1px no-repeat, var(--net); mask: url("/tinh/hinh/day-hoa.svg") center 3px / 120px 28px repeat-x, linear-gradient(#000, #000) 0 32px / 100% 1px no-repeat, linear-gradient(#000, #000) 0 34px / 100% 1px no-repeat; }
+  & .khoi-quyet:not(.trong)::after { inset: auto 0 0; height: 30px; background: var(--song) center bottom / 60px 30px repeat-x; }
+  & .khoi-quyet.trong { border-bottom: 3px double var(--net); }
+  & .khoi-quyet .tam { border: 1.5px solid var(--tn-vien); border-radius: 18px; }
+  & .khoi-quyet:not(.co-dien *, .quyet-chat *) .sau button[aria-pressed="false"] { background: var(--chip); color: var(--chu); } & .sau button[aria-pressed="true"] { background: var(--mat); box-shadow: inset 0 0 0 1.5px var(--tn-vien); }
+  & .so-do-viec::before { top: auto; height: 30px; background: var(--song) center bottom / 60px 30px repeat-x; }
+  & .sd-cuon { margin-bottom: 30px; }
+  & :is(.sd-phong, .sd-chu-thich) { bottom: 42px; }
+  & .sd-khung { border-radius: 28px; } & .sd-khung.lam { background: var(--mat); box-shadow: inset 0 0 0 4px var(--mat), inset 0 0 0 5px var(--tn-vien); }
+  & .sd-nut:not(.doi) .sd-o { box-shadow: inset 0 0 0 4px var(--mat), inset 0 0 0 5px var(--tn-vien); }
+}
+/* câu hỏi ngắn nằm trong chiếc đĩa sứ; câu dài hay có nút bên dưới thì để dạng thường */
+@container (min-width: 701px) {
+  [data-chu-de^="thanh_hoa"] .khoi-quyet .viec-quyet:has(> .tam):not(:has(.ly, .hanh-dong > *, h2.dai)) {
+    grid-template-columns: 322px minmax(0, 1fr); gap: 20px 44px; max-width: 900px; padding-bottom: 14px;
+    & .ben-trai { width: 310px; height: 310px; margin: 8px; padding: 34px; border-radius: 50%; align-items: center; justify-content: center; text-align: center;
+      background: radial-gradient(var(--kq) 58%, var(--chip) 59% 60.5%, var(--kq) 61.5%); border: 3px solid var(--net); outline: 1.5px solid var(--net); outline-offset: 5px; box-shadow: inset 0 0 0 9px var(--kq), inset 0 0 0 10.5px var(--net); }
+    & .ai-hoi { flex-direction: column; gap: 6px; } & h2 { font-size: 26px; }
+  }
+}
+
+/* ô việc tròn: tia cầu vồng cũng chạy theo vòng tròn */
+:is([data-chu-de^="thuy_mac"], [data-chu-de^="thanh_hoa"]) { & .sd-o { border-radius: 50%; }
+  & .vien-tia path { d: path("M1 42A41 41 0 0 0 83 42"); } & .vien-tia path:nth-child(-n+12) { d: path("M1 42A41 41 0 0 1 83 42"); } }

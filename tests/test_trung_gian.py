@@ -12,7 +12,7 @@ from unittest import mock
 
 from test_buoc_1 import MayChuTest
 from vanphong import p_dien_thoai
-from vanphong.cai_dat import CaiDat
+from vanphong.cai_dat import CHU_DE, CaiDat
 from vanphong.trung_gian import NoiTrungGian
 
 HOST = "van-phong-ai.ten-ban.workers.dev"
@@ -97,7 +97,7 @@ class TrungGianTest(MayChuTest):
         self.assertIn('content="ma-dung"', html)
         tt, _, body = self.yc("POST", "/api/lenh", ck, json.dumps({"lenh": "trang_thai"}, indent=1).encode(), **{"x-token": "ma-dung"})
         self.assertEqual(tt, 200)
-        self.assertEqual(len(json.loads(body)["chu_de"]), 10)
+        self.assertEqual(len(json.loads(body)["chu_de"]), len(CHU_DE))
         self.lenh("dien_thoai_doi_ma")
         self.assertEqual(self.yc("GET", "/", ck)[0], 403, "đổi mã thì điện thoại cũ bị chặn")
 

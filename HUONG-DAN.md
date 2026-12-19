@@ -43,6 +43,7 @@
 - **Thông báo:** khi bạn đang ở cửa sổ khác mà có việc cần bạn quyết hoặc AI nhắn tin, biểu tượng app ở thanh tác vụ sáng lên và Windows hiện thông báo nổi; bấm vào thông báo thì mở app. Bật tắt trong **Cài đặt**.
 - **Sao lưu:** vào **Cài đặt**, mục “Sao lưu”, chọn một thư mục (nên là OneDrive hoặc Google Drive). App tự lưu mỗi ngày một lần khi mở app và giữ 10 bản gần nhất; nút “Sao lưu ngay” để lưu liền. Bản sao có chat, việc, bộ nhớ, bài học, kỹ năng và cài đặt; **không có code của dự án**, key hay đăng nhập của các AI. **Khôi phục:** cũng ở mục này, chọn một bản sao rồi bấm “Xem rồi khôi phục…”. App tự lưu hiện trạng trước, nên khôi phục nhầm thì chọn bản “lưu trước lần khôi phục” để quay lại. Sang máy mới: mở thư mục dự án trong app trước, chọn thư mục sao lưu, rồi khôi phục; sau đó đăng nhập lại các AI.
 - **Năm bố cục:** vào **Cài đặt**, mục “Bố cục trang Văn phòng”, bấm là đổi ngay. Điện thoại và cửa sổ hẹp luôn dùng bố cục Văn phòng.
+- **Chủ đề màu:** cũng trong **Cài đặt**, mục “Chủ đề sáng” và “Chủ đề tối”. Ba chủ đề có họa tiết kiểu Trung Quốc: **Thủy mặc** (giấy, mực, núi), **Cung đình** (đỏ son viền vàng), **Thanh Hoa** (men trắng hoa lam); mỗi cái có thêm bản đêm.
   - **Văn phòng:** việc cần bạn quyết ở trên, đội ở dưới, chat mở sẵn bên phải.
   - **Văn phòng cổ điển:** phòng chung ở giữa, dãy bàn của đội ở đáy. Bấm vào bàn thì mở cửa sổ chat, bấm lần nữa thì đóng.
   - **Trò chuyện:** chọn người bên trái, nhắn ở giữa, xem kế hoạch bên phải.

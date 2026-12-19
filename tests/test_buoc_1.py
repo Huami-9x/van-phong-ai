@@ -2,6 +2,7 @@
 
 import http.client
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -14,7 +15,7 @@ sys.path.insert(0, str(GOC))
 
 import chay  # noqa: E402
 from vanphong import du_an  # noqa: E402
-from vanphong.cai_dat import CaiDat  # noqa: E402
+from vanphong.cai_dat import CHU_DE, CaiDat  # noqa: E402
 from vanphong.du_an import LoiDuAn  # noqa: E402
 from vanphong.loi import VanPhong  # noqa: E402
 from vanphong.may_chu import tao_may_chu  # noqa: E402
@@ -54,6 +55,21 @@ class CaiDatTest(NenTang):
                                             "thong_bao": {"taskbar": True, "noi": True, "tin": True},
                                         "tro_ly": {"an": False, "phai": True, "y": 0.55}})
         self.assertTrue(CaiDat(self.goc / "chua-co.json")["giao_dien"]["thu_gon_thanh_ben"], "bố cục mẫu G: thanh bên thu gọn sẵn")
+
+    def test_chu_de_nao_cung_du_mau_va_hinh(self):
+        gd = GOC / "giao_dien"
+        css, js = (gd / "css/chu-de.css").read_text("utf-8"), (gd / "js/chu-de.js").read_text("utf-8")
+        sang = lambda m: sum(h * (v / 12.92 if v <= .03928 else ((v + .055) / 1.055) ** 2.4)
+                             for h, v in zip((.2126, .7152, .0722), (int(m[i:i + 2], 16) / 255 for i in (0, 2, 4))))
+        for ma in CHU_DE:
+            khoi = re.search(r'\[data-chu-de="%s"\]\s*\{(.*?)\}' % ma, css, re.S)
+            self.assertTrue(khoi and re.search(r"\b%s: \[" % ma, js), ma)
+            mau = dict(re.findall(r"--([\w-]+): #(\w{6})", khoi[1]))
+            for chu, nen in (("chu", "nen"), ("chu-mo", "nen"), ("chu-mo", "mat"), ("tren-nhan", "nhan")):
+                a, b = sorted((sang(mau[chu]), sang(mau[nen])))
+                self.assertGreaterEqual((b + .05) / (a + .05), 4.5, f"{ma}: --{chu} trên --{nen} khó đọc")
+        for hinh in re.findall(r'url\("/tinh/([^"]+)"', (gd / "css/kieu-trung-hoa.css").read_text("utf-8")):
+            self.assertTrue((gd / hinh).is_file(), hinh)
 
     def test_tu_choi_gia_tri_sai(self):
         gd = self.cd.cap_nhat_giao_dien({"che_do": "tim", "chu_de_sang": "reu_rung", "chu_de_toi": "khong_co",
@@ -262,7 +278,7 @@ class MayChuTest(NenTang):
     def test_lenh_json(self):
         ma, _, body = self.goi("POST", "/api/lenh", json.dumps({"lenh": "trang_thai"}), **{"X-Token": "ma-dung"})
         self.assertEqual(ma, 200)
-        self.assertEqual(len(json.loads(body)["chu_de"]), 10)
+        self.assertEqual(len(json.loads(body)["chu_de"]), len(CHU_DE))
         self.assertEqual(self.goi("POST", "/api/noi-bo/mcp", "{}", **{"X-Ma-Ket-Noi": "bua"})[0], 403, "mã kết nối giả")
         self.assertEqual(self.goi("POST", "/api/noi-bo/mcp", "{}", **{"X-Token": "ma-dung"})[0], 403,
                          "mã giao diện không dùng được cho cửa của AI")

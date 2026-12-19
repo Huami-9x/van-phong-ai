@@ -1,4 +1,4 @@
-/* 10 chủ đề màu. Mỗi chủ đề chỉ đặt biến; app.css chỉ dùng biến.
+/* Các chủ đề màu. Ba chủ đề có họa tiết còn có kieu-trung-hoa.css. Mỗi chủ đề chỉ đặt biến; app.css chỉ dùng biến.
    data-chu-de: chủ đề; data-loai: sang | toi (màu trạng thái chung theo loại). */
 
 :root, [data-chu-de="van_phong_sang"] {
@@ -51,6 +51,36 @@
   --nen: #111A15; --mat: #18241D; --vien: #26382D; --chip: #213128;
   --chu: #E4EEE6; --chu-2: #C8D7CC; --chu-mo: #A0B5A6;
   --nhan: #7DD3A0; --tren-nhan: #0F1A13; --tn-nen: #1D2D23; --tn-vien: #3C6A4E;
+}
+[data-chu-de="thuy_mac"] {
+  --nen: #F8F5EC; --mat: #FDFBF5; --vien: #DDD6C6; --chip: #EDE8DB;
+  --chu: #23221F; --chu-2: #3E3C37; --chu-mo: #636057;
+  --nhan: #2B2A27; --tren-nhan: #FBF6EA; --tn-nen: #FBF3EC; --tn-vien: #C98F84;
+}
+[data-chu-de="cung_dinh"] {
+  --nen: #FBF4E4; --mat: #FFFCF4; --vien: #E6D3A8; --chip: #F5E7C6;
+  --chu: #33160F; --chu-2: #4E2A20; --chu-mo: #74513F;
+  --nhan: #A3171A; --tren-nhan: #FFF1CF; --tn-nen: #FFF3D9; --tn-vien: #D9A441;
+}
+[data-chu-de="thanh_hoa"] {
+  --nen: #F3F8FD; --mat: #FFFFFF; --vien: #C9DBEF; --chip: #E3EEF9;
+  --chu: #10274A; --chu-2: #27426B; --chu-mo: #4A6288;
+  --nhan: #1B4B9B; --tren-nhan: #FFFFFF; --tn-nen: #EEF5FD; --tn-vien: #8FB2DE;
+}
+[data-chu-de="thuy_mac_toi"] {
+  --nen: #161715; --mat: #1F211E; --vien: #383B36; --chip: #2B2E29;
+  --chu: #ECE8DC; --chu-2: #D3CFC3; --chu-mo: #A9A698;
+  --nhan: #E9E3D2; --tren-nhan: #1B1C1A; --tn-nen: #2A2320; --tn-vien: #7C4A40;
+}
+[data-chu-de="cung_dinh_toi"] {
+  --nen: #1C0E0C; --mat: #29150F; --vien: #55301F; --chip: #3A1D15;
+  --chu: #F8E6C4; --chu-2: #E6CFA6; --chu-mo: #C4A57C;
+  --nhan: #E7B85A; --tren-nhan: #3A0D0C; --tn-nen: #35180F; --tn-vien: #9A6B2A;
+}
+[data-chu-de="thanh_hoa_toi"] {
+  --nen: #0C1830; --mat: #13233F; --vien: #2B4570; --chip: #1D3358;
+  --chu: #EAF2FC; --chu-2: #C9DAF0; --chu-mo: #9DB4D4;
+  --nhan: #8FB8F5; --tren-nhan: #0C1830; --tn-nen: #182C4E; --tn-vien: #3F689F;
 }
 
 /* Màu trạng thái theo loại sáng / tối */

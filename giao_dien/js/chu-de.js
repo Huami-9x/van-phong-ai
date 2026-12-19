@@ -14,6 +14,12 @@ truy_van.addEventListener("change", () => hien_tai && ap_dung(hien_tai));
 
 // Mẫu màu để xem trước trong Cài đặt: nền, mặt, viền, chữ, nhấn
 export const MAU_THU = {
+  thuy_mac: ["#F8F5EC", "#FDFBF5", "#A8281F", "#23221F", "#2B2A27"],
+  cung_dinh: ["#FBF4E4", "#FFFCF4", "#D9A441", "#33160F", "#A3171A"],
+  thanh_hoa: ["#F3F8FD", "#FFFFFF", "#8FB2DE", "#10274A", "#1B4B9B"],
+  thuy_mac_toi: ["#161715", "#1F211E", "#E8877A", "#ECE8DC", "#E9E3D2"],
+  cung_dinh_toi: ["#1C0E0C", "#29150F", "#9A6B2A", "#F8E6C4", "#E7B85A"],
+  thanh_hoa_toi: ["#0C1830", "#13233F", "#3F689F", "#EAF2FC", "#8FB8F5"],
   van_phong_sang: ["#FBF7F0", "#FFFFFF", "#EADFCF", "#2A2522", "#1D4ED8"],
   giay: ["#F6F4EF", "#FFFFFF", "#E4E0D8", "#1F2328", "#0F766E"],
   trang: ["#F7F8FA", "#FFFFFF", "#E3E6EB", "#111827", "#2563EB"],
