@@ -36,10 +36,15 @@ const BO_CUC = [
   ["so_do", "Sơ đồ việc", "Các việc nối với nhau theo thứ tự phải đợi, chat mở khi bạn bấm vào một người."],
 ];
 
+const ten_ban = (x) => { const [, truoc, n, t, d, g, p] = /(truoc khoi phuc )?(\d+)-(\d+)-(\d+) (\d+)-(\d+)/.exec(x);
+  return `${g}:${p} ngày ${d}/${t}/${n}${truoc ? " (lưu trước lần khôi phục)" : ""}`; };
+
 function CaiDatSaoLuu({ lenh, bao }) {
   const [tt, dat_tt] = useState(null);
   const [duong, dat_duong] = useState("");
   const [dang, dat_dang] = useState(false);
+  const [chon, dat_chon] = useState("");
+  const [kp, dat_kp] = useState(null);  // bản sao đang hỏi khôi phục
   const goi_sl = async (d, im) => {
     dat_dang(true);
     const kq = await lenh("sao_luu", d, im);
@@ -50,6 +55,8 @@ function CaiDatSaoLuu({ lenh, bao }) {
   useEffect(() => { goi_sl({}, true); }, []);
   if (!tt) return null;
   const luu_ngay = async (d) => { const kq = await goi_sl({ ...d, ngay: true }); if (kq.ok && !kq.loi) bao("Đã sao lưu xong."); };
+  const xem_ban = async () => { const kq = await lenh("khoi_phuc", { ten: chon, xem: true }); if (kq.ok) dat_kp(kq); };
+  const khoi_phuc = async () => { dat_dang(true); const kq = await lenh("khoi_phuc", { ten: chon }); dat_kp(null); if (kq.ok) dat_chon(""); await goi_sl({}, true); };
   return html`<label class="nhan">Sao lưu</label>
     <p class="ghi-chu">Mỗi ngày một lần khi mở app, giữ 10 bản gần nhất. Có: chat, việc, bộ nhớ, bài học, kỹ năng, cài đặt. <b>Không có: code của dự án</b>, key và đăng nhập của các AI.</p>
     <${OThuMuc} id="sl-duong" gia_tri=${duong} dat=${dat_duong} nhan="Thư mục để bản sao" />
@@ -62,7 +69,16 @@ function CaiDatSaoLuu({ lenh, bao }) {
     <p class="ghi-chu" style="overflow-wrap: anywhere" role="status">${dang ? "Đang làm…" : !tt.thu_muc ? "Chưa bật sao lưu."
       : `Đang lưu vào ${tt.thu_muc}. ${tt.lan_cuoi ? `Lần gần nhất: ${ngay_gio(tt.lan_cuoi)}, đang có ${tt.so_ban} bản.` : "Chưa có bản nào."}`}</p>
     ${tt.thu_muc && !tt.dam_may && html`<p class="canh-bao">Bản sao chỉ nằm trên máy này. Máy hỏng là mất cả bản sao.</p>`}
-    ${tt.loi && html`<p class="canh-bao" role="alert">${tt.loi}</p>`}`;
+    ${tt.loi && html`<p class="canh-bao" role="alert">${tt.loi}</p>`}
+    ${tt.ds.length > 0 && html`<label class="nhan" for="sl-ban">Khôi phục từ một bản sao</label>
+      <select id="sl-ban" class="o-chu" value=${chon} disabled=${dang} onChange=${(e) => { dat_chon(e.target.value); dat_kp(null); }}>
+        <option value="">Chọn bản sao…</option>
+        ${tt.ds.map((x) => html`<option key=${x} value=${x}>${ten_ban(x)}</option>`)}</select>
+      ${chon && !kp && html`<div class="nhom-nut"><button class="nut nho" disabled=${dang} onClick=${xem_ban}>Xem rồi khôi phục…</button></div>`}
+      ${kp && html`<div role="alert"><p class="canh-bao">Chat, việc, bộ nhớ, bài học và cài đặt sẽ về như lúc ${ten_ban(chon)}. Code của dự án không đổi. App tự lưu hiện trạng trước để bạn quay lại được.</p>
+        <p class="ghi-chu">Dự án: ${kp.du_an.map((p) => p.ten + (p.ve ? "" : " (không thấy thư mục, sẽ bỏ qua)")).join(", ") || "không có"}.${kp.thieu ? ` Bản này thiếu ${kp.thieu} tệp.` : ""}</p>
+        <div class="nhom-nut"><button class="nut nho nguy" disabled=${dang} onClick=${khoi_phuc}>Khôi phục</button>
+          <button class="nut nho" disabled=${dang} onClick=${() => dat_kp(null)}>Thôi</button></div></div>`}`}`;
 }
 
 export function HopCaiDat({ tt, lenh, dong, bao }) {

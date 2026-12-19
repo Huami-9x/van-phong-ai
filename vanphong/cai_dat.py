@@ -94,6 +94,12 @@ class CaiDat:
             self.du_lieu[k] = v
             self.ghi()
 
+    def thay(self, du_lieu: dict):
+        """Thay cả bộ cài đặt (khôi phục bản sao lưu)."""
+        with self._khoa:
+            self.du_lieu = _tron(MAC_DINH, du_lieu)
+            self.ghi()
+
     def cap_nhat_giao_dien(self, thay: dict) -> dict:
         """Chỉ nhận giá trị hợp lệ; trả về giao diện sau khi đổi."""
         gd = dict(self.du_lieu["giao_dien"])

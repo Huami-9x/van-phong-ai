@@ -37,6 +37,51 @@ class PhanThem:
             except OSError as e:
                 self.cd.dat("sao_luu", {**sl, "loi": f"Chưa sao lưu được: {e}"})
 
+    def lenh_khoi_phuc(self, d):
+        """Có "xem" thì chỉ cho biết bản sao có gì. Không thì thay dữ liệu, sau khi tự lưu hiện trạng."""
+        sl = self.cd["sao_luu"]
+        tep = next((f for m in (sao_luu.TEN_TEP, sao_luu.TEN_TRUOC) for f in (sao_luu.ds_ban(sl["thu_muc"], m) if sl["thu_muc"] else [])
+                    if f.name == d.get("ten")), None)
+        if not tep:
+            raise LoiDuAn("Không thấy bản sao này.")
+        try:
+            if d.get("xem"):
+                return sao_luu.xem(tep, self.cd["du_an_gan_day"])
+            with self._khoa_sl:
+                if self.co_ai_dang_chay():
+                    raise LoiDuAn("Đang có AI làm việc. Chờ xong hoặc bấm dừng rồi khôi phục.")
+                sao_luu.xem(tep, [])  # tệp hỏng thì dừng trước khi đóng dự án
+                sao_luu.tao(sl["thu_muc"], DL_APP, kien_thuc.KHO_KY_NANG, self.cd["du_an_gan_day"], sap_khoi_phuc=tep)
+                return self._khoi_phuc(tep)
+        except OSError as e:
+            raise LoiDuAn(str(e)) from e
+
+    def _khoi_phuc(self, tep: Path) -> dict:
+        dang_mo = self.du_an["duong_dan"] if self.du_an else ""
+        self._tl_dong()
+        if dang_mo:
+            self.dong_du_an(phat=False)
+        try:
+            with self._khoa:  # giữ khóa để không ai mở lại cơ sở dữ liệu trợ lý giữa chừng
+                if self._tl_db:
+                    self._tl_db.dong()
+                    self._tl_db = None
+                cu = self.cd.du_lieu
+                moi, xong, bo = sao_luu.khoi_phuc(tep, DL_APP, kien_thuc.KHO_KY_NANG, cu["du_an_gan_day"])
+                # thứ thuộc về máy này thì giữ: điện thoại đã ghép, nơi sao lưu, đường dẫn CLI. Dự án thêm sau bản sao vẫn còn trong danh sách
+                giu = {k: cu[k] for k in ("dien_thoai", "sao_luu", "lenh_ai", "du_an_dang_mo")}
+                co = {os.path.normcase(x) for x in moi.get("du_an_gan_day", [])}
+                moi["du_an_gan_day"] = [*moi.get("du_an_gan_day", []), *(x for x in cu["du_an_gan_day"] if os.path.normcase(x) not in co)]
+                self.cd.thay({**moi, **giu})
+                self.gioi_han.cap_nhat_han_muc(self.cd["gioi_han_moi_gio"])
+        finally:
+            if dang_mo:
+                self.mo_du_an(dang_mo)
+            else:
+                self._phat({"loai": "tai_lai"})
+        return {"chu": "Đã khôi phục" + (f": {', '.join(xong)}." if xong else " phần chung của app.")
+                + (f" Bỏ qua vì không thấy thư mục trên máy: {', '.join(bo)}." if bo else "")}
+
     def sao_luu_hang_ngay(self):
         """Mỗi ngày một lần khi app mở và không AI nào chạy. Lỗi thì 10 phút sau thử lại, báo một lần mỗi ngày."""
         def chay():
@@ -66,7 +111,8 @@ class PhanThem:
                 raise LoiDuAn("Hãy chọn thư mục sao lưu trước.")
             self.sao_luu_ngay()
         sl = self.cd["sao_luu"]
-        return {**sl, "so_ban": len(sao_luu.ds_ban(sl["thu_muc"])) if sl["thu_muc"] else 0, "onedrive": os.environ.get("OneDrive", ""),
+        ds = [*sao_luu.ds_ban(sl["thu_muc"]), *sao_luu.ds_ban(sl["thu_muc"], sao_luu.TEN_TRUOC)] if sl["thu_muc"] else []
+        return {**sl, "so_ban": sum(bool(sao_luu.TEN_TEP.fullmatch(f.name)) for f in ds), "ds": [f.name for f in ds], "onedrive": os.environ.get("OneDrive", ""),
                 "dam_may": bool(re.search(r"onedrive|google ?drive|my drive|drive của tôi|dropbox", sl["thu_muc"], re.I))}
 
     # ---------- một lượt riêng (rà soát độc lập, người cải tiến, bài thử) ----------

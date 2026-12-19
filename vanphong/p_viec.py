@@ -689,11 +689,21 @@ class PhanViec:
             db.sua("viec", "ma", v["ma"], {"trang_thai": "cho_lam", "luc_cap_nhat": bay_gio})
             self._ghi_nhat_ky_viec(v["ma"], f"App đã tắt giữa lượt; việc #{v['ma']} về chờ làm.")
         db.chay("UPDATE hang_doi SET ma_luot=NULL")
+        khoi_phuc = db.lay_cd("vua_khoi_phuc", False)
+        if khoi_phuc:
+            db.dat_cd("vua_khoi_phuc", False)
+            for v in db.nhieu("SELECT ma, nhanh FROM viec WHERE trang_thai='cho_duyet'"):
+                if not git_viec.co_nhanh(self.du_an["duong_dan"], v["nhanh"] or git_viec.nhanh_viec(v["ma"])):  # máy mới: phần code đã làm không còn
+                    db.sua("viec", "ma", v["ma"], {"trang_thai": "cho_lam", "luc_cap_nhat": bay_gio})
+                    self.xoa_the_loai("gop", viec=v["ma"])
         self.xep_viec_do()
         so = db.mot("SELECT COUNT(*) AS n FROM hang_doi")["n"]
         dang = db.mot("SELECT COUNT(*) AS n FROM viec WHERE trang_thai IN ('cho_lam','dang_lam','dang_sua_lai') AND nguoi IS NOT NULL")["n"]
         self.xoa_the_loai("tam_dung")
-        if so or dat_lai:
+        if khoi_phuc:
+            self.tam_dung = "khoi_dong"
+            self.them_the("tam_dung", {"ly_do": "khoi_dong", "chu": "Vừa khôi phục từ bản sao lưu. Việc trên bảng có thể cũ hơn code hiện có: xem lại, hủy việc không cần nữa, rồi cho làm tiếp."}, luu=False)
+        elif so or dat_lai:
             self.tam_dung = "khoi_dong"
             self.them_the("tam_dung", {"ly_do": "khoi_dong", "chu": f"📨 Lần trước tắt app còn {so} tin chưa gửi"
                                        + (f" và {dang} việc đang dở" if dang else "") + "."}, luu=False)
