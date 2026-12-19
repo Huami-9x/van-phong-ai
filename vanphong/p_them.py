@@ -13,7 +13,7 @@ from .cai_dat import GOC_APP, THU_MUC_DU_LIEU as DL_APP
 from .du_an import TEN_GIT, THU_MUC_DU_LIEU, LoiDuAn, git
 from .ket_noi import tao_ket_noi
 from .p_ket_noi import FILE_MCP, NgheDuAn, _python_cho_mcp, trong
-from .tim_lenh import lenh_cho_ai
+from .tim_lenh import cap_nhat, lenh_cho_ai
 
 DE_XUAT = re.compile(r"<<<DE_XUAT\s*(\{.*?\})\s*DE_XUAT>>>", re.S)
 KHOI_VAI = re.compile(r"<<<KY_NANG\s*(\{.*\})\s*KY_NANG>>>", re.S)
@@ -23,6 +23,7 @@ THOI_HAN_MOT_LUOT = 900
 class PhanThem:
     # ---------- sao lưu (docs/thiet-ke/BO-SUNG-19-12.md) ----------
     _khoa_sl = threading.Lock()
+    _khoa_cn = threading.Lock()
 
     def co_ai_dang_chay(self) -> bool:
         return self.tl["ban"] or any(k.ban for k in [*self.kn.values(), *self.ma_kn.values()])
@@ -118,6 +119,7 @@ class PhanThem:
     # ---------- một lượt riêng (rà soát độc lập, người cải tiến, bài thử) ----------
     def _mot_luot(self, ai: str, cwd: str, loi_dan_chu: str, tin: str, cong_cu: str, chinh_sach,
                   thoi_han: float = THOI_HAN_MOT_LUOT, mo_hinh: str = "", muc_nghi: str = "") -> dict:
+        self.cho_mo_ai.wait()
         ma_rieng, la_claude = secrets.token_urlsafe(18), ai in ("claude", "deepseek")
         mcp = {"command": _python_cho_mcp(), "args": [str(FILE_MCP)],
                "env": {"VP_URL": self.url_app, "VP_MA": ma_rieng, "VP_VAI": "ra_soat", "PYTHONIOENCODING": "utf-8"}}
@@ -370,6 +372,24 @@ class PhanThem:
                 "codex": tai_khoan.trang_thai("codex", lenh, tai_khoan.env_ai(DL_APP, "codex")), "phien_ban": self.phien_ban_cli,
                 "deepseek": {"co_khoa": deepseek.co_khoa(DL_APP), "so_du": self.so_luot.lay("deepseek")["chu"] if self.so_luot.lay("deepseek").get("luc") else ""},
                 "dang_chon": self.db.lay_cd("tai_khoan_claude", "") if self.db else ""}
+
+    def lenh_cap_nhat_ai(self, d):
+        """Chỉ chạy khi người dùng bấm. Lượt AI mới (cho_mo_ai.wait) chờ tới khi cập nhật xong."""
+        if not self._khoa_cn.acquire(blocking=False):
+            raise LoiDuAn("Đang cập nhật rồi, chờ chút nhé.")
+        try:
+            self.cho_mo_ai.clear()
+            if self.co_ai_dang_chay():
+                raise LoiDuAn("Đang có AI làm việc. Chờ xong hoặc bấm dừng rồi cập nhật.")
+            self._tl_dong()
+            for k in list(self.kn.values()):  # kết nối nằm chờ còn chạy bản cũ; lượt sau tự mở lại và nối tiếp phiên
+                self._dong_kn(k)
+            kq = [{"ten": self.ten_ai(ai), "chu": cap_nhat(ai, self.cd["lenh_ai"])} for ai in ("claude", "antigravity")]
+            self._kiem_phien_ban()
+            return {"ds": kq}
+        finally:
+            self.cho_mo_ai.set()
+            self._khoa_cn.release()
 
     def lenh_them_tai_khoan(self, d):
         ten = " ".join((d.get("ten") or "").split())[:40]

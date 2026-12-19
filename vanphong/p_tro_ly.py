@@ -369,6 +369,7 @@ class PhanTroLy:
         return kn
 
     def _tl_chay(self, ai: str, noi: str):
+        self.cho_mo_ai.wait()
         try:
             kn, dau = self.tl["kn"], ""
             if kn and not kn.da_dung and self.tl.get("bn_doi"):  # người dùng vừa sửa bộ nhớ trong Cài đặt

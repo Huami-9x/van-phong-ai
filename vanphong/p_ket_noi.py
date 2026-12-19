@@ -98,6 +98,8 @@ class PhanKetNoi:
         self.nen_som: dict = {}  # (ma_tv, ma_viec) → nén ở lượt sau nếu phiên đã quá số token này, dù chưa tới ngưỡng
         self.dem_nguoi: dict = {}
         self.dem_noi_bo = 0
+        self.cho_mo_ai = threading.Event()  # tắt trong lúc đang cập nhật CLI
+        self.cho_mo_ai.set()
         self.tam_dung = ""            # "" | "noi_bo" | "khoi_dong" | "nguoi_dung"
         self.tv_dung: set = set()     # người dùng bấm dừng: không tự đánh thức người này
         self.luon: dict = {}          # mã thành viên -> tập khóa "luôn cho phép"
@@ -180,6 +182,7 @@ class PhanKetNoi:
         self.phan_viec()
 
     def _day_mot(self, ma_tv: str):
+        self.cho_mo_ai.wait()
         if not self.db:
             return
         khoa = self._khoa_tv.setdefault(ma_tv, threading.Lock())

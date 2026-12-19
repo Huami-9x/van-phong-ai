@@ -178,11 +178,17 @@ export function TrangBoNho({ tt, lenh, bao, xac_nhan }) {
 export function TrangTaiKhoan({ tt, lenh, bao }) {
   const [kq, tai] = dung_du_lieu(lenh, "tai_khoan");
   const [ten, dat_ten] = useState("");
+  const [cn, dat_cn] = useState(null);  // null | "dang" | kết quả từng AI
+  const cap_nhat = async () => { dat_cn("dang"); const r = await lenh("cap_nhat_ai"); dat_cn(r.ok ? r.ds : null); if (r.ok) tai(); };
   if (!kq) return html`<main class="trang"><p class="dang-tai">Đang kiểm tra tài khoản…</p></main>`;
   const pb = kq.phien_ban || {};
   return html`<main class="trang" id="noi-dung">
     <div class="dau-trang"><h1>Tài khoản</h1><span class="gian"></span>
+      <button class="nut" onClick=${cap_nhat} disabled=${cn === "dang"}>${cn === "dang" ? "Đang cập nhật…" : "Cập nhật AI"}</button>
       <button class="nut" onClick=${tai}>Kiểm tra lại</button></div>
+    <div role="status">${cn === "dang" && html`<p class="ghi-chu">Đang tìm và cài bản mới cho Claude, Antigravity. Mạng chậm có thể mất vài phút. Việc mới sẽ chờ tới khi xong.</p>`}
+      ${Array.isArray(cn) && html`<ul class="ghi-chu">${cn.map((x) => html`<li key=${x.ten}><b>${x.ten}:</b> ${x.chu}</li>`)}
+        <li><b>Codex:</b> tự cập nhật qua Microsoft Store.</li></ul>`}</div>
     <p class="ghi-chu">Với Claude, Antigravity và Codex, app không đọc, chép hay giữ mã đăng nhập. Bạn tự đăng nhập bằng công cụ chính thức trong cửa sổ dòng lệnh app mở ra.</p>
     <section class="phong" aria-label="Claude">
       <div class="dau-phong"><b>Claude</b><span class="phu">${pb.claude || "chưa cài"}</span><span class="gian"></span>

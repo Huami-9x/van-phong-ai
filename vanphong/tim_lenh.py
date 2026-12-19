@@ -1,10 +1,12 @@
 """Tìm chương trình claude / agy trên máy, kể cả khi PATH của cửa sổ đang mở bị cũ."""
 
 import os
+import re
 import shutil
 from pathlib import Path
 
 from .tien_ich import TREN_WINDOWS, chay_lenh
+from .tien_trinh import ENV_CLAUDE
 
 TEN_LENH = {"claude": "claude", "antigravity": "agy", "codex": "codex", "deepseek": "claude"}
 
@@ -91,3 +93,21 @@ def phien_ban(ai: str, cau_hinh: dict | None = None) -> str:
         return ""
     ma, ra = chay_lenh(lenh + ["--version"], thoi_gian=20)
     return ra.strip().splitlines()[0][:80] if ma == 0 and ra.strip() else ""
+
+
+def cap_nhat(ai: str, cau_hinh: dict | None = None) -> str:
+    """Chạy lệnh cập nhật chính thức của CLI, trả về một dòng kết quả. Đã thử thật 19/12/2026 với claude và agy."""
+    cu = phien_ban(ai, cau_hinh)
+    if not cu:
+        return "chưa cài."
+    ma, ra = chay_lenh(lenh_cho_ai(ai, cau_hinh) + ["update"], thoi_gian=600, env_them=ENV_CLAUDE if ai == "claude" else None)
+    moi = phien_ban(ai, cau_hinh)
+    if not moi:
+        return "cập nhật xong nhưng không chạy được. Hãy cài lại từ trang chính thức."
+    if moi != cu:
+        return f"{cu} → {moi}"
+    if ma != 0:
+        return f"chưa cập nhật được, vẫn dùng bản {cu}. Kiểm tra mạng rồi thử lại."
+    if re.search(r"up to date|already on the latest", ra, re.I):
+        return f"đã mới nhất ({cu})."
+    return f"vẫn là {cu}. CLI báo: {(ra.strip().splitlines() or ['không nói gì'])[-1][:200]}"
