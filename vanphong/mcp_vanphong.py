@@ -60,8 +60,11 @@ CONG_CU = {
          "rui_ro": DS, "cac_buoc": {**DS, "description": "các giai đoạn, mỗi giai đoạn một dòng"}},
         ("tieu_de", "ban_se_co", "cac_buoc")),
     "xem_bang_viec": _o("Xem danh sách việc và trạng thái.", {}),
-    "ghi_bai_hoc": _o("Ghi một bài học rút ra từ lỗi (việc bị trả lại, cổng kiểm tra trượt...).",
-                      {"linh_vuc": S, "trieu_chung": S, "nguyen_nhan": S, "quy_tac": S, "ma_viec": {"type": "integer"}},
+    "ghi_bai_hoc": _o("Ghi một bài học rút ra từ lỗi (việc bị trả lại, cổng kiểm tra trượt...). Bỏ trống vai_chung thì bài học chỉ ở dự án này.",
+                      {"linh_vuc": S, "trieu_chung": S, "nguyen_nhan": S, "quy_tac": S, "ma_viec": {"type": "integer"},
+                       "vai_chung": {**S, "description": "chỉ khi bài đúng cho mọi dự án: tên vai sẽ dùng, ví dụ Lập trình, hoặc Cả đội. Bắt buộc có ma_viec "
+                                                         "làm bằng chứng; không ghi tên dự án, đường dẫn, email, key"},
+                       "thay_cho": {**S, "description": "mã kinh nghiệm chung cũ bị bài này thay, ví dụ C-004"}},
                       ("trieu_chung", "quy_tac")),
     "phan_vai": _o("Đề xuất cách sắp đội. Mỗi người: ma (bỏ trống nếu là người mới), ten, vai, nhiem_vu, ai "
                    "(claude, antigravity, codex hoặc deepseek).",

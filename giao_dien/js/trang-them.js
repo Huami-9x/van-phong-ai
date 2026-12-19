@@ -118,6 +118,7 @@ export function TrangBoNho({ tt, lenh, bao, xac_nhan }) {
   const [ld, dat_ld] = useState(null);
   useEffect(() => { if (kq && !ld) dat_ld(kq.loi_dan_them); }, [kq]);
   if (!kq) return html`<main class="trang"><p class="dang-tai">Đang tải…</p></main>`;
+  const kn = kq.kinh_nghiem.filter((b) => !b.thay_boi), da_thay = kq.kinh_nghiem.filter((b) => b.thay_boi);
   const ten_tv = (m) => (tt.doi.find((t) => t.ma === m) || {}).ten || m;
   const nang_cap = async () => {
     const r = await lenh("nang_cap");
@@ -155,6 +156,21 @@ export function TrangBoNho({ tt, lenh, bao, xac_nhan }) {
             onChange=${(e) => lenh("sua_bai_hoc", { ma: b.ma, quy_tac: e.target.value })}></textarea></td>
           <td><button class="nut trong nho nguy" onClick=${async () => { await lenh("sua_bai_hoc", { ma: b.ma, xoa: true }); tai(); }}>Xóa</button></td></tr>`)}</tbody></table>
       ${!kq.bai_hoc.length && html`<p class="trong-rong">Chưa có bài học nào.</p>`}
+    </section>
+
+    <section class="phong" aria-label="Kinh nghiệm chung">
+      <b>Kinh nghiệm chung (mọi dự án)</b>
+      <p class="ghi-chu">Trưởng nhóm tự ghi khi một việc thật cho thấy bài học dự án nào cũng dùng được. Khi giao việc, app kèm tối đa 3 bài của đúng vai, gần với việc nhất. Đổi AI vẫn còn.</p>
+      ${[...new Set(kn.map((b) => b.ten_vai))].map((v) => html`<b key=${v}>${v}</b>
+        <table class="bang"><thead><tr><th>Mã</th><th style="width: 100%">Quy tắc</th><th></th></tr></thead>
+          <tbody>${kn.filter((b) => b.ten_vai === v).map((b) => html`<tr key=${b.ma}><td style="white-space: nowrap">${b.ma}</td>
+            <td><textarea class="o-chu" rows="2" aria-label=${"Quy tắc " + b.ma} value=${b.quy_tac}
+              onChange=${async (e) => { if ((await lenh("sua_kinh_nghiem", { ma: b.ma, quy_tac: e.target.value })).ok) tai(); }}></textarea>
+              <div class="ghi-chu">Rút ra từ ${b.nguon.du_an}, việc #${b.nguon.viec}</div></td>
+            <td><button class="nut trong nho nguy" onClick=${async () => { await lenh("sua_kinh_nghiem", { ma: b.ma, xoa: true }); tai(); }}>Xóa</button></td></tr>`)}</tbody></table>`)}
+      ${!kn.length && html`<p class="trong-rong">Chưa có kinh nghiệm chung nào.</p>`}
+      ${da_thay.length > 0 && html`<details><summary>Đã được thay (${da_thay.length})</summary>
+        <ul class="ghi-chu">${da_thay.map((b) => html`<li key=${b.ma}>${b.ma} (${b.ten_vai}), thay bằng ${b.thay_boi}: ${b.quy_tac}</li>`)}</ul></details>`}
     </section>
 
     <section class="phong" aria-label="Tự nâng cấp tầng 2">

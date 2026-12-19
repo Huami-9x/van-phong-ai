@@ -21,7 +21,7 @@ TEN_THU_MUC = "HM AI Office Backup"
 GIU = 10
 TEN_TEP = re.compile(r"HM AI Office \d{4}-\d\d-\d\d \d\d-\d\d-\d\d\.zip")
 TEN_TRUOC = re.compile(TEN_TEP.pattern.replace("Office ", "Office truoc khoi phuc "))  # app tự lưu ngay trước khi khôi phục
-TEP_APP = ("phan-vai.json", "nganh-nghe.json")
+TEP_APP = ("phan-vai.json", "nganh-nghe.json", "kinh-nghiem.json")
 DB_PHONG = ("van-phong.db", "van-phong.db-wal", "van-phong.db-shm")
 THU_MUC_PHONG = ("anh", "ban-giao", "bo-nho", "kien-thuc", "ky-nang")
 
@@ -100,7 +100,7 @@ def tao(noi: str, dl_app: Path, kho: Path, du_an: list[str], sap_khoi_phuc: Path
 
 
 # ---------------- khôi phục ----------------
-DUOC_CO = re.compile(r"thong-tin\.json|app/(?:cai-dat|phan-vai|nganh-nghe)\.json|app/tro-ly/[^/]+\.(?:md|db)|kho-ky-nang/.+"
+DUOC_CO = re.compile(r"thong-tin\.json|app/(?:cai-dat|phan-vai|nganh-nghe|kinh-nghiem)\.json|app/tro-ly/[^/]+\.(?:md|db)|kho-ky-nang/.+"
                      rf"|du-an/\d+/(?:van-phong\.db|(?:{'|'.join(THU_MUC_PHONG)})/.+)")
 DE_RIENG = "truoc-khoi-phuc"  # dữ liệu vừa bị thay nằm ở đây tới lần khôi phục sau
 

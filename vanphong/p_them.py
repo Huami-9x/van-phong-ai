@@ -216,6 +216,7 @@ class PhanThem:
         du_an = self.du_an["duong_dan"]
         return {"bo_nho": kien_thuc.ds_bo_nho(du_an, [t["ma"] for t in self.ds_tv()]),
                 "bai_hoc": kien_thuc.ds_bai_hoc(du_an), "bai_thu": kien_thuc.ds_bai_thu(du_an),
+                "kinh_nghiem": kien_thuc.ds_kinh_nghiem(self._tep_kn),
                 "loi_dan_them": kien_thuc.loi_dan_them(du_an), "lich_su": kien_thuc.lich_su_nang_cap(du_an)}
 
     def lenh_ghi_bo_nho(self, d):
@@ -232,6 +233,40 @@ class PhanThem:
     def lenh_sua_bai_hoc(self, d):
         self.can_du_an()
         kien_thuc.sua_bai_hoc(self.du_an["duong_dan"], d.get("ma", ""), None if d.get("xoa") else d)
+
+    @property
+    def _tep_kn(self):
+        return DL_APP / "kinh-nghiem.json"
+
+    def _ten_cac_du_an(self) -> list[str]:
+        return [Path(x).name for x in self.cd["du_an_gan_day"]]
+
+    def ghi_kinh_nghiem(self, ts: dict, v: dict | None) -> str:
+        """Trưởng nhóm tự duyệt (người dùng chọn 19/12/2026), nên phải có việc làm bằng chứng và luôn báo ra phòng chung."""
+        if not v or v["trang_thai"] == "cho_lam":
+            raise LoiDuAn("Kinh nghiệm chung cần ma_viec của một việc đã làm trong dự án này để làm bằng chứng.")
+        ten = " ".join(str(ts["vai_chung"]).split())
+        vai = {k: x["ten"] for k, x in kho_vai.ds(self._tep_vai).items()} | {kho_vai.khoa(t): t["vai"] for t in self.ds_tv() if t["vai"]}
+        vai.pop(kho_vai.TRUONG_NHOM, None)  # bài chỉ kèm vào việc của nhân viên
+        k = kien_thuc.slug(ten, "")
+        if k not in vai:
+            raise LoiDuAn(f"Không có vai “{ten}”. Các vai: {', '.join(sorted(vai.values()))}.")
+        try:
+            b = kien_thuc.ghi_kinh_nghiem(self._tep_kn, k, vai[k], ts, {"du_an": self.du_an["ten"], "viec": v["ma"]},
+                                          self._ten_cac_du_an(), str(ts.get("thay_cho") or "").strip())
+        except ValueError as e:
+            raise LoiDuAn(str(e)) from e
+        self.he_thong(f"Trưởng nhóm ghi kinh nghiệm chung {b['ma']} cho vai {vai[k]}: {b['quy_tac']} (sửa, xóa ở trang Bộ nhớ)")
+        khac = [x for x in kien_thuc.ds_kinh_nghiem(self._tep_kn) if x["vai"] == k and not x["thay_boi"] and x["ma"] != b["ma"]][-15:]
+        return f"Đã ghi kinh nghiệm chung {b['ma']}." + ("\nCác bài khác của vai này (trùng ý thì lần sau dùng thay_cho):\n"
+                                                        + "\n".join(f"- {x['ma']}: {x['quy_tac']}" for x in khac) if khac else "")
+
+    def lenh_sua_kinh_nghiem(self, d):
+        try:
+            kien_thuc.sua_kinh_nghiem(self._tep_kn, str(d.get("ma") or ""), None if d.get("xoa") else str(d.get("quy_tac") or ""),
+                                      self._ten_cac_du_an())
+        except ValueError as e:
+            raise LoiDuAn(str(e)) from e
 
     def lenh_xoa_bai_thu(self, d):
         self.can_du_an()

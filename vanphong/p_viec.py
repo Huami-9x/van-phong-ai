@@ -6,7 +6,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import cong_kiem, git_viec, kien_thuc, loi_dan
+from . import cong_kiem, git_viec, kho_vai, kien_thuc, loi_dan
 from .du_an import THU_MUC_DU_LIEU, LoiDuAn
 
 MO = ("cho_lam", "dang_lam", "bi_chan", "cho_duyet", "dang_sua_lai")
@@ -86,13 +86,20 @@ class PhanViec:
                 f"Kế hoạch người dùng đã duyệt:\n{str(self.db.lay_cd('ke_hoach_chu', '') or '(không ghi)')[:6000]}",
                 f"Các việc của giai đoạn {v['giai_doan']} (chỉ thử phần này, phần của giai đoạn sau chưa có là bình thường):\n"
                 + "\n".join(f"- #{x['ma']} {x['tieu_de']}: {x['muc_tieu'][:600]}" + "".join(f"\n  - Tiêu chí: {c}" for c in x["tieu_chi"]) for x in lam),
-                f"Thư mục làm việc: {v['thu_muc']}"]
+                f"Thư mục làm việc: {v['thu_muc']}", *self._chu_kinh_nghiem(v)]
         if self.lenh_da_duyet():
             dong.append("Lệnh đã được duyệt sẵn (chạy đúng nguyên văn thì không phải xin phép):\n" + "\n".join(f"- {x}" for x in self.lenh_da_duyet()))
         dong.append("Thử từng tiêu chí, thêm vài trường hợp dễ sai (bỏ trống, nhập sai, làm lại hai lần). Xong thì gọi bao_cao_xong với "
                     "dat=true nếu mọi thứ chạy đúng; còn lỗi thì dat=false và loi là danh sách, mỗi lỗi ghi: làm gì, mong đợi gì, thấy gì. "
                     "Chỗ nào không thử được thì nói rõ trong tom_tat, đừng tính là đạt.")
         return "\n\n".join(dong)
+
+    def _chu_kinh_nghiem(self, v: dict) -> list[str]:
+        t = self.tv(v["nguoi"])
+        bai = kien_thuc.chon_kinh_nghiem(self._tep_kn, {kho_vai.khoa(t), kho_vai.CA_DOI},
+                                         " ".join([v["tieu_de"], v["muc_tieu"], v["linh_vuc"], *v["tieu_chi"], *v["pham_vi"]])) if t else []
+        return ["Kinh nghiệm của vai bạn từ các dự án trước (trái với yêu cầu của việc này thì theo yêu cầu):\n"
+                + "\n".join(f"- [{b['ma']}] {b['quy_tac']}" for b in bai)] if bai else []
 
     def brief_viec(self, v: dict, moi: bool = False) -> str:
         if v["thu"]:
@@ -106,6 +113,7 @@ class PhanViec:
         dong.append(f"Thư mục làm việc: {v['thu_muc']} (nhánh {v['nhanh']})")
         if bh:
             dong.append("Bài học kèm theo (rút ra từ lỗi trước):\n" + "\n".join(f"- [{b['ma']}] {b['quy_tac']}" for b in bh))
+        dong += self._chu_kinh_nghiem(v)
         bg = loi_dan.doc_ban_giao(self.du_an["duong_dan"], f"viec-{v['ma']}") if moi else {}
         if bg.get("Việc đã làm gần nhất", "(chưa có)") not in ("", "(chưa có)") or bg.get(loi_dan.TIEN_DO):
             dong.append("Việc này đã làm dở ở phiên trước, tệp vẫn còn trong thư mục. Xem lại phần đã làm rồi làm tiếp từ đó. Bản bàn giao:\n" + loi_dan.chu_ban_giao(self.du_an["duong_dan"], f"viec-{v['ma']}"))

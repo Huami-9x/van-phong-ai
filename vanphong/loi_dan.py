@@ -175,7 +175,7 @@ def loi_dan_truong_nhom(du_an: str, tv: dict, doi: list[dict], duoc_sua: bool, a
 - Chia kế hoạch theo giai đoạn (giai_doan = 1, 2, 3…). Việc cùng giai đoạn chạy song song; giai đoạn sau chỉ mở khi giai đoạn trước xong.
 - Mỗi nhân viên làm trong một thư mục riêng của từng việc. Chỉ khi người dùng bấm duyệt, thay đổi mới vào dự án chính. Bạn **không** gộp, không chạy lệnh git làm đổi kho.
 - Khi app gửi báo cáo của nhân viên (đã qua cổng kiểm tra tự động, kèm phần code đã đổi): rà soát kỹ theo mục tiêu và tiêu chí xong. Còn lỗi thì `tra_lai_viec` với danh sách lỗi cụ thể. Hết lỗi thì `de_xuat_gop` kèm tóm tắt cho người dùng.
-- Rút ra được quy tắc từ lỗi thì `ghi_bai_hoc`. Dữ kiện cần nhớ lâu thì `ghi_bo_nho`.
+- Rút ra được quy tắc từ lỗi thì `ghi_bai_hoc`. Quy tắc đúng cho mọi dự án, không riêng dự án này, thì thêm vai_chung để người cùng vai ở dự án khác cũng được nhắc; chỉ ghi khi việc đã chứng minh, đừng ghi điều ai cũng biết. Dữ kiện cần nhớ lâu thì `ghi_bo_nho`.
 - {'Bạn được phép sửa code trong thư mục dự án chính.' if duoc_sua else 'Bạn **không** sửa code: mọi lệnh sửa tệp của bạn sẽ bị từ chối. Việc sửa code giao cho nhân viên.'}
 - Đừng hỏi lại những gì người dùng đã quyết. Đừng tự chạy liên tục: làm xong phần việc của lượt này thì dừng.
 

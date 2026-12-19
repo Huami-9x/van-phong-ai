@@ -9,6 +9,7 @@ Trong dự án: <dự án>/.van-phong-ai/
   kien-thuc/loi-dan-them.json        phần lời dặn thêm đã duyệt (tầng 2 đề xuất sửa phần này)
   kien-thuc/nang-cap.jsonl           lịch sử các lần tự nâng cấp
   ky-nang/<mã>/<tên>/SKILL.md        kỹ năng mỗi người tự đúc kết, chỉ người đó dùng
+Kinh nghiệm chung theo vai, mọi dự án dùng: du-lieu/kinh-nghiem.json
 Kho kỹ năng của app: <app>/ky-nang/<tên>/SKILL.md (vai nào dùng kỹ năng nào: xem kho_vai.py)
 """
 
@@ -185,6 +186,76 @@ def chon_bai_hoc(du_an: str, linh_vuc: str, pham_vi: list[str], toi_da: int = 5)
             cham.append((diem, i, b))
     cham.sort(key=lambda x: (-x[0], -x[1]))
     return [b for _, _, b in cham[:toi_da]]
+
+
+# ---------------- kinh nghiệm chung theo vai (docs/thiet-ke/BO-SUNG-19-12.md, bước 5) ----------------
+RIENG_TU = (
+    (re.compile(r"""\b[A-Za-z]:[\\/]|\\\\\w|(?:^|[\s"'`(])(?:~|/(?:home|Users|mnt|var|opt))/"""), "đường dẫn trên máy"),
+    (re.compile(r"[\w.+-]+@[\w-]+\.\w+"), "email"),
+    (re.compile(r"\b(?:sk|pk|ghp|gho|xox[bp]|AKIA|AIza)[-_A-Za-z0-9]{12,}|\b(?=[\w-]*\d)(?=[\w-]*[A-Za-z])[A-Za-z0-9_-]{32,}"), "key hay mã bí mật"),
+)
+
+
+def ds_kinh_nghiem(tep: Path) -> list[dict]:
+    return doc_json(tep, []) or []
+
+
+def _kiem_rieng_tu(chu: str, ten_du_an: list[str]):
+    """Bài này theo sang dự án khác nên không được mang chuyện riêng của dự án cũ."""
+    for mau, ten in RIENG_TU:
+        if mau.search(chu):
+            raise ValueError(f"Kinh nghiệm chung không được có {ten}. Viết lại thành quy tắc chung, dự án nào cũng dùng được.")
+    for ten in ten_du_an:
+        if len(ten) > 3 and re.search(rf"(?<!\w){re.escape(ten)}(?!\w)", chu, re.I):
+            raise ValueError(f"Kinh nghiệm chung không được nhắc tên dự án “{ten}”. Viết lại thành quy tắc chung.")
+
+
+def ghi_kinh_nghiem(tep: Path, vai: str, ten_vai: str, b: dict, nguon: dict, ten_du_an: list[str], thay_cho: str = "") -> dict:
+    """b: linh_vuc, trieu_chung, quy_tac. nguon: dự án và việc làm bằng chứng, chỉ cho người dùng xem, không gửi cho AI."""
+    b = {k: " ".join(str(b.get(k) or "").split())[:600] for k in ("linh_vuc", "trieu_chung", "quy_tac")}
+    if not b["quy_tac"]:
+        raise ValueError("Kinh nghiệm chung cần quy_tac.")
+    _kiem_rieng_tu("\n".join(b.values()), ten_du_an)
+    with _KHOA:
+        ds = ds_kinh_nghiem(tep)
+        con = [x for x in ds if x["vai"] == vai and not x["thay_boi"]]
+        trung = next((x for x in con if x["quy_tac"].lower() == b["quy_tac"].lower()), None)
+        if trung:
+            raise ValueError(f"Đã có bài này: {trung['ma']}.")
+        cu = next((x for x in con if x["ma"] == thay_cho), None)
+        if thay_cho and not cu:
+            raise ValueError(f"Không có kinh nghiệm chung {thay_cho} của vai {ten_vai}.")
+        moi = {"ma": f"C-{max([int(x['ma'][2:]) for x in ds] + [0]) + 1:03d}", "vai": vai, "ten_vai": ten_vai, **b,
+               "nguon": nguon, "luc": time.strftime("%Y-%m-%dT%H:%M:%S"), "thay_boi": ""}
+        if cu:
+            cu["thay_boi"] = moi["ma"]
+        ghi_json(tep, [*ds, moi])
+    return moi
+
+
+def sua_kinh_nghiem(tep: Path, ma: str, quy_tac: str | None, ten_du_an: list[str]):
+    """quy_tac=None: người dùng tự xóa."""
+    if quy_tac is not None:
+        quy_tac = " ".join(quy_tac.split())[:600]
+        if not quy_tac:
+            raise ValueError("Quy tắc đang trống. Muốn bỏ thì bấm Xóa.")
+        _kiem_rieng_tu(quy_tac, ten_du_an)
+    with _KHOA:
+        ds = ds_kinh_nghiem(tep)
+        ghi_json(tep, [x for x in ds if x["ma"] != ma] if quy_tac is None else
+                 [{**x, "quy_tac": quy_tac} if x["ma"] == ma else x for x in ds])
+
+
+def chon_kinh_nghiem(tep: Path, vai: set[str], chu_viec: str, toi_da: int = 3) -> list[dict]:
+    """Bài của vai này, gần với việc nhất xếp trước; bằng nhau thì lấy bài mới hơn."""
+    tu = _tu_dai(chu_viec)
+    ds = [(len(tu & _tu_dai(f"{x['linh_vuc']} {x['trieu_chung']} {x['quy_tac']}")), i, x)
+          for i, x in enumerate(ds_kinh_nghiem(tep)) if x["vai"] in vai and not x["thay_boi"]]
+    return [x for _, _, x in sorted(ds, key=lambda y: (-y[0], -y[1]))[:toi_da]]
+
+
+def _tu_dai(chu: str) -> set[str]:  # slug cắt ở 60 ký tự nên xét từng từ
+    return set().union(*[_tu(x) for x in chu.split()])
 
 
 # ---------------- bài thử (tầng 2) ----------------

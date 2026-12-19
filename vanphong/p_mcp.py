@@ -160,6 +160,8 @@ class PhanMCP:
 
     def cc_ghi_bai_hoc(self, kn, t, ts):
         v = self.viec(ts.get("ma_viec")) if ts.get("ma_viec") else None
+        if str(ts.get("vai_chung") or "").strip():
+            return self.ghi_kinh_nghiem(ts, v)
         b = kien_thuc.ghi_bai_hoc(self.du_an["duong_dan"], str(ts.get("linh_vuc") or (v["linh_vuc"] if v else "")),
                                   str(ts.get("trieu_chung", "")), str(ts.get("nguyen_nhan") or ""), str(ts.get("quy_tac", "")),
                                   ma_viec=v["ma"] if v else None, pham_vi=v["pham_vi"] if v else [], nguon="truong_nhom")
