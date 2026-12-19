@@ -16,7 +16,7 @@ App chạy trên máy của bạn và dùng các công cụ AI bạn đã cài v
 
 > Đây là dự án cá nhân, đang phát triển. Hãy sao lưu dự án quan trọng trước khi dùng.
 
-[![Xem video giới thiệu HM Ai Office](video/bia.jpg)](video/gioi-thieu.mp4)
+[![Xem video giới thiệu HM Ai Office](video/bia.jpg)](https://cdn.jsdelivr.net/gh/Huami-9x/HM-Ai-Office@master/video/gioi-thieu.mp4)
 
 Bấm vào ảnh để xem video 64 giây, có nhạc. Video dùng dự án mẫu và AI mô phỏng, đã tua nhanh.
 
@@ -106,7 +106,7 @@ The app runs on your own computer and uses the AI tools you have already install
 >
 > **The app and its full guide are in Vietnamese only.** The button names below are shown in Vietnamese with an English translation.
 
-[![Watch the HM Ai Office intro video](video/bia.jpg)](video/gioi-thieu.mp4)
+[![Watch the HM Ai Office intro video](video/bia.jpg)](https://cdn.jsdelivr.net/gh/Huami-9x/HM-Ai-Office@master/video/gioi-thieu.mp4)
 
 Click the image to watch the 64-second video (with music). It shows a sample project with simulated AI, sped up.
 
