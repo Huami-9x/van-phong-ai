@@ -241,6 +241,33 @@ class LuongChinh(NenLuong):
         v2 = next(x for x in self.vp.xem_viec() if x["ma"] == 2)
         self.assertIn("giai đoạn 1", v2["chua_mo"])
 
+    def test_chi_doi_dung_viec_can_ket_qua(self):
+        self.lenh("them_thanh_vien", ten="Lập trình 2", vai="Lập trình", ai="antigravity")
+        tao = lambda nguoi, tep, gd, doi=(): self.vp.tao_viec(nguoi, tep, "x", [], [tep], gd, list(doi))
+        ly_do = lambda ma: self.vp._ly_do_chua_mo(self.viec(ma), self.vp.db.nhieu("SELECT * FROM viec"))
+        a, b = tao("laptrinh1", "a.py", 1), tao("laptrinh2", "b.py", 1)
+        c, d = tao("laptrinh1", "c.py", 2, [a]), tao("laptrinh2", "d.py", 2)
+        self.assertEqual((ly_do(c), ly_do(d)), (f"chờ #{a}", "chờ giai đoạn 1 xong"))
+        self.vp.db.sua("viec", "ma", a, {"trang_thai": "xong"})
+        self.assertEqual((ly_do(c), ly_do(d)), ("", "chờ giai đoạn 1 xong"), "#b chưa xong nhưng việc c không cần nó")
+
+    def test_phan_viec_truoc_cho_ca_tep_lam_tuan_tu(self):
+        tao = lambda tep, gd=1, doi=(): self.vp.tao_viec("laptrinh1", tep, "x", [], [tep], gd, list(doi))
+        a = tao("a.py")
+        tao("a.py", doi=[tao("a.py", doi=[a])])  # nối đuôi nhau, không bao giờ sửa cùng lúc
+        tao("a.py", gd=2)  # không khai gì thì đợi cả giai đoạn 1
+        with self.assertRaisesRegex(Exception, "chồng"):
+            tao("a.py", gd=2, doi=[a])  # chỉ đợi a nên có thể chạy cùng lúc với việc thứ ba
+
+    def test_nhac_truong_nhom_ai_con_trong_viec(self):
+        self.lenh("them_thanh_vien", ten="Lập trình 2", vai="Lập trình", ai="antigravity")
+        self.vp.phan_viec = lambda: None
+        ts = {"nguoi": "laptrinh1", "tieu_de": "A", "muc_tieu": "x", "tieu_chi_xong": ["x"], "pham_vi": ["a.py"]}
+        kq = self.vp.cc_giao_viec(None, self.vp.truong_nhom(), ts)
+        self.assertIn("laptrinh2", kq)
+        kq = self.vp.cc_giao_viec(None, self.vp.truong_nhom(), {**ts, "nguoi": "laptrinh2", "pham_vi": ["b.py"]})
+        self.assertNotIn("chưa có việc", kq)
+
     def test_bao_viec_bi_anh_huong(self):
         os.environ["GIA_TN"] = "cho"
         self.lenh("them_thanh_vien", ten="Lập trình 2", vai="Lập trình", ai="antigravity")

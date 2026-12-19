@@ -167,9 +167,9 @@ export function SoDoViec({ tt, mo_the, mo_hop, chon_trang }) {
       if (gd[i + 1]?.so) cong_day("ra-gd" + g.so, g.x + LE + O, giua, g.x + g.rong, giua, "");
     }
     if (!gd[i + 1]?.so) return;
-    const qua = g.kieu === "xong", chu = qua ? `Đã qua ${g.ten}` : `Mở khi ${g.ten} xong`;
+    const qua = g.kieu === "xong", cung = !qua && gd[i + 1].kieu !== "cho", chu = qua ? `Đã qua ${g.ten}` : cung ? "Hai giai đoạn đang làm cùng lúc" : `Mở khi ${g.ten} xong`;
     cong_day("chot" + g.so, g.x + g.rong, giua, gd[i + 1].x, giua, (qua ? "xong" : "") + " to");
-    o.push(html`<i key=${"chot" + g.so} class=${"sd-chot" + (qua ? " xong" : "")} style=${`left: ${g.x + g.rong + KHE / 2}px; top: ${giua}px`} role="img" aria-label=${chu} title=${chu}>${qua ? BT.dau_tich : BT.khoa}</i>`);
+    o.push(html`<i key=${"chot" + g.so} class=${"sd-chot" + (qua ? " xong" : "")} style=${`left: ${g.x + g.rong + KHE / 2}px; top: ${giua}px`} role="img" aria-label=${chu} title=${chu}>${qua ? BT.dau_tich : cung ? BT.mui : BT.khoa}</i>`);
   });
 
   return html`<section class="so-do-viec" aria-label="Sơ đồ việc">

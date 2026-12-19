@@ -34,8 +34,9 @@ CONG_CU = {
     "giao_viec": _o(
         "Giao một việc cho một nhân viên. App tạo thư mục riêng (git worktree) và nhánh riêng cho việc. "
         "pham_vi là danh sách tệp hoặc mẫu tệp nhân viên được sửa (ví dụ src/auth/**); các việc đang mở không được "
-        "có phạm vi chồng nhau. giai_doan: số thứ tự giai đoạn, khớp với cac_buoc đã trình (việc cùng giai đoạn chạy song song, giai đoạn sau chỉ mở "
-        "khi giai đoạn trước xong). bi_chan_boi: mã các việc phải xong trước. loi_kiem_dinh: mã các lỗi phòng Kiểm định "
+        "có phạm vi chồng nhau, trừ khi việc này đợi việc kia. giai_doan: số thứ tự giai đoạn, khớp với cac_buoc đã trình . bi_chan_boi: mã những việc mà "
+        "việc này cần kết quả; ghi đủ, việc sẽ tự mở ngay khi đúng các việc đó xong, kể cả khi giai đoạn trước còn việc khác. Bỏ trống thì việc "
+        "giai đoạn 1 làm ngay, việc giai đoạn sau đợi cả giai đoạn trước. loi_kiem_dinh: mã các lỗi phòng Kiểm định "
         "mà việc này sửa (ví dụ [\"K12\", \"K13\"]).",
         {"nguoi": {**S, "description": "mã nhân viên, ví dụ laptrinh1"}, "tieu_de": S, "muc_tieu": S,
          "tieu_chi_xong": DS, "pham_vi": DS, "giai_doan": {"type": "integer"},
@@ -57,7 +58,7 @@ CONG_CU = {
         "Gọi xong thì kết thúc lượt.",
         {"tieu_de": S, "ban_se_co": {**S, "description": "người dùng sẽ có gì, dùng thế nào"},
          "khong_lam": DS, "tu_quyet": {**DS, "description": "những điều trưởng nhóm tự chọn, kèm lý do ngắn"},
-         "rui_ro": DS, "cac_buoc": {**DS, "description": "các giai đoạn, mỗi giai đoạn một dòng dạng 'Tên ngắn: nội dung'"}},
+         "rui_ro": DS, "cac_buoc": {**DS, "description": "các giai đoạn, càng ít càng tốt: phần làm song song được thì gộp vào cùng giai đoạn; mỗi giai đoạn một dòng dạng 'Tên ngắn: nội dung'"}},
         ("tieu_de", "ban_se_co", "cac_buoc")),
     "xem_bang_viec": _o("Xem danh sách việc và trạng thái.", {}),
     "ghi_bai_hoc": _o("Ghi một bài học rút ra từ lỗi (việc bị trả lại, cổng kiểm tra trượt...). Bỏ trống vai_chung thì bài học chỉ ở dự án này.",

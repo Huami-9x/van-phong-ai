@@ -38,6 +38,8 @@ class PhanViec:
         cho = [m for m in v["bi_chan_boi"] or [] if theo_ma.get(m, {}).get("trang_thai") not in ("xong", "huy")]
         if cho:
             return "chờ " + ", ".join(f"#{m}" for m in cho)
+        if v["bi_chan_boi"]:
+            return ""  # đã khai cần kết quả của việc nào thì chỉ đợi đúng việc đó, không đợi cả giai đoạn trước
         truoc = [x for x in tat_ca if x["giai_doan"] < v["giai_doan"] and x["trang_thai"] not in ("xong", "huy")]
         if truoc:
             return f"chờ giai đoạn {min(x['giai_doan'] for x in truoc)} xong"
@@ -174,14 +176,23 @@ class PhanViec:
         pham_vi = [git_viec._chuan(str(p)) for p in pham_vi or [] if str(p).strip()]
         if not giao_thang and not thu and not pham_vi:
             raise LoiDuAn("Hãy ghi phạm vi tệp được sửa (pham_vi), ví dụ [\"src/auth/**\"].")
+        chan = [int(x) for x in bi_chan_boi or []]
+        truoc, them = set(), list(chan)  # mọi việc phải xong trước việc này, kể cả gián tiếp
+        while them:
+            m = them.pop()
+            if m not in truoc:
+                truoc.add(m)
+                them += (self.viec(m) or {}).get("bi_chan_boi") or []
+        gd = int(giai_doan or 1)
         for v in self.db.nhieu(f"SELECT * FROM viec WHERE trang_thai IN {MO} AND pham_vi != '[]'"):
-            if v["trang_thai"] == "cho_lam" and v["giai_doan"] > int(giai_doan or 1):
-                continue  # việc của giai đoạn sau chỉ mở khi việc này xong: không bao giờ sửa cùng lúc
+            # phải đợi nhau thì không bao giờ sửa cùng lúc; việc không khai bi_chan_boi thì đợi cả giai đoạn trước
+            if v["ma"] in truoc or (not chan and v["giai_doan"] < gd) or \
+                    (v["trang_thai"] == "cho_lam" and not v["bi_chan_boi"] and v["giai_doan"] > gd):
+                continue
             cn = git_viec.chong_nhau(pham_vi, v["pham_vi"])
             if cn:
                 raise LoiDuAn(f"Phạm vi chồng với việc đang mở #{v['ma']} ({v['tieu_de']}): {cn[0][0]} ↔ {cn[0][1]}. "
                               "Hãy chia phạm vi không giao nhau, hoặc đặt bi_chan_boi để làm tuần tự sau việc đó.")
-        chan = [int(x) for x in bi_chan_boi or []]
         for m in chan:
             if not self.viec(m):
                 raise LoiDuAn(f"Không có việc #{m} để chờ.")
@@ -342,6 +353,12 @@ class PhanViec:
         self.xep_ra_soat(ma)
         self.phat_phan("viec", "doi")
 
+    def chu_dang_trong(self) -> str:
+        """Câu nhắc trưởng nhóm về những người không có việc nào, để không ai ngồi chơi khi kế hoạch còn phần làm được."""
+        ban = {v["nguoi"] for v in self.db.nhieu(f"SELECT nguoi FROM viec WHERE trang_thai IN {MO}")}
+        ds = [f"{t['ten']} ({t['ma']}, {t['vai'] or 'nhân viên'})" for t in self.ds_tv() if not t["la_truong_nhom"] and t["ma"] not in ban]
+        return f" Đang chưa có việc: {', '.join(ds)}. Kế hoạch còn phần nào làm được ngay thì giao luôn, không tự thêm việc ngoài kế hoạch." if ds else ""
+
     def xep_ra_soat(self, ma: int, day: bool = True):
         """Gửi trưởng nhóm đủ thông tin để rà soát một việc đã qua cổng kiểm tra."""
         v, du_an = self.viec(ma), self.du_an["duong_dan"]
@@ -356,7 +373,7 @@ class PhanViec:
             f"Việc #{ma} «{v['tieu_de']}» của {v['nguoi']} đã qua cổng kiểm tra tự động.\n"
             f"Mục tiêu: {v['muc_tieu']}\nTiêu chí xong:\n" + "\n".join(f"- {x}" for x in v["tieu_chi"]) +
             f"\nBáo cáo của nhân viên: {v['tom_tat']}\nKết quả cổng:\n{cong_kiem.tom_tat(kq)}\n\n{noi_dung_doi}\n\n"
-            "Hãy rà soát. Còn lỗi thì tra_lai_viec (danh sách lỗi cụ thể). Hết lỗi thì de_xuat_gop."), day=day)
+            "Hãy rà soát. Còn lỗi thì tra_lai_viec (danh sách lỗi cụ thể). Hết lỗi thì de_xuat_gop." + self.chu_dang_trong()), day=day)
         self.dem_ra_soat.setdefault(ma, 0)
 
     def _cho_ra_soat(self) -> list[dict]:
@@ -580,7 +597,7 @@ class PhanViec:
         cung = self.db.nhieu("SELECT trang_thai FROM viec WHERE giai_doan=?", (v["giai_doan"],))
         if not dang_thu and all(x["trang_thai"] in ("xong", "huy") for x in cung):
             con = self.db.mot("SELECT MIN(giai_doan) AS g FROM viec WHERE trang_thai NOT IN ('xong','huy')")
-            self.he_thong(f"Giai đoạn {v['giai_doan']} xong." + (f" Mở giai đoạn {con['g']}." if con and con["g"] else ""))
+            self.he_thong(f"Giai đoạn {v['giai_doan']} xong." + (f" Mở giai đoạn {con['g']}." if con and (con["g"] or 0) > v["giai_doan"] else ""))
             self.nen_som_truong_nhom()
             if not (con and con["g"]) and self.ke_hoach_da_duyet() and not v["giao_thang"]:
                 self.xep_hang(self.truong_nhom()["ma"], 0, f"Giai đoạn {v['giai_doan']} xong, không còn việc nào đang mở. Đối chiếu với kế hoạch người dùng đã duyệt:\n"

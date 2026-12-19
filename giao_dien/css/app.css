@@ -501,7 +501,7 @@ select.o-chu { width: auto; }
 
 /* ---------- bố cục Sơ đồ việc ---------- */
 .so-do-viec { flex: 1 0 320px; min-height: 320px; height: 0; position: relative; display: flex; }
-.sd-cuon { flex: 1; min-width: 0; overflow: auto; display: grid; place-content: safe center; padding: 14px 24px 62px; cursor: grab; background-image: radial-gradient(var(--vien) 1.3px, transparent 1.3px); background-size: 22px 22px; scrollbar-width: thin; } .sd-cuon:active { cursor: grabbing; }
+.sd-cuon { flex: 1; min-width: 0; overflow: auto; display: grid; place-content: safe center; padding: 14px 24px 62px; cursor: grab; user-select: none; background-image: radial-gradient(var(--vien) 1.3px, transparent 1.3px); background-size: 22px 22px; scrollbar-width: thin; } .sd-cuon:active { cursor: grabbing; }
 .sd-ban { position: relative; } .sd-ban > svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
 .sd-khung { position: absolute; top: 0; bottom: 0; border: 2px solid var(--vien); border-radius: 22px; background: color-mix(in srgb, var(--mat) 70%, transparent); }
 .sd-khung.xong { background: color-mix(in srgb, var(--xanh-nen) 62%, transparent); border-color: color-mix(in srgb, #15803D 35%, transparent); } .sd-khung.lam { background: color-mix(in srgb, var(--nhan) 7%, var(--mat)); border-color: var(--nhan); } .sd-khung.cho { background: none; border-style: dashed; }

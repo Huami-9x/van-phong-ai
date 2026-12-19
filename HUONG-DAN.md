@@ -83,7 +83,8 @@
 6. Việc xong, thẻ **Đưa vào dự án chính** ghi bạn được gì, thử thế nào, rủi ro gì. Bạn bấm thì mới vào dự án.
 
 7. Làm hết việc của một giai đoạn, app giao người vai **Kiểm thử** chạy thử như người dùng thật (việc “Chạy thử giai đoạn N”). Còn lỗi thì trưởng nhóm giao sửa rồi app cho thử lại một lần. Đội chưa có người vai Kiểm thử thì bỏ qua bước này; tắt ở **Cài đặt dự án**, mục “Chạy thử cuối mỗi giai đoạn”.
-8. Xong một giai đoạn, trưởng nhóm tự giao giai đoạn kế theo kế hoạch bạn đã duyệt. Các AI trao đổi quá số lượt liền đã đặt trong Cài đặt thì app vẫn dừng hỏi bạn.
+8. Trưởng nhóm chia việc để nhiều người làm cùng lúc nhất. Chỉ việc cần kết quả của người khác mới phải đợi, và nó tự bắt đầu ngay khi đúng việc đó xong.
+9. Xong một giai đoạn, trưởng nhóm tự giao giai đoạn kế theo kế hoạch bạn đã duyệt. Các AI trao đổi quá số lượt liền đã đặt trong Cài đặt thì app vẫn dừng hỏi bạn.
 
 ## Hỏi trưởng nhóm mà chưa muốn làm
 - Cứ hỏi bình thường: trưởng nhóm trả lời, nêu phương án, rồi hỏi bạn có làm không.

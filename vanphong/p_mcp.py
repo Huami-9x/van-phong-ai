@@ -107,7 +107,7 @@ class PhanMCP:
         gan = self.kd_gan_viec(ma, ts.get("loi_kiem_dinh"))
         self.phan_viec()
         mo = self._ly_do_chua_mo(v, self.db.nhieu("SELECT * FROM viec"))
-        return f"Đã tạo việc #{ma} cho {nv['ten']}." + gan + (f" Việc chưa mở ({mo}), sẽ tự mở khi đủ điều kiện." if mo else "")
+        return f"Đã tạo việc #{ma} cho {nv['ten']}." + gan + (f" Việc chưa mở ({mo}), sẽ tự mở khi đủ điều kiện." if mo else "") + self.chu_dang_trong()
 
     def cc_tra_loi_nhan_vien(self, kn, t, ts):
         return self.tra_loi_nhan_vien(int(ts["ma_viec"]), str(ts.get("quyet_dinh", "")), str(ts.get("ly_do") or ""))

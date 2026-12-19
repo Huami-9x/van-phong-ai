@@ -100,7 +100,7 @@ def main():
                         return kq[0] if kq else ""
 
                 cua_so = webview.create_window(TIEU_DE, f"{url}?t={token}", width=1440, height=900,
-                                               min_size=(960, 640), js_api=Api())
+                                               min_size=(960, 640), js_api=Api(), text_select=True)
                 # tên riêng để thanh tác vụ hiện logo của app thay vì biểu tượng Python
                 ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("VanPhongAI")
                 logo = str(GOC / "giao_dien" / "logo.ico")
