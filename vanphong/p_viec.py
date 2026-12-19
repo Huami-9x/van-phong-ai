@@ -90,7 +90,8 @@ class PhanViec:
         if self.lenh_da_duyet():
             dong.append("Lệnh đã được duyệt sẵn (chạy đúng nguyên văn thì không phải xin phép):\n" + "\n".join(f"- {x}" for x in self.lenh_da_duyet()))
         dong.append("Thử từng tiêu chí, thêm vài trường hợp dễ sai (bỏ trống, nhập sai, làm lại hai lần). Xong thì gọi bao_cao_xong với "
-                    "dat=true nếu mọi thứ chạy đúng; còn lỗi thì dat=false và loi là danh sách, mỗi lỗi ghi: làm gì, mong đợi gì, thấy gì. "
+                    "dat=true nếu các tiêu chí đều đạt và dùng bình thường không hỏng; không thì dat=false và loi là danh sách, mỗi lỗi ghi: làm gì, mong đợi gì, thấy gì. "
+                    "Trường hợp hiếm mà kế hoạch và tiêu chí không nhắc tới thì ghi trong tom_tat là góp ý, không tính là lỗi (mỗi lỗi là thêm một vòng sửa). "
                     "Chỗ nào không thử được thì nói rõ trong tom_tat, đừng tính là đạt.")
         return "\n\n".join(dong)
 

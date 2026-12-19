@@ -85,7 +85,7 @@ CONG_CU = {
     "bao_cao_xong": _o(
         "Làm xong việc thì gọi công cụ này. App sẽ commit thay đổi trong thư mục của việc và chạy cổng kiểm tra.",
         {"tom_tat": S, "lenh_da_chay": DS, "ket_qua_test": S, "viec_da_lam": S, "vuong_mac": S, "buoc_tiep": S,
-         "dat": {"type": "boolean", "description": "chỉ việc chạy thử giai đoạn: true nếu mọi thứ chạy đúng"},
+         "dat": {"type": "boolean", "description": "chỉ việc chạy thử giai đoạn: true nếu các tiêu chí đều đạt và dùng bình thường không hỏng"},
          "loi": {**DS, "description": "chỉ việc chạy thử giai đoạn: mỗi lỗi một mục"}},
         ("tom_tat",)),
     "hoi_truong_nhom": _o("Chưa rõ việc thì hỏi trưởng nhóm trước khi làm. Gọi xong thì kết thúc lượt và chờ trả lời.",
