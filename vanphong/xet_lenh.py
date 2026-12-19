@@ -163,6 +163,6 @@ def tep_lien_quan(lenh: str, thu_muc: str) -> list[tuple[str, str]]:
     kq = {}
     for x in ten:
         p = Path(thu_muc, x)
-        if x not in kq and (os.path.isabs(x) or trong(str(p), thu_muc)) and p.is_file():
+        if x not in kq and p.is_file():
             kq[x] = p.read_text("utf-8", errors="replace")
     return list(kq.items())

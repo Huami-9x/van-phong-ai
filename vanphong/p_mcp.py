@@ -274,13 +274,19 @@ class PhanMCP:
             raise LoiDuAn("Cần đủ ten, mo_ta (khi nào dùng) và noi_dung (các bước).")
         if len(nd) > 8000:
             raise LoiDuAn("Kỹ năng dài quá 8.000 chữ cái. Rút gọn còn các bước và lệnh chính.")
+        try:
+            script = kien_thuc.kiem_script(ts.get("tep") or {})
+        except ValueError as e:
+            raise LoiDuAn(str(e)) from e
         kho = kien_thuc.kho_rieng(self.du_an["duong_dan"], t["ma"])
         co = {k["ten"] for k in kien_thuc.ds_ky_nang(kho)}
         if kien_thuc.slug(ten, "ky-nang") not in co and len(co) >= 30:
             raise LoiDuAn("Kho riêng đã có 30 kỹ năng. Ghi đè hoặc gộp vào cái gần giống nhất.")
         s = kien_thuc.luu_ky_nang(ten, mo_ta, nd, kho)
-        self.he_thong(f"{t['ten']} {'cập nhật' if s in co else 'tự đúc kết'} kỹ năng riêng “{s}”: {mo_ta[:200]}", ma_viec=kn.ma_viec or None)
-        return f"Đã ghi {s} vào kho riêng của bạn. Phiên sau có sẵn trong mục lục."
+        kien_thuc.luu_script(kho / s, script)
+        self.he_thong(f"{t['ten']} {'cập nhật' if s in co else 'tự đúc kết'} kỹ năng riêng “{s}”{' kèm script ' + ', '.join(script) if script else ''}: {mo_ta[:200]}", ma_viec=kn.ma_viec or None)
+        return f"Đã ghi {s} vào kho riêng của bạn. Phiên sau có sẵn trong mục lục." + "".join(
+            f"\nChạy lại bằng: {f}" for f in kien_thuc.ds_script(kho / s) if f.name in script)
 
     def cc_ghi_bo_nho(self, kn, t, ts):
         pv = "chung" if ts.get("pham_vi") == "chung" else "rieng"

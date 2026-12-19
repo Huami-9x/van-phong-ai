@@ -229,7 +229,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px
 .the-gop .hang { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 .the-gop .noi-dung { flex: 1 1 360px; min-width: 0; }
 .the-gop .noi-dung p { white-space: pre-line; margin: 4px 0 0; font-size: 13px; color: var(--chu-2); line-height: 1.5; }
-.ds-tep { font-family: Consolas, monospace; font-size: 13px; background: var(--nen); border-radius: 10px; padding: 10px 12px; line-height: 1.7; margin: 0; }
+.ds-tep { font-family: Consolas, monospace; font-size: 13px; background: var(--nen); border-radius: 10px; padding: 10px 12px; line-height: 1.7; margin: 0; overflow-x: auto; }
 .them { color: var(--them-chu); } .bot { color: var(--do-chu); }
 .canh-bao { color: var(--vang-chu); font-size: 13px; }
 

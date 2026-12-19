@@ -104,7 +104,7 @@ Giữ nguyên văn đường dẫn, tên, con số, mã việc, thông báo lỗ
 
 KY_NANG_RIENG = """## Kho kỹ năng riêng của bạn
 Chỉ bạn dùng kho này, trong dự án này. Đầu việc xem mục lục, cái nào hợp thì mở tệp ra làm theo, khỏi nghĩ lại từ đầu.
-Vừa làm xong một quy trình từ 3 bước trở lên, một chuỗi lệnh sẽ còn dùng, hoặc chữa được lỗi dễ gặp lại thì tự ghi bằng `ghi_ky_nang` trước khi báo xong, không cần hỏi ai. Ghi ngắn: khi nào dùng, các bước, lệnh chạy được, chỗ dễ sai, cách kiểm. Gần giống cái cũ thì ghi đè đúng tên đó cho tốt hơn. Không ghi chuyện chỉ xảy ra một lần, mật khẩu hay khóa.
+Vừa làm xong một quy trình từ 3 bước trở lên, một chuỗi lệnh sẽ còn dùng, hoặc chữa được lỗi dễ gặp lại thì tự ghi bằng `ghi_ky_nang` trước khi báo xong, không cần hỏi ai. Ghi ngắn: khi nào dùng, các bước, lệnh chạy được, chỗ dễ sai, cách kiểm. Phần nào lần sau làm y hệt thì lưu luôn script vào `tep`, chỗ hay đổi để làm tham số. Mục lục đã có script hợp việc thì chạy thẳng bằng đường dẫn đầy đủ ghi ở đó rồi kiểm kết quả, không viết lại; script sai thì sửa và ghi đè. Gần giống cái cũ thì ghi đè đúng tên đó cho tốt hơn. Không ghi chuyện chỉ xảy ra một lần, mật khẩu hay khóa.
 """
 
 

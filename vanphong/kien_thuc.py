@@ -8,7 +8,7 @@ Trong dự án: <dự án>/.van-phong-ai/
   kien-thuc/bai-thu/*.json           bộ bài thử (tầng 2)
   kien-thuc/loi-dan-them.json        phần lời dặn thêm đã duyệt (tầng 2 đề xuất sửa phần này)
   kien-thuc/nang-cap.jsonl           lịch sử các lần tự nâng cấp
-  ky-nang/<mã>/<tên>/SKILL.md        kỹ năng mỗi người tự đúc kết, chỉ người đó dùng
+  ky-nang/<mã>/<tên>/SKILL.md        kỹ năng mỗi người tự đúc kết (có thể kèm script), chỉ người đó dùng
 Kinh nghiệm chung theo vai, mọi dự án dùng: du-lieu/kinh-nghiem.json
 Kho kỹ năng của app: <app>/ky-nang/<tên>/SKILL.md (vai nào dùng kỹ năng nào: xem kho_vai.py)
 """
@@ -364,10 +364,37 @@ def luu_ky_nang(ten: str, mo_ta: str, noi_dung: str, kho: Path | None = None) ->
     return s
 
 
+TEN_SCRIPT = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9_.-]{0,59}\.(?:py|js|mjs|cjs|ps1|bat|cmd|sh)")  # các đuôi mà xet_lenh đọc được trước khi duyệt
+
+
+def kiem_script(tep) -> dict[str, str]:
+    if not isinstance(tep, dict) or len(tep) > 5 or not all(isinstance(nd, str) and nd.strip() for nd in tep.values()):
+        raise ValueError("tep là {tên script: nội dung}, tối đa 5 script, không để trống.")
+    for ten in tep:
+        if not TEN_SCRIPT.fullmatch(ten):
+            raise ValueError(f"Tên script “{ten}” không hợp lệ: không dấu, không kèm thư mục, đuôi py, js, mjs, cjs, ps1, bat, cmd hoặc sh.")
+    if sum(map(len, tep.values())) > 40000:
+        raise ValueError("Script dài quá 40.000 chữ cái.")
+    return tep
+
+
+def luu_script(thu_muc: Path, tep: dict[str, str]):
+    for ten, nd in tep.items():
+        duoi = ten.rsplit(".", 1)[1].lower()
+        # PowerShell 5.1 cần BOM mới đọc đúng tiếng Việt; cmd cần CRLF, bash cần LF
+        (thu_muc / ten).write_text(nd.replace("\r\n", "\n"), "utf-8-sig" if duoi == "ps1" else "utf-8",
+                                   newline="\r\n" if duoi in ("ps1", "bat", "cmd") else "\n")
+
+
+def ds_script(thu_muc: Path) -> list[Path]:
+    return sorted(f for f in thu_muc.glob("*") if TEN_SCRIPT.fullmatch(f.name))
+
+
 def muc_luc_ky_nang_rieng(du_an: str, ma_tv: str) -> str:
     kho = kho_rieng(du_an, ma_tv)
     ds = ds_ky_nang(kho)
-    return f"(mở tệp {kho}\\<tên>\\SKILL.md)\n" + "\n".join(f"- {k['ten']}: {k['mo_ta'][:200]}" for k in ds) if ds else ""
+    return f"(mở tệp {kho}\\<tên>\\SKILL.md)\n" + "\n".join(
+        f"- {k['ten']}: {k['mo_ta'][:200]}" + "".join(f"\n  script: {f}" for f in ds_script(kho / k["ten"])) for k in ds) if ds else ""
 
 
 def xoa_ky_nang_rieng(du_an: str, ma_tv: str, ten: str):

@@ -95,7 +95,9 @@ CONG_CU = {
                       {"ten": S, "tep": S}, ("ten",)),
     "ghi_ky_nang": _o("Ghi một cách làm đáng dùng lại vào kho kỹ năng riêng của bạn trong dự án này (chỉ bạn thấy). Trùng tên thì ghi đè bản cũ.",
                       {"ten": {**S, "description": "ngắn, không dấu, ví dụ dong-goi-exe"}, "mo_ta": {**S, "description": "một câu: gặp việc gì thì dùng"},
-                       "noi_dung": {**S, "description": "các bước, lệnh chạy được, chỗ dễ sai, cách kiểm"}}, ("ten", "mo_ta", "noi_dung")),
+                       "noi_dung": {**S, "description": "các bước, lệnh chạy được, chỗ dễ sai, cách kiểm"},
+                       "tep": {"type": "object", "description": "script kèm theo để lần sau chạy lại: {tên.py: nội dung}. Chỗ thay đổi giữa các lần thì nhận qua tham số"}},
+                      ("ten", "mo_ta", "noi_dung")),
     "tim_lich_su": _o("Tìm trong lịch sử trò chuyện và nhật ký việc theo từ khóa, mã việc hoặc ngày (YYYY-MM-DD).",
                       {"tu_khoa": S, "ma_viec": {"type": "integer"}, "ngay": S}),
     "ghi_bo_nho": _o("Ghi một dữ kiện cần nhớ lâu. pham_vi: chung (cả đội) hoặc rieng (sổ tay của bạn). "

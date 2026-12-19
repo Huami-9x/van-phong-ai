@@ -126,7 +126,7 @@ Trong khung chat của từng người: bấm nút ảnh, dán bằng Ctrl+V, ho
   - kinh nghiệm chung, chia theo vai, dùng cho mọi dự án: trưởng nhóm tự ghi và app báo một dòng ở phòng chung; bạn sửa, xóa được;
   - bộ bài thử, nút "Đề xuất cải tiến…" (tự nâng cấp tầng 2, chỉ chạy khi bạn bấm).
 - **Kho kỹ năng** (cuối thanh bên, chung cho mọi dự án, có sẵn 20 kỹ năng): thêm kỹ năng từ một thư mục, gắn cho vai nào dùng. Gõ tên vai mới vào ô “Thêm vai…” là có vai đó. Lập dự án hay thêm người thì app tự chia theo vai. Vai mới, hoặc kỹ năng chưa gắn vai nào, thì trưởng nhóm chọn một lần (tốn một lượt) rồi app nhớ.
-- **Kỹ năng** (trong dự án): chỉ hiện kỹ năng của đội này. Mỗi người chỉ thấy tên kỹ năng của mình, cần mới mở. Thêm, bỏ cho từng người ở đây. Dự án cũ thì bấm **Chia theo vai**. Phía dưới là **kỹ năng riêng từng người**: mỗi người tự đúc kết khi làm, chỉ người đó dùng trong dự án này; bạn xem và bỏ được.
+- **Kỹ năng** (trong dự án): chỉ hiện kỹ năng của đội này. Mỗi người chỉ thấy tên kỹ năng của mình, cần mới mở. Thêm, bỏ cho từng người ở đây. Dự án cũ thì bấm **Chia theo vai**. Phía dưới là **kỹ năng riêng từng người**: mỗi người tự đúc kết khi làm, chỉ người đó dùng trong dự án này; bạn xem và bỏ được. Việc lặp lại y hệt thì họ lưu kèm script, lần sau chạy lại cho đỡ tốn lượt; chạy vẫn qua bước duyệt lệnh.
 - **Tài khoản:** đăng nhập, thêm tài khoản Claude, chọn tài khoản cho dự án, tải AI. Nút **Cập nhật AI** tìm và cài bản mới cho Claude và Antigravity (app không tự cập nhật; Codex do Microsoft Store lo). Cần lúc không có AI nào đang làm; cập nhật lỗi thì vẫn dùng bản cũ.
 - **Cài đặt dự án:** mục đích, tài liệu tham khảo, các AI được dùng, lệnh test, lệnh kiểm lỗi, lệnh build (nút "Chạy build"), quyền sửa code của trưởng nhóm.
 

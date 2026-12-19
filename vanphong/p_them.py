@@ -288,8 +288,10 @@ class PhanThem:
 
     # ---------- kỹ năng ----------
     def lenh_ky_nang(self, d):
-        rieng = [{**k, "ma_tv": t["ma"]} for t in self.ds_tv()
-                 for k in kien_thuc.ds_ky_nang(kien_thuc.kho_rieng(self.du_an["duong_dan"], t["ma"]))] if self.db else []
+        rieng = [{**k, "ma_tv": t["ma"], "script": [{"ten": f.name, "noi_dung": f.read_text("utf-8-sig", errors="replace")}
+                                                    for f in kien_thuc.ds_script(kho / k["ten"])]}
+                 for t in self.ds_tv() for kho in [kien_thuc.kho_rieng(self.du_an["duong_dan"], t["ma"])]
+                 for k in kien_thuc.ds_ky_nang(kho)] if self.db else []
         return {"kho": kien_thuc.ds_ky_nang(), "rieng": rieng}
 
     @property

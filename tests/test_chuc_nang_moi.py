@@ -11,6 +11,7 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -20,7 +21,7 @@ from vanphong import deepseek, kho_vai, p_ket_noi, kien_thuc, loi_dan, nganh_ngh
 from vanphong.du_an import LoiDuAn  # noqa: E402
 from vanphong.ket_noi import phan_loai_loi  # noqa: E402
 from vanphong.mo_hinh import manh_nhat  # noqa: E402
-from vanphong.xet_lenh import tu_duyet_duoc, xep_loai  # noqa: E402
+from vanphong.xet_lenh import tep_lien_quan, tu_duyet_duoc, xep_loai  # noqa: E402
 
 HET = {"muc": "do", "chu": "Đã hết lượt", "dung": 100, "tinh_tien": False}
 GAN = {"muc": "vang", "chu": "Đã dùng 85%", "dung": 85, "tinh_tien": False}
@@ -627,6 +628,28 @@ class KyNangRiengVaNen(NenLuong):
         self.assertEqual([(k["ma_tv"], k["ten"]) for k in kq], [("truong_nhom", "dong-goi")])
         self.lenh("xoa_ky_nang_rieng", ma_tv="truong_nhom", ten="dong-goi")
         self.assertEqual(self.lenh("ky_nang")["rieng"], [])
+
+    def test_luu_kem_script_de_chay_lai(self):
+        nv, kn = self.vp.tv("laptrinh1"), SimpleNamespace(ma_viec=None)
+        ghi = lambda tep: self.vp.cc_ghi_ky_nang(kn, nv, {"ten": "nen-anh", "mo_ta": "khi nén ảnh", "noi_dung": "chạy script", "tep": tep})
+        for sai in ({"../a.py": "x"}, {"a/b.py": "x"}, {"SKILL.md": "x"}, {"a.exe": "x"}, {"a.py": ""}, {"a.py": "x" * 40001}, ["a.py"]):
+            with self.assertRaises(LoiDuAn, msg=str(sai)[:40]):
+                ghi(sai)
+        self.assertEqual(self.lenh("ky_nang")["rieng"], [], "sai thì không ghi gì")
+        ra = ghi({"nen.py": "print('đã nén')\n", "chay.ps1": "Write-Output 'đã nén'\n", "chay.sh": "echo a\r\necho b\r\n"})
+        d = kien_thuc.kho_rieng(self.vp.du_an["duong_dan"], "laptrinh1") / "nen-anh"
+        self.assertIn(str(d / "nen.py"), ra)
+        self.assertTrue((d / "chay.ps1").read_bytes().startswith(b"\xef\xbb\xbf"))
+        self.assertEqual((d / "chay.sh").read_bytes(), b"echo a\necho b\n")
+        self.assertIn(f"script: {d / 'nen.py'}", kien_thuc.muc_luc_ky_nang_rieng(self.vp.du_an["duong_dan"], "laptrinh1"))
+        self.assertEqual([f["ten"] for f in self.lenh("ky_nang")["rieng"][0]["script"]], ["chay.ps1", "chay.sh", "nen.py"])
+        # người duyệt phải thấy nội dung script, dù lệnh gọi bằng đường dẫn đầy đủ hay đi vòng
+        viec = Path(self.vp.du_an["duong_dan"], ".van-phong-ai", "viec", "1")
+        viec.mkdir(parents=True)
+        for lenh in (f'python "{d / "nen.py"}"', "python ../../ky-nang/laptrinh1/nen-anh/nen.py"):
+            self.assertIn("đã nén", "".join(nd for _, nd in tep_lien_quan(lenh, str(viec))), lenh)
+        ghi(None)
+        self.assertTrue((d / "nen.py").exists(), "sửa bài hướng dẫn thì script vẫn còn")
 
     def day_ngu_canh(self):
         self.lenh("gui_tin", den="truong_nhom", noi_dung="chào")

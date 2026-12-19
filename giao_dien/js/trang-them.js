@@ -36,12 +36,13 @@ export function TrangKyNang({ tt, lenh, bao }) {
     </section>
     <section class="phong" aria-label="Kỹ năng riêng">
       <b>Kỹ năng riêng từng người</b>
-      <p class="ghi-chu">Mỗi người tự đúc kết khi làm việc, chỉ người đó dùng, chỉ trong dự án này. Không cần bạn duyệt.</p>
+      <p class="ghi-chu">Mỗi người tự đúc kết khi làm việc, chỉ người đó dùng, chỉ trong dự án này. Lưu không cần bạn duyệt; chạy script kèm theo thì vẫn xét duyệt như mọi lệnh.</p>
       ${!kq.rieng.length && html`<p class="trong-rong">Chưa ai ghi kỹ năng nào.</p>`}
       ${tt.doi.map((t) => [t, kq.rieng.filter((k) => k.ma_tv === t.ma)]).filter(([, ds]) => ds.length).map(([t, ds]) => html`<div key=${t.ma}>
         <h3>${t.ten}</h3>
         ${ds.map((k) => html`<details key=${k.ten}><summary><b>${k.ten}</b> <span class="ghi-chu">${k.mo_ta}</span></summary>
           <pre class="ds-tep">${k.noi_dung}</pre>
+          ${k.script.map((f) => html`<p key=${f.ten}><b>Script ${f.ten}</b></p><pre class="ds-tep">${f.noi_dung}</pre>`)}
           <button class="nut nho" onClick=${async () => { if ((await lenh("xoa_ky_nang_rieng", { ma_tv: t.ma, ten: k.ten })).ok) { bao(`Đã bỏ ${k.ten}, bản cũ nằm trong lưu trữ.`); tai(); } }}>Bỏ kỹ năng này</button>
         </details>`)}</div>`)}
     </section>
